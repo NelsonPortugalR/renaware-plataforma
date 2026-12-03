@@ -330,7 +330,7 @@ demás sigue funcionando. El hub (`/`) ya no le arma un inicio a la asesora: la 
 misma sesión (`rw_asesor_token`, mismo dominio). La dirección vieja `/entrenamientos/` redirige
 conservando la pantalla y el traspaso. SQL en `sql/20261111_asesores.sql` y
 `sql/20261113_asesores_02_empiece_ya_apagado.sql`. Pruebas:
-`python3 pruebas/prueba_asesores.py [carpeta_capturas]` (Chromium real, 179 comprobaciones; el
+`python3 pruebas/prueba_asesores.py [carpeta_capturas]` (Chromium real, 206 comprobaciones; el
 simulador responde por defecto como está la base, sin Empiece Ya, y un escenario aparte lo prende).
 
 ### Entrenamientos, Listas y Horario (dentro de `/asesores/`; la oficina los edita ahí mismo)
@@ -338,17 +338,24 @@ simulador responde por defecto como está la base, sin Empiece Ya, y un escenari
 Para la oficina es la misma página con tres pestañas y el **modo edición** (entra por el hub
 con traspaso, o con `#oficina` y la clave).
 
-- **Entrenamientos**: módulos (3–4 lecciones cada uno) → lecciones → materiales. Son siete, en
-  el orden del trabajo: Empieza bien, Consigue citas, La presentación, Cierra la venta,
-  **Cómo cobrar** (abrir cuentas, facturar, declarar; desde el 13/11), Crece en el negocio y
-  Trabaja en ti. El pedido y el crédito van en «Cierra la venta» (lección «Contratos: contado
-  y crédito»); un módulo aparte, «Créditos y pedidos», se creó y se retiró ese mismo día.
-  Desde el 2/12/2026 hay una segunda **sección**, «Domina los productos» (uso, cuidados,
-  repuestos y reparaciones), con un módulo por producto: Ollas y sartenes, Filtros de agua,
-  Cocina de inducción, Extractor, Olla a presión y Purificador de aire (21 lecciones). Cada
-  módulo puede llevar su sección (`ent_modulos.seccion`, campo «Sección» al editarlo): los de
-  una misma sección salen juntos bajo ese título y numeran desde el 1; los que no tienen
-  sección van siempre primero y sin título.
+- **Entrenamientos**: módulos (3–4 lecciones cada uno) → lecciones → materiales. Son ocho, en
+  el orden del trabajo (nombres y orden de Nelson, 2/12/2026): Empieza bien, **Conoce los
+  productos**, Consigue citas, Haz la presentación, Cierra la venta, **Cobra tus comisiones**
+  (abrir cuentas, facturar, declarar; nació el 13/11 como «Cómo cobrar»), Crece tu negocio y
+  Desarrolla tu liderazgo. El pedido y el crédito van en «Cierra la venta» (lección
+  «Contratos: contado y crédito»); un módulo aparte, «Créditos y pedidos», se creó y se
+  retiró ese mismo día.
+  Un módulo puede tener **submódulos** (`ent_modulos.padre_id`, un solo nivel): «Conoce los
+  productos» (uso, cuidados, repuestos y reparaciones) tiene uno por producto: Ollas y
+  sartenes, Filtros de agua, Cocina de inducción, Extractor, Olla a presión y Purificador de
+  aire (21 lecciones). La lista de entrada muestra solo los módulos principales; al entrar a
+  uno con submódulos se ven estos y, dentro de cada uno, sus lecciones. El avance de un módulo
+  cuenta también las lecciones de sus submódulos, «Volver» sube un nivel cada vez y, si un
+  módulo está oculto, a la asesora tampoco le llegan sus submódulos. En modo edición: «+ Nuevo
+  submódulo» dentro del módulo, o el campo «Va dentro de» al editar cualquiera (un módulo que
+  ya tiene submódulos no puede ir dentro de otro); cada nivel se ordena por separado y borrar
+  un módulo se lleva sus submódulos. La **sección** (`ent_modulos.seccion`), que duró unas
+  horas del 2/12, quedó sin uso: su borrado espera en `sql/20261202_PENDIENTE_borrar_seccion.sql`.
   Cada lección muestra solo lo que tiene: **guía** (PDF), **video** (archivo o
   YouTube), **libro** (PDF o enlace), **enlace**. El asesor marca cada lección
   como completada; abrir un material la deja como vista. La oficina ve cuántos
@@ -394,4 +401,4 @@ exige un ticket de la oficina (`ent_subida_crear`) y la ruta `<ticket>/<archivo>
 Registrado en `plataforma_modulos` como `entrenamientos` (Equipo) y `listas`
 (Vender, `#listas`), en Vigencia (`clases-nivel-cero`, `listas-digitales`) y en el
 chat (`horario_semana`, `documentos_listas`, `entrenamientos_lecciones`).
-SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto) y `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo).
+SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso) y `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden).
