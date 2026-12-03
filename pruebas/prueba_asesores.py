@@ -49,7 +49,9 @@ def datos(rol):
                     {'id': 'r2', 'tipo': 'video', 'titulo': 'Cómo fue la primera sesión', 'ruta': None, 'archivo': None, 'bytes': None, 'content_type': None, 'paginas': None, 'portada': None, 'url': 'https://youtu.be/dQw4w9WgXcQ', 'orden': 2, 'activo': True}]},
                 {'id': 'l2', 'titulo': 'Programa Empiece Ya', 'descripcion': None, 'orden': 2, 'activo': True, 'progreso': None, 'n_vistos': 0, 'n_completados': 0, 'recursos': []},
                 {'id': 'l3', 'titulo': 'Lección oculta', 'descripcion': None, 'orden': 3, 'activo': False, 'progreso': None, 'n_vistos': 0, 'n_completados': 0, 'recursos': []}]},
-            {'id': 'm2', 'titulo': 'Consigue citas', 'descripcion': None, 'orden': 2, 'activo': True, 'lecciones': []}],
+            {'id': 'm2', 'titulo': 'Consigue citas', 'descripcion': None, 'orden': 2, 'activo': True, 'lecciones': []},
+            {'id': 'm3', 'titulo': 'Ollas y sartenes', 'descripcion': 'Del primer lavado al repuesto.', 'seccion': 'Domina los productos', 'orden': 3, 'activo': True, 'lecciones': []},
+            {'id': 'm4', 'titulo': 'Crece en el negocio', 'descripcion': None, 'seccion': None, 'orden': 4, 'activo': True, 'lecciones': []}],
         'categorias': [
             {'id': 'precios', 'nombre': 'Listas de precios', 'descripcion': 'Las listas.', 'orden': 1, 'roles': ['admin', 'asistente', 'asesor'], 'activo': True, 'documentos': [
                 {'id': 'd1', 'clave': 'lista-promo-cliente', 'titulo': 'Promociones del mes · lista digital para el cliente', 'descripcion': 'Se le puede enviar al cliente.', 'audiencia': 'cliente',
@@ -363,6 +365,10 @@ with sync_playwright() as pw:
     t = texto(p)
     ok(p.locator('h1').inner_text() == 'Entrenamientos' and 'Empieza bien' in t and 'Llevas 1 de 2 lecciones completadas' in t, 'Entrenamientos: los módulos con su progreso')
     ok('Lección oculta' not in t and 'Modo edición' not in t and 'Progreso del equipo' not in t, 'Asesor no ve lo oculto ni lo de la oficina')
+    en_orden = p.eval_on_selector_all('#app .seccion-t, #app .item .nombre', 'els => els.map(e => e.textContent)')
+    ok(en_orden == ['Empieza bien', 'Consigue citas', 'Crece en el negocio', 'Domina los productos', 'Ollas y sartenes'], 'Los módulos salen por sección: primero los que no tienen, después «Domina los productos» con los suyos: ' + str(en_orden))
+    ok(p.locator('#app h2.seccion-t').count() == 1 and p.eval_on_selector_all('#app .item .num', 'els => els.map(e => e.textContent)') == ['1', '2', '3', '1'], 'Solo la sección con nombre lleva título, y cada sección numera desde el 1')
+    cap(p, '10-modulos-por-seccion')
     p.click('text=Empieza bien'); p.wait_for_timeout(150)
     t = texto(p)
     ok('Sesión de bienvenida' in t and 'Guía PDF' in t and 'Video' in t and 'Material en preparación' in t, 'Módulo: lecciones con sus materiales (solo lo que hay)')
@@ -516,13 +522,27 @@ with sync_playwright() as pw:
     t = texto(p)
     ok('Modo edición' in t and 'Lección oculta' not in t and 'Nuevo módulo' in t and 'Progreso del equipo' in t and 'Fley Rojas' in t and '1/2' in t, 'Oficina: modo edición, nuevo módulo y progreso del equipo')
     cap(p, '10-oficina-modulos')
+    ok(p.eval_on_selector_all('#app .seccion-t, #app .item .nombre', 'els => els.map(e => e.textContent)') == ['Empieza bien', 'Consigue citas', 'Crece en el negocio', 'Domina los productos', 'Ollas y sartenes'], 'Oficina: los mismos módulos, por sección')
+    p.click('text=Ordenar'); p.wait_for_timeout(150)
+    nombres = p.eval_on_selector_all('.hoja .nombre', 'els => els.map(e => e.textContent)')
+    ok(nombres == ['Empieza bien', 'Consigue citas', 'Crece en el negocio', 'Ollas y sartenes · Domina los productos'], 'Al ordenar los módulos van como se ven y cada uno dice su sección: ' + str(nombres))
+    p.click('.hoja .cerrar'); p.wait_for_timeout(100)
     p.click('text=+ Nuevo módulo'); p.wait_for_timeout(150)
     ok(p.locator('.hoja').count() == 1 and 'Nuevo módulo' in p.locator('.hoja').inner_text(), 'Abre la hoja de nuevo módulo')
+    ok(p.input_value('#f_seccion') == '' and p.get_attribute('#f_seccion', 'list') == 'dl_seccion'
+       and p.eval_on_selector_all('#dl_seccion option', 'els => els.map(e => e.value)') == ['Domina los productos']
+       and '«Domina los productos»' in p.locator('.hoja').inner_text(), 'El módulo nuevo puede ir a una sección: ofrece las que ya hay')
     p.click('.hoja button.boton[type=submit]'); p.wait_for_timeout(150)
     ok('Falta: Nombre del módulo' in p.locator('.hoja').inner_text(), 'Valida el nombre')
     p.fill('#f_titulo', 'Trabaja en ti'); p.fill('#f_descripcion', 'Liderazgo'); p.click('.hoja button.boton[type=submit]'); p.wait_for_timeout(400)
-    ok(('ent_modulo_guardar', {'p_token': 'tok-adm', 'p_id': None, 'p_datos': {'titulo': 'Trabaja en ti', 'descripcion': 'Liderazgo', 'activo': True}}) in llamadas, 'Guarda el módulo con sus datos')
+    ok(('ent_modulo_guardar', {'p_token': 'tok-adm', 'p_id': None, 'p_datos': {'titulo': 'Trabaja en ti', 'descripcion': 'Liderazgo', 'seccion': '', 'activo': True}}) in llamadas, 'Guarda el módulo con sus datos (sin sección: va con los primeros)')
     ok(p.locator('.hoja').count() == 0, 'Cierra la hoja al guardar')
+    p.click('text=Ollas y sartenes'); p.wait_for_timeout(150)
+    p.click('text=Editar módulo'); p.wait_for_timeout(150)
+    ok(p.input_value('#f_seccion') == 'Domina los productos', 'Al editar un módulo se ve su sección')
+    p.fill('#f_seccion', 'Productos'); p.click('.hoja button.boton[type=submit]'); p.wait_for_timeout(400)
+    ok(('ent_modulo_guardar', {'p_token': 'tok-adm', 'p_id': 'm3', 'p_datos': {'titulo': 'Ollas y sartenes', 'descripcion': 'Del primer lavado al repuesto.', 'seccion': 'Productos', 'activo': True}}) in llamadas, 'Cambiar la sección de un módulo la manda al guardar')
+    p.click('text=← Módulos'); p.wait_for_timeout(150)
     p.click('text=Empieza bien'); p.wait_for_timeout(150)
     t = texto(p)
     ok('Lección oculta' in t and 'oculta' in t and '3 la vieron · 1 la completaron' in t and 'Nueva lección' in t and 'Ordenar' in t, 'Oficina ve lecciones ocultas y los conteos')

@@ -347,6 +347,7 @@
    Entrenamientos · Listas · Horario — Equipo Arequipa
    Asesor: entra con su DNI (o llega ya con sesión desde la plataforma).
    Ve los módulos con sus lecciones (guía PDF, video, libro: solo lo que hay),
+   juntos por sección cuando la tienen («Domina los productos»),
    las listas por categoría (ver, descargar, enviar) y el horario de la semana.
    Oficina: lo mismo, más la edición: módulos, lecciones y materiales; subir
    listas y nuevas versiones; horario habitual y la semana (apagar, editar,
@@ -685,6 +686,18 @@ async function cargarSemana(lunes){
   S.semana = w.lunes; S.semanaD = w;
 }
 function modulos(){ return S.d.modulos || []; }
+// Los módulos salen juntos por sección, cada sección donde aparece su primer módulo.
+// Los que no tienen sección van siempre primero y sin título: así ninguno queda pegado a una sección ajena.
+function seccionesDe(ms){
+  const grupos = [];
+  ms.forEach(m => {
+    const nombre = (m.seccion || '').trim();
+    let g = grupos.find(x => x.nombre === nombre);
+    if (!g) grupos.push(g = {nombre, modulos: []});
+    g.modulos.push(m);
+  });
+  return grupos.filter(g => !g.nombre).concat(grupos.filter(g => g.nombre));
+}
 function moduloDe(id){ return modulos().find(m => m.id === id) || null; }
 function leccionDe(id){
   for (const m of modulos()) { const l = (m.lecciones || []).find(x => x.id === id); if (l) return Object.assign({}, l, {modulo: m}); }
@@ -749,21 +762,26 @@ function vistaEntrenamientos(){
     const tot = ms.reduce((a, m) => a + progresoLecciones(m).total, 0), hechas = ms.reduce((a, m) => a + progresoLecciones(m).hechas, 0);
     out.push(h('p', {class: 'apoyo', style: 'margin-bottom:12px'}, tot ? `Llevas ${hechas} de ${plural(tot, 'lección completada', 'lecciones completadas')}.` : 'Pronto habrá lecciones aquí.'));
   }
-  out.push(h('ul', {class: 'lista'}, ms.map((m, i) => {
-    const p = progresoLecciones(m);
-    const sub = oficina()
-      ? `${plural(p.total, 'lección', 'lecciones')}${m.activo ? '' : ' · oculto a los asesores'}`
-      : p.total ? (p.hechas === p.total ? 'Completado' : `${p.hechas} de ${p.total} completadas`) : 'Sin lecciones aún';
-    return h('li', {class: 'item' + (m.activo ? '' : ' apagado')},
-      h('button', {class: 'abrir', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id})},
-        h('span', {class: 'num' + (p.total && p.hechas === p.total && !oficina() ? ' hecho' : '')}, i + 1),
-        h('span', {class: 'crece'}, h('span', {class: 'nombre'}, m.titulo), h('span', {class: 'linea', style: 'display:block'}, sub)),
-        h('span', {class: 'flecha', 'aria-hidden': 'true'}, '›')));
-  })));
+  const grupos = seccionesDe(ms);
+  grupos.forEach(g => {
+    if (g.nombre) out.push(h('h2', {class: 'seccion-t'}, g.nombre));
+    out.push(h('ul', {class: 'lista'}, g.modulos.map((m, i) => {     // cada sección numera sus módulos desde el 1
+      const p = progresoLecciones(m);
+      const sub = oficina()
+        ? `${plural(p.total, 'lección', 'lecciones')}${m.activo ? '' : ' · oculto a los asesores'}`
+        : p.total ? (p.hechas === p.total ? 'Completado' : `${p.hechas} de ${p.total} completadas`) : 'Sin lecciones aún';
+      return h('li', {class: 'item' + (m.activo ? '' : ' apagado')},
+        h('button', {class: 'abrir', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id})},
+          h('span', {class: 'num' + (p.total && p.hechas === p.total && !oficina() ? ' hecho' : '')}, i + 1),
+          h('span', {class: 'crece'}, h('span', {class: 'nombre'}, m.titulo), h('span', {class: 'linea', style: 'display:block'}, sub)),
+          h('span', {class: 'flecha', 'aria-hidden': 'true'}, '›')));
+    })));
+  });
   if (edita()) {
+    const enOrden = grupos.flatMap(g => g.modulos);     // el orden se guarda como se ve: sección por sección
     out.push(h('div', {class: 'acciones'},
       h('button', {class: 'mini', type: 'button', onclick: () => formModulo(null)}, '+ Nuevo módulo'),
-      ms.length > 1 ? h('button', {class: 'mini sec', type: 'button', onclick: () => ordenar('modulo', ms, m => m.titulo)}, 'Ordenar') : null));
+      ms.length > 1 ? h('button', {class: 'mini sec', type: 'button', onclick: () => ordenar('modulo', enOrden, m => m.titulo + (m.seccion ? ' · ' + m.seccion : ''))}, 'Ordenar') : null));
     out.push(seccionProgreso());
   }
   return out;
@@ -877,9 +895,13 @@ function abrirRecurso(r, nombre){
 
 /* ---------- formularios de entrenamientos ---------- */
 function formModulo(m){
+  const secciones = seccionesDe(modulos()).map(g => g.nombre).filter(Boolean);
   hoja(m ? 'Editar módulo' : 'Nuevo módulo', [
     {k: 'titulo', t: 'Nombre del módulo', v: m ? m.titulo : '', req: true},
     {k: 'descripcion', t: 'Descripción (opcional)', v: m ? m.descripcion || '' : '', tipo: 'textarea'},
+    {k: 'seccion', t: 'Sección (opcional)', v: m ? m.seccion || '' : '', lista: secciones,
+      ayuda: 'Los módulos de una misma sección salen juntos, bajo ese título. Sin sección, van primero y sin título.'
+        + (secciones.length ? ' Ya hay: ' + secciones.map(s => '«' + s + '»').join(', ') + '.' : '')},
     {k: 'activo', t: 'Visible para los asesores', v: m ? m.activo : true, tipo: 'check'}
   ], async v => {
     const r = await accion(() => rpc('ent_modulo_guardar', {p_token: token(), p_id: m ? m.id : null, p_datos: v}), 'Módulo guardado');
@@ -1330,7 +1352,7 @@ function hoja(tit, campos, onGuardar, onBorrar, textoBoton){
   const barraP = h('div', {class: 'barra-av oculto'}, h('span', {style: 'width:0%'}));
   const estadoP = h('p', {class: 'mini-t oculto'});
   const nodos = campos.map(c => {
-    let inp;
+    let inp, sugeridos = null;
     if (c.tipo === 'textarea') inp = h('textarea', {id: 'f_' + c.k}, c.v || '');
     else if (c.tipo === 'select') { inp = h('select', {id: 'f_' + c.k}, c.opciones.map(([val, tx]) => h('option', {value: val, selected: String(val) === String(c.v)}, tx))); }
     else if (c.tipo === 'check') {
@@ -1341,9 +1363,14 @@ function hoja(tit, campos, onGuardar, onBorrar, textoBoton){
     else if (c.tipo === 'file') {
       inp = h('input', {type: 'file', id: 'f_' + c.k, accept: c.acepta || '', onchange: ev => { archivo = ev.target.files[0] || null; }});
     }
-    else inp = h('input', {type: c.tipo || 'text', id: 'f_' + c.k, value: c.v || '', required: !!c.req, autocomplete: 'off', placeholder: c.ph || ''});
+    else {
+      // c.lista: valores que ya existen, para elegir uno sin volver a escribirlo (con autocomplete apagado, Firefox no los muestra)
+      const sugiere = c.lista && c.lista.length ? 'dl_' + c.k : null;
+      inp = h('input', {type: c.tipo || 'text', id: 'f_' + c.k, value: c.v || '', required: !!c.req, autocomplete: sugiere ? null : 'off', placeholder: c.ph || '', list: sugiere});
+      if (sugiere) sugeridos = h('datalist', {id: sugiere}, c.lista.map(o => h('option', {value: o})));
+    }
     entradas[c.k] = inp;
-    return h('div', {}, h('label', {for: 'f_' + c.k}, c.t), inp, c.ayuda ? h('p', {class: 'mini-t', style: 'margin-top:4px'}, c.ayuda) : null);
+    return h('div', {}, h('label', {for: 'f_' + c.k}, c.t), inp, sugeridos, c.ayuda ? h('p', {class: 'mini-t', style: 'margin-top:4px'}, c.ayuda) : null);
   });
   const btn = h('button', {class: 'boton', type: 'submit'}, textoBoton || 'Guardar');
   const form = h('form', {novalidate: true, onsubmit: async ev => {
