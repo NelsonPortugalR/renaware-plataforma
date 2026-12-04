@@ -63,20 +63,40 @@ const llamadas = (S, fn) => S.llamadas.filter(c => c.u === '/rest/v1/rpc/' + fn)
   const sels = d.querySelectorAll('.par select');
   ok(sels.length === 2 && d.querySelectorAll('.par img').length === 2, 'Emparejar: una foto y una lista por producto');
   const responder = () => boton(d, 'Responder');
-  ok(responder().disabled, 'Responder empieza deshabilitado');
-  elegir(w, sels[0], 'n2'); elegir(w, sels[1], 'n2');
-  ok(responder().disabled && texto(d).includes('Cada nombre va con un solo producto'), 'No deja usar el mismo nombre dos veces');
+  const apagado = () => responder().getAttribute('aria-disabled') === 'true';
+  const pares = () => [...d.querySelectorAll('.par')];
+  ok(apagado() && !responder().disabled, 'Responder empieza apagado, pero se puede tocar');
+  ok(texto(d).includes('Elige el nombre de cada uno de los 2 productos: baja hasta el producto 2.'), 'Emparejar: dice cuántos productos son y que baje hasta el último');
+  const antesE = llamadas(S, 'ts_responder').length;
+  elegir(w, sels[0], 'n2');
+  ok(texto(d).includes('Elegiste 1 de 2.') && pares()[0].classList.contains('hecho') && pares()[0].textContent.includes('Ya tiene nombre'),
+    'Dice cuántos lleva y marca el producto que ya tiene nombre');
+  responder().click(); await espera(30);
+  ok(llamadas(S, 'ts_responder').length === antesE && texto(d).includes('Te falta elegir el nombre del producto 2.') && pares()[1].classList.contains('falta'),
+    'Tocar «Responder» sin terminar: no envía, dice qué producto falta y lo marca en rojo');
+  elegir(w, sels[1], 'n2');
+  ok(apagado() && texto(d).includes('«Parrilla Doble» está en los productos 1 y 2') && d.querySelectorAll('.par.repetido').length === 2,
+    'Nombre repetido: dice cuál y en qué productos');
+  responder().click(); await espera(30);
+  ok(llamadas(S, 'ts_responder').length === antesE, 'Con un nombre repetido tampoco envía');
   elegir(w, sels[1], 'n1');
-  ok(!responder().disabled, 'Con todo elegido se puede responder');
+  ok(!apagado() && texto(d).includes('Elegiste los 2: ya puedes responder.') && !d.querySelector('.par.falta, .par.repetido'), 'Con todo elegido se puede responder');
+  ok(JSON.parse(w.localStorage.getItem('rw_test_borrador')).v.i2 === 'n1', 'Lo elegido queda guardado en el celular mientras no responde');
   responder().click(); await espera(60);
   ok(texto(d).includes('¡Correcto!') && boton(d, 'Siguiente'), 'Acierta: ¡Correcto! y Siguiente');
   const env1 = llamadas(S, 'ts_responder').pop().b;
   ok(env1.p_respuesta.i1 === 'n2' && env1.p_respuesta.i2 === 'n1' && env1.p_token === 'tok-test', 'Envía el emparejamiento con su sesión');
+  ok(!w.localStorage.getItem('rw_test_borrador') && !d.querySelector('.par.hecho') && !texto(d).includes('Ya tiene nombre'),
+    'Al responder: borra lo guardado y quita las marcas (no se confunden con correcto/incorrecto)');
   boton(d, 'Siguiente').click(); await espera(30);
 
   ok(texto(d).includes('Pregunta 2 de 4') && d.querySelector('.foto img') && texto(d).includes('Olla a Presión - 8 L'), 'Pregunta con foto y nombre del producto');
   const ops = () => [...d.querySelectorAll('.opcion')];
+  const antes2 = llamadas(S, 'ts_responder').length;
+  responder().click(); await espera(30);
+  ok(llamadas(S, 'ts_responder').length === antes2 && texto(d).includes('Elige una respuesta.'), 'Una opción: tocar «Responder» sin elegir dice «Elige una respuesta.»');
   ops()[0].click();
+  ok(!texto(d).includes('Elige una respuesta.') && !apagado(), 'Al elegir se va el aviso y se enciende «Responder»');
   ok(ops()[0].getAttribute('aria-checked') === 'true', 'Marca la opción elegida');
   responder().click(); await espera(60);
   ok(texto(d).includes('No es la respuesta.') && texto(d).includes('Cómo encontrarla: Búscalo en la lista de precio general.'), 'Falla: explica la lógica');
@@ -172,11 +192,27 @@ const llamadas = (S, fn) => S.llamadas.filter(c => c.u === '/rest/v1/rpc/' + fn)
       'Sin nota mínima: termina el test y gana su botella');
     ok(texto(c6.d).includes('cada respuesta se guarda al momento') && !texto(c6.d).includes('Apruebas con'), 'Avisa que cada respuesta queda guardada');
     boton(c6.d, 'Empezar el test').click(); await espera(60);
+    elegir(c6.w, c6.d.querySelectorAll('.par select')[0], 'n2');
     // el botón «atrás» del celular vuelve a su estado sin perder nada
     c6.w.dispatchEvent(new c6.w.PopStateEvent('popstate', {state: null})); await espera(60);
     ok(texto(c6.d).includes('Tienes un test a medias') && boton(c6.d, 'Continuar mi test'), 'Atrás en el test: vuelve a su estado con el test a medias');
     boton(c6.d, 'Continuar mi test').click(); await espera(60);
     ok(texto(c6.d).includes('Pregunta 1 de 4'), 'Continúa en la misma pregunta');
+    ok(c6.d.querySelectorAll('.par select')[0].value === 'n2' && texto(c6.d).includes('Elegiste 1 de 2.'),
+      'Atrás y «Continuar»: el nombre que ya había elegido sigue ahí');
+    // recarga la página (otra pestaña, mismo celular): también sigue ahí
+    const borr = c6.w.localStorage.getItem('rw_test_borrador');
+    const c6b = crear({srv: s6, prep: x => { x.localStorage.setItem('rw_test_token', JSON.stringify('tok-test')); x.localStorage.setItem('rw_test_borrador', borr); }});
+    await espera(50);
+    boton(c6b.d, 'Continuar mi test').click(); await espera(60);
+    ok(c6b.d.querySelectorAll('.par select')[0].value === 'n2' && c6b.d.querySelectorAll('.par select')[1].value === '',
+      'Recarga la página: lo elegido sigue ahí y lo demás sigue por elegir');
+    // un borrador de otra pregunta no se aplica
+    const c6c = crear({srv: s6, prep: x => { x.localStorage.setItem('rw_test_token', JSON.stringify('tok-test'));
+      x.localStorage.setItem('rw_test_borrador', JSON.stringify({i: 'otro', p: 'otra', v: {i1: 'n1'}})); }});
+    await espera(50);
+    boton(c6c.d, 'Continuar mi test').click(); await espera(60);
+    ok(c6c.d.querySelectorAll('.par select')[0].value === '', 'Lo guardado de otra pregunta no se aplica');
     const B = t => boton(c6.d, t);
     let fallo = true;
     for (let i = 0; i < 8 && s6.S.intento && s6.S.intento.q; i++) {

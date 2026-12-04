@@ -124,11 +124,26 @@
   .opcion.mal .letra{background:var(--alto);border-color:var(--alto);color:#fff}
   .opcion:disabled{cursor:default}
   .pares{display:grid;gap:12px;margin-top:14px}
-  .par{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;background:var(--superficie);
+  /* emparejar: foto y «Producto N» arriba; la lista a todo el ancho, para que se lea el nombre completo */
+  .par{display:grid;grid-template-columns:104px 1fr;gap:10px 12px;align-items:center;background:var(--superficie);
     border:1px solid var(--borde);border-radius:12px;padding:10px}
   .par img{width:104px;height:104px;object-fit:contain;background:var(--foto);border-radius:8px}
-  .par label{margin:0 0 6px;font-size:15px}
-  .par select{font-size:16px;padding:10px}
+  .par label{margin:0;font-size:16px}
+  .par select{grid-column:1 / -1;font-size:16px;padding:12px 10px}
+  .par-estado{display:block;margin-top:3px;font-size:15px;color:var(--suave)}
+  .par.hecho{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+  .par.hecho select{border-color:var(--ok)}
+  .par.hecho .par-estado{color:var(--ok);font-weight:700}
+  .par.falta,.par.repetido{border-color:var(--alto);box-shadow:0 0 0 1px var(--alto);background:var(--alto-claro)}
+  .par.falta select,.par.repetido select{border-color:var(--alto)}
+  .par.falta .par-estado,.par.repetido .par-estado{color:var(--alto);font-weight:700}
+  select option{background:var(--superficie);color:var(--tinta)}
+  .nota-q{margin-top:14px;font-size:16px;color:var(--suave)}
+  .nota-q:empty{margin:0}
+  .nota-q.mal{color:var(--alto);font-weight:700}
+  .nota-q.listo{color:var(--ok);font-weight:700}
+  /* «Responder» sin terminar: se ve apagado pero se puede tocar, y dice qué falta */
+  .boton[aria-disabled="true"]{opacity:.55}
   .resultado{margin-top:18px;border-radius:12px;padding:16px 16px 18px;border-left:6px solid var(--ok);background:var(--ok-claro)}
   .resultado.mal{border-left-color:var(--alto);background:var(--alto-claro)}
   .resultado h3{font-size:19px}
@@ -231,6 +246,7 @@ const K_TEST = 'rw_test_token';                          // sesión solo para el
 const ENLACE = location.origin + '/test/';               // el enlace que la oficina pasa por WhatsApp
 const K_ADMIN = 'rw_test_admin';                         // sesión de oficina para este módulo (admin_sesion)
 const K_PESTANA = 'rw_test_pestana';
+const K_BORRADOR = 'rw_test_borrador';                   // lo elegido en la pregunta abierta, antes de «Responder» (si sale y vuelve, sigue ahí)
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const LETRAS = 'ABCDEFGH';
@@ -280,6 +296,8 @@ function quedan(dias){
   return dias === 1 ? 'queda 1 día' : `quedan ${dias} días`;
 }
 function plural(n, uno, varios){ return `${num(n)} ${Number(n) === 1 ? uno : varios}`; }
+// [3, 4, 5] → «3, 4 y 5»
+function listaY(xs){ return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
 function cargando(t){ return h('p', {class: 'apoyo cargando', role: 'status'}, t || 'Cargando…'); }
 function aviso(msg, mal){
   const t = document.getElementById('toast');
@@ -459,7 +477,7 @@ function barraAsesor(){
     h('span', {class: 'marca'}, 'Test del Nivel 0'),
     conPlataforma
       ? h('a', {class: 'lado', href: '/'}, 'Inicio')
-      : h('button', {class: 'lado', type: 'button', onclick: () => { borrar(K_TEST); pantallaEntrar(); }}, 'Salir'));
+      : h('button', {class: 'lado', type: 'button', onclick: () => { borrar(K_TEST); borrar(K_BORRADOR); pantallaEntrar(); }}, 'Salir'));
 }
 
 async function iniciarAsesor(){
@@ -570,7 +588,7 @@ function pantallaEstado(){
       h('h2', {}, 'No encontramos tu inscripción'),
       h('p', {}, 'El test es para los nuevos asesores que completan sus 5 clases del Nivel Cero, y con estos datos no encontramos tu inscripción.'),
       h('p', {class: 'apoyo'}, 'Si te afiliaste hace poco, avísale a tu líder para que te registre.'),
-      h('button', {class: 'boton sec', type: 'button', onclick: () => { borrar(K_TEST); pantallaEntrar(); }}, 'Entrar con otro DNI'));
+      h('button', {class: 'boton sec', type: 'button', onclick: () => { borrar(K_TEST); borrar(K_BORRADOR); pantallaEntrar(); }}, 'Entrar con otro DNI'));
   }
 
   pintar(barraAsesor(), h('main', {},
@@ -644,26 +662,81 @@ function pantallaPregunta(){
   const elegidas = new Set();          // single y multi
   const pares = {};                    // emparejar: item -> nombre
   const campos = {};                   // escribir: campo -> texto
-  const boton = h('button', {class: 'boton', type: 'button', disabled: true}, 'Responder');
-  const nota = h('p', {class: 'pista', role: 'status'});
+  const items = q.items || [];
+  // «Responder» siempre se puede tocar: si falta algo, dice qué y lo marca (nunca se queda sin hacer nada)
+  const boton = h('button', {class: 'boton', type: 'button', 'aria-disabled': 'true'}, 'Responder');
+  const nota = h('p', {class: 'nota-q', role: 'status'});
   const zona = h('div', {'aria-live': 'polite'});
   let cuerpo, botonesOpcion = [];
+  let insistio = false;                // ya tocó «Responder» sin terminar: lo que falta va en rojo
+  let enviando = false;
 
-  function listo(){
-    if (q.tipo === 'single' || q.tipo === 'multi') return elegidas.size > 0;
-    if (q.tipo === 'emparejar') {
-      const v = Object.values(pares).filter(Boolean);
-      const dup = new Set(v).size !== v.length;
-      nota.textContent = dup ? 'Cada nombre va con un solo producto.' : '';
-      return v.length === (q.items || []).length && !dup;
-    }
-    if (q.tipo === 'escribir') return (q.campos || []).every(c => String(campos[c.id] || '').replace(/\D/g, '').length >= 6);
-    return false;
+  // Lo elegido y aún no respondido se guarda en el celular: si sale (a WhatsApp, atrás, recarga) y vuelve, sigue ahí.
+  const b0 = leer(K_BORRADOR);
+  const previo = b0 && b0.i === it.id && b0.p === q.id ? b0.v : null;
+  const previoObj = previo && typeof previo === 'object' && !Array.isArray(previo) ? previo : {};
+  function guardarBorrador(){
+    const v = q.tipo === 'emparejar' ? Object.assign({}, pares)
+      : q.tipo === 'escribir' ? Object.assign({}, campos) : [...elegidas];
+    guardar(K_BORRADOR, {i: it.id, p: q.id, v});
   }
-  const revisar = () => { boton.disabled = !listo(); };
+
+  // emparejar: los nombres usados en más de un producto
+  function repetidos(){
+    const por = {};
+    items.forEach((x, i) => { const v = pares[x.id]; if (v) (por[v] = por[v] || []).push(i + 1); });
+    return Object.entries(por).filter(([, ps]) => ps.length > 1)
+      .map(([v, ps]) => ({nombre: ((q.nombres || []).find(n => n.id === v) || {}).t || 'Un nombre', productos: ps}));
+  }
+  // Qué le falta para poder responder ('' = nada)
+  function falta(){
+    if (q.tipo === 'single') return elegidas.size ? '' : 'Elige una respuesta.';
+    if (q.tipo === 'multi') return elegidas.size ? '' : 'Marca al menos una respuesta.';
+    if (q.tipo === 'emparejar') {
+      const rep = repetidos()[0];
+      if (rep) return `«${rep.nombre}» está en los productos ${listaY(rep.productos)}. Cada nombre va con un solo producto: cambia uno.`;
+      const sin = items.map((x, i) => pares[x.id] ? 0 : i + 1).filter(Boolean);
+      if (sin.length === 1) return `Te falta elegir el nombre del producto ${sin[0]}.`;
+      if (sin.length) return `Te falta elegir el nombre de los productos ${listaY(sin)}.`;
+      return '';
+    }
+    if (q.tipo === 'escribir') {
+      const c = (q.campos || []).find(c => String(campos[c.id] || '').replace(/\D/g, '').length < 6);
+      return c ? `Escribe el número completo en «${c.label}».` : '';
+    }
+    return 'Esta pregunta no se puede responder. Sal y vuelve a entrar.';
+  }
+  // emparejar: cada producto dice si ya tiene nombre, si falta o si lo repitió
+  function marcarPares(){
+    const usos = {};
+    Object.values(pares).forEach(v => { if (v) usos[v] = (usos[v] || 0) + 1; });
+    cuerpo.querySelectorAll('.par').forEach(el => {
+      const v = pares[el.getAttribute('data-item')];
+      const est = !v ? (insistio ? 'falta' : '') : usos[v] > 1 ? 'repetido' : 'hecho';
+      el.className = 'par' + (est ? ' ' + est : '');
+      el.querySelector('.par-estado').textContent = !v ? 'Falta elegir su nombre' : usos[v] > 1 ? 'Nombre repetido' : '✓ Ya tiene nombre';
+    });
+  }
+  function revisar(){
+    const f = falta();
+    boton.setAttribute('aria-disabled', f ? 'true' : 'false');
+    let t = '', clase = '';
+    if (q.tipo === 'emparejar') {
+      marcarPares();
+      const n = items.filter(x => pares[x.id]).length;
+      if (!f) { t = `Elegiste los ${items.length}: ya puedes responder.`; clase = 'listo'; }
+      else if (insistio || repetidos().length) { t = f; clase = 'mal'; }
+      else if (n) t = `Elegiste ${n} de ${items.length}.`;
+    } else if (f && insistio) { t = f; clase = 'mal'; }
+    nota.textContent = t;
+    nota.className = 'nota-q' + (clase ? ' ' + clase : '');
+  }
 
   if (q.tipo === 'single' || q.tipo === 'multi') {
     const multi = q.tipo === 'multi';
+    const ids = (q.opciones || []).map(o => o.id);
+    if (Array.isArray(previo)) previo.filter(id => ids.includes(id)).slice(0, multi ? ids.length : 1).forEach(id => elegidas.add(id));
+    const marcar = () => botonesOpcion.forEach(x => x.setAttribute('aria-checked', elegidas.has(x.getAttribute('data-id')) ? 'true' : 'false'));
     botonesOpcion = (q.opciones || []).map((o, i) => {
       const b = h('button', {type: 'button', class: 'opcion', role: multi ? 'checkbox' : 'radio', 'aria-checked': 'false', 'data-id': o.id},
         h('span', {class: 'letra', 'aria-hidden': 'true'}, LETRAS[i] || '•'), h('span', {}, o.t));
@@ -671,31 +744,36 @@ function pantallaPregunta(){
         if (multi) {
           if (elegidas.has(o.id)) elegidas.delete(o.id); else elegidas.add(o.id);
         } else { elegidas.clear(); elegidas.add(o.id); }
-        botonesOpcion.forEach(x => x.setAttribute('aria-checked', elegidas.has(x.getAttribute('data-id')) ? 'true' : 'false'));
-        revisar();
+        marcar(); revisar(); guardarBorrador();
       });
       return b;
     });
+    marcar();
     cuerpo = h('div', {class: 'opciones' + (multi ? ' multi' : ''), role: multi ? 'group' : 'radiogroup', 'aria-labelledby': 'q-texto'}, botonesOpcion);
   } else if (q.tipo === 'emparejar') {
-    cuerpo = h('div', {class: 'pares'}, (q.items || []).map((x, i) => {
-      const sel = h('select', {id: 'par-' + x.id},
+    const validos = new Set((q.nombres || []).map(n => n.id));
+    cuerpo = h('div', {class: 'pares'}, items.map((x, i) => {
+      const sel = h('select', {id: 'par-' + x.id, 'aria-describedby': 'par-est-' + x.id},
         h('option', {value: ''}, 'Elige su nombre…'),
         (q.nombres || []).map(n => h('option', {value: n.id}, n.t)));
-      sel.addEventListener('change', () => { pares[x.id] = sel.value; revisar(); });
-      return h('div', {class: 'par'},
+      if (validos.has(previoObj[x.id])) { sel.value = previoObj[x.id]; pares[x.id] = previoObj[x.id]; }
+      sel.addEventListener('change', () => { pares[x.id] = sel.value; revisar(); guardarBorrador(); });
+      return h('div', {class: 'par', 'data-item': x.id},
         h('img', {src: x.foto, alt: `Producto ${i + 1}`, loading: 'lazy'}),
-        h('div', {}, h('label', {for: 'par-' + x.id}, `Producto ${i + 1}`), sel));
+        h('div', {}, h('label', {for: 'par-' + x.id}, `Producto ${i + 1}`), h('span', {class: 'par-estado', id: 'par-est-' + x.id})),
+        sel);
     }));
   } else if (q.tipo === 'escribir') {
     cuerpo = h('div', {}, (q.campos || []).map(c => {
       const inp = h('input', {id: 'campo-' + c.id, type: 'text', inputmode: 'numeric', autocomplete: 'off', spellcheck: 'false'});
-      inp.addEventListener('input', () => { campos[c.id] = inp.value; revisar(); });
+      if (typeof previoObj[c.id] === 'string' && previoObj[c.id]) { inp.value = previoObj[c.id]; campos[c.id] = previoObj[c.id]; }
+      inp.addEventListener('input', () => { campos[c.id] = inp.value; revisar(); guardarBorrador(); });
       return h('div', {}, h('label', {for: 'campo-' + c.id}, c.label), inp);
     }));
   } else {
     cuerpo = h('p', {class: 'error'}, 'Esta pregunta no se puede mostrar. Sal y vuelve a entrar.');
   }
+  revisar();
 
   function respuesta(){
     if (q.tipo === 'single') return [...elegidas][0];
@@ -706,11 +784,21 @@ function pantallaPregunta(){
   }
 
   boton.addEventListener('click', async () => {
-    if (!listo()) return;
+    if (enviando) return;
+    if (falta()) {
+      // no envía: dice qué falta y lleva a lo primero que falta
+      insistio = true; revisar();
+      const malo = cuerpo.querySelector('.par.repetido, .par.falta')
+        || [...cuerpo.querySelectorAll('input')].find(x => x.value.replace(/\D/g, '').length < 6);
+      try { (malo || cuerpo).scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {}
+      return;
+    }
+    enviando = true;
     boton.disabled = true; boton.textContent = 'Revisando…';
     let r;
     try { r = await enviarRespuesta(respuesta()); }
     catch (e) {
+      enviando = false;
       boton.disabled = false; boton.textContent = 'Responder';
       if (/venci|Sesion invalida/i.test(e.message)) return salirDelTest();
       // la oficina anuló el intento, o el test ya no está abierto: vuelve a su estado con el aviso
@@ -718,6 +806,7 @@ function pantallaPregunta(){
       aviso(mensaje(e), true);
       return;
     }
+    borrar(K_BORRADOR);   // ya quedó respondida en el servidor
     if (r.desfase || r.ok == null) { Q.intento = r.intento; return pantallaPregunta(); }
     Q.intento = r.intento;
     mostrarResultado(r);
@@ -725,6 +814,9 @@ function pantallaPregunta(){
 
   function mostrarResultado(r){
     boton.remove();
+    nota.textContent = ''; nota.className = 'nota-q';
+    // emparejar: al responder se quitan las marcas de «ya tiene nombre» (no son de correcto o incorrecto)
+    cuerpo.querySelectorAll('.par').forEach(el => { el.className = 'par'; el.querySelector('.par-estado').textContent = ''; });
     botonesOpcion.forEach(b => {
       b.disabled = true;
       if (elegidas.has(b.getAttribute('data-id')) && (r.ok || q.tipo === 'single')) b.classList.add(r.ok ? 'bien' : 'mal');
@@ -757,6 +849,8 @@ function pantallaPregunta(){
       q.sub ? h('p', {class: 'sub'}, q.sub) : null,
       h('h1', {class: 'texto-q', id: 'q-texto'}, q.texto),
       q.tipo === 'multi' ? h('p', {class: 'pista'}, 'Marca todas las que correspondan.') : null,
+      q.tipo === 'emparejar' ? h('p', {class: 'pista'},
+        `Elige el nombre de cada uno de los ${items.length} productos: baja hasta el producto ${items.length}. Cada nombre va con un solo producto.`) : null,
       cuerpo, nota, boton, zona,
       h('p', {class: 'salir-q'}, h('button', {type: 'button', onclick: salirDelTest},
         Q.modo === 'practica' ? 'Volver a la oficina' : 'Salir y seguir después'))));
