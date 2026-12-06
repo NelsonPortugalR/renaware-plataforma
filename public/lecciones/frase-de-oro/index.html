@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>La frase de oro · Entrenamientos</title>
+<link rel="preload" href="../fuentes/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fuentes/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Lección en tarjetas de Entrenamientos (plataforma de asesores). La abre el botón «Empezar la lección» de su
+   lección en /asesores/ (un material «enlace» a esta dirección) y comparte su sesión: al abrirla la marca como
+   vista, «Terminé la lección» la marca como completada y el video del reto es el video que la oficina sube a esa
+   lección. Las letras van en ../fuentes/ (licencia SIL OFL, ahí mismo). */
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/montserrat-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fuentes/montserrat-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fuentes/source-sans-3-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fuentes/source-sans-3-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/source-sans-3-latin-700-normal.woff2") format("woff2"); }
+/* Idea: una lección que se pasa como tarjetas en el celular, una idea por pantalla.
+   Se pasan de lado con el dedo o con los dos botones grandes de abajo; arriba, el avance.
+   Azul marino y acero, un solo azul para lo que se toca, ámbar para lo que hay que
+   recordar, verde y rojo solo para acierto y error. */
+:root {
+  --bg: #EDF1F6;
+  --surface: #FFFFFF;
+  --ink: #12243A;
+  --muted: #4E5F76;
+  --line: #D2DBE7;
+  --brand: #0B5AA6;
+  --on-brand: #FFFFFF;
+  --brand-soft: #E1ECF9;
+  --accent: #975000;
+  --accent-soft: #FCEEDA;
+  --ok: #17703F;
+  --on-ok: #FFFFFF;
+  --ok-soft: #E1F2E8;
+  --danger: #B42318;
+  --danger-soft: #FCEBE9;
+  --cover-a: #0C2742;
+  --cover-b: #14406B;
+  --on-cover: #FFFFFF;
+  --cover-soft: #C3D7EC;
+  --cover-accent: #F4B95F;
+  --font-display: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+    --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+    --accent: #F2A94B; --accent-soft: #33240F;
+    --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+    --danger: #F9776C; --danger-soft: #3A1A17;
+    --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+  --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+  --accent: #F2A94B; --accent-soft: #33240F;
+  --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+  --danger: #F9776C; --danger-soft: #3A1A17;
+  --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+p, h1, h2, h3, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+strong, b { font-weight: 700; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* Avance */
+.top {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.top-row { display: flex; align-items: center; gap: 10px; }
+.salir {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -7px 0 -7px -9px;
+  border-radius: 10px;
+  color: var(--brand);
+}
+.salir svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .salir:hover { background: var(--brand-soft); } }
+.top-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-count { flex: none; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 3px; }
+.bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.bar i.on { background: var(--brand); }
+
+/* Tarjetas: una al lado de otra. Se pasan de lado con el dedo; la que es más larga
+   que la pantalla se baja por dentro. */
+.deck {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+.card {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.in {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 22px 20px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.in.centro { align-content: center; }
+/* La portada cabe en una sola pantalla también en el celular más chico */
+.inicio .in { gap: 12px; padding: 16px 20px 18px; }
+
+/* Botones de abajo */
+.nav {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.btn {
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.btn.primary { flex: 1; background: var(--brand); color: var(--on-brand); }
+.btn.ghost { background: transparent; color: var(--brand); border-color: var(--line); }
+.btn.chico { min-height: 48px; padding: 10px 16px; font-size: 16.5px; }
+.btn.is-done, .btn.is-done:disabled { background: var(--ok); color: var(--on-ok); cursor: default; opacity: 1; }
+
+/* Texto */
+.eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.eyebrow.acc { color: var(--accent); }
+h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(25px, 7vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h2.grande { font-size: clamp(31px, 9vw, 42px); line-height: 1.08; }
+h2.grande em { font-style: normal; color: var(--brand); }
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.lead { color: var(--muted); }
+.chica { font-size: 16.5px; color: var(--muted); }
+
+/* Lo que tú dices: va siempre en este recuadro */
+.say {
+  background: var(--brand-soft);
+  border-left: 4px solid var(--brand);
+  border-radius: 4px 14px 14px 4px;
+  padding: 12px 14px;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.say.grande { font-size: clamp(20px, 5.6vw, 25px); line-height: 1.3; padding: 14px 16px; }
+.note {
+  background: var(--accent-soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 17px;
+}
+.note strong { color: var(--accent); }
+.why { font-size: 16.5px; color: var(--muted); }
+
+/* Números en círculo: pasos, escalones y nombres */
+.n {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+/* Portada */
+.cover {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  padding: 20px 20px 18px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, var(--cover-a), var(--cover-b));
+  color: var(--on-cover);
+}
+.cover > * { position: relative; }
+.cover .eyebrow { color: var(--cover-accent); }
+.cover h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(33px, 10vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.cover-sub { font-size: 19px; color: var(--cover-soft); max-width: 22em; }
+.cover-meta { margin-top: 4px; font-size: 15.5px; font-weight: 600; color: var(--cover-soft); }
+.rings { position: absolute; right: -126px; top: -126px; width: 280px; height: 280px; pointer-events: none; }
+.rings i { position: absolute; border: 1.5px solid var(--on-cover); border-radius: 50%; opacity: 0.14; }
+.rings i:nth-child(1) { inset: 0; }
+.rings i:nth-child(2) { inset: 46px; opacity: 0.2; }
+.rings i:nth-child(3) { inset: 92px; opacity: 0.28; }
+.rings b { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--cover-accent); }
+.llevas { display: grid; gap: 8px; }
+.llevas li { position: relative; padding-left: 30px; }
+.llevas li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.32em;
+  width: 7px;
+  height: 13px;
+  border-right: 3px solid var(--ok);
+  border-bottom: 3px solid var(--ok);
+  transform: rotate(40deg);
+}
+.marca { font-size: 14px; color: var(--muted); }
+
+/* Dónde: los lugares van cayendo */
+.lluvia { display: flex; flex-wrap: wrap; gap: 8px; }
+.lluvia li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: 16.5px;
+}
+
+/* Decirla en voz alta */
+.voz {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.voz-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.voz-dots { display: flex; gap: 8px; }
+.voz-dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+.voz-dots i.on { background: var(--ok); border-color: var(--ok); }
+.voz-estado { font-size: 16px; color: var(--muted); }
+
+/* Las respuestas */
+.obj { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.obj summary {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 14px 46px 14px 16px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 14px;
+}
+.obj summary::-webkit-details-marker { display: none; }
+.obj summary::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 10px;
+  height: 10px;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+.obj[open] summary::after { top: 25px; transform: rotate(-135deg); }
+.obj-q { font-weight: 700; font-size: 19px; line-height: 1.25; }
+.obj-alt { font-size: 15.5px; color: var(--muted); }
+.obj-a { display: grid; gap: 8px; padding: 0 16px 16px; }
+
+/* La escalera: cada pregunta baja un escalón */
+.escalera { display: grid; gap: 8px; }
+.escalera li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 18.5px;
+  line-height: 1.3;
+}
+.escalera li:nth-child(2) { margin-left: 16px; }
+.escalera li:nth-child(3) { margin-left: 32px; }
+.escalera b { color: var(--brand); }
+
+/* Práctica: conversación y opciones */
+.chat { display: grid; gap: 10px; }
+.msg {
+  max-width: 90%;
+  padding: 9px 14px 11px;
+  border-radius: 16px;
+  font-size: 17.5px;
+  line-height: 1.35;
+}
+.msg .who {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.msg.ella { justify-self: start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.msg.ella .who { color: var(--muted); }
+.msg.yo { justify-self: end; background: var(--brand); color: var(--on-brand); border-bottom-right-radius: 4px; }
+.cap { justify-self: end; max-width: 90%; text-align: right; font-size: 15.5px; font-weight: 700; color: var(--ok); }
+.picks { display: grid; gap: 10px; align-content: start; }
+.pick-q { margin-top: 6px; display: grid; gap: 2px; }
+.pick-q b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.pick-q span { font-size: 16px; font-weight: 700; color: var(--accent); }
+.espera { font-size: 16px; color: var(--muted); font-style: italic; }
+/* Cada opción es un botón con su letra: se nota que se elige una */
+.opt {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  min-height: 60px;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: 17.5px;
+  line-height: 1.32;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--brand);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--brand);
+  cursor: pointer;
+}
+.opt .letra {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+}
+.opt .opt-c { display: block; align-self: center; }
+.opt:enabled:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brand); background: var(--brand-soft); }
+@media (hover: hover) { .opt:enabled:hover { background: var(--brand-soft); } }
+.opt:disabled { color: var(--ink); opacity: 1; cursor: default; }
+.opt.is-mal { background: var(--danger-soft); border-color: var(--danger); box-shadow: none; }
+.opt.is-mal .letra { background: var(--danger); color: var(--surface); }
+.opt .opt-t { display: block; }
+.opt .fb { display: block; margin-top: 7px; font-size: 16px; color: var(--danger); }
+.fin {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 16px;
+}
+.fin h3 { font-size: 23px; color: var(--ok); }
+.fin-d { font-weight: 700; }
+.fin .btn { margin-top: 4px; background: var(--surface); }
+
+/* Reto: el video y la cuenta del día */
+.video-paso { display: grid; gap: 10px; }
+.video { overflow: hidden; border-radius: 16px; background: #000; }
+.video video { display: block; width: 100%; max-height: 70vh; background: #000; }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.video.ancho { aspect-ratio: 16 / 9; }
+.video.alto { width: min(100%, calc(70vh * 9 / 16)); aspect-ratio: 9 / 16; margin: 0 auto; }
+.video.enlace {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.video.enlace a.btn { display: inline-grid; place-items: center; min-height: 52px; text-decoration: none; }
+.video.enlace span { font-size: 15.5px; color: var(--muted); }
+
+/* La frase: sus dos partes */
+.frase { display: grid; gap: 10px; }
+.frase li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  background: var(--brand-soft);
+  border-left: 4px solid var(--brand);
+  border-radius: 4px 14px 14px 4px;
+}
+.frase b { display: block; font-family: var(--font-display); font-weight: 800; font-size: clamp(21px, 6vw, 25px); line-height: 1.2; }
+.frase small { display: block; margin-top: 4px; font-size: 15.5px; color: var(--muted); }
+
+/* Por qué funciona */
+.necesita { display: grid; gap: 7px; }
+.necesita li { position: relative; padding-left: 24px; }
+.necesita li::before { content: ""; position: absolute; left: 5px; top: 0.55em; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); }
+
+/* Cuántas veces: cuánta gente se entera en un mes */
+.veces { display: grid; gap: 14px; }
+.veces li { display: grid; gap: 5px; }
+.veces .fila { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+.veces .fila span:last-child { color: var(--muted); font-weight: 600; text-align: right; }
+.veces .barra { display: block; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+.veces .barra i { display: block; width: var(--w); height: 100%; border-radius: 7px; background: var(--brand); }
+
+/* La cuenta del día */
+.contador {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 18px 16px;
+  text-align: center;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+}
+.contador.cumplido { background: var(--ok-soft); border-color: var(--ok); }
+.conteo { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--muted); }
+.conteo b { font-size: 56px; line-height: 1; color: var(--brand); font-variant-numeric: tabular-nums; }
+.contador.cumplido .conteo b { color: var(--ok); }
+.conteo-dice { font-weight: 700; }
+.contador .btn.primary { width: 100%; }
+.contador .btn:disabled { opacity: 0.45; cursor: default; }
+.contador-pie { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+
+/* El mensaje para retomar por WhatsApp */
+.plantilla { display: grid; gap: 10px; justify-items: start; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.plantilla p:first-child { font-size: 17px; }
+/* Ayuda memoria */
+.hoja { padding: 2px 16px; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 14px; }
+.hoja section { display: grid; gap: 4px; padding: 12px 0; border-top: 1px dashed var(--line); }
+.hoja section:first-child { border-top: 0; }
+.hoja h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.hoja p, .hoja li, .hoja dt, .hoja dd { font-size: 16.5px; line-height: 1.35; }
+.hoja ol { display: grid; gap: 3px; counter-reset: g; }
+.hoja ol li { position: relative; padding-left: 22px; counter-increment: g; }
+.hoja ol li::before { content: counter(g) "."; position: absolute; left: 0; font-weight: 700; color: var(--muted); }
+.hoja dl { display: grid; gap: 6px; }
+.hoja dt { font-weight: 700; }
+.listo {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 14px;
+}
+.listo strong { color: var(--ok); font-size: 19px; }
+.listo a.btn { display: grid; place-items: center; margin-top: 8px; text-decoration: none; }
+
+@media (min-width: 640px) {
+  .top, .nav { padding-left: max(16px, calc(50% - 290px)); padding-right: max(16px, calc(50% - 290px)); }
+}
+@media (max-width: 350px) {
+  body { font-size: 17px; }
+  .in { padding-left: 16px; padding-right: 16px; }
+}
+@media (min-width: 900px) {
+  body { font-size: 20px; }
+  .in { max-width: 700px; padding-top: 36px; }
+  .top, .nav { padding-left: max(16px, calc(50% - 330px)); padding-right: max(16px, calc(50% - 330px)); }
+  .say { font-size: 21px; }
+  .opt, .msg { font-size: 19px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: background-color 0.2s ease; }
+  .lluvia.espera li { opacity: 0; }
+  .lluvia.cae li { animation: cae 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 0.28s); }
+  @keyframes cae {
+    from { opacity: 0; transform: translateY(-20px) scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <a class="salir" href="/asesores/#entrenamientos" data-volver aria-label="Volver a Entrenamientos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <p class="top-name">La frase de oro</p>
+    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 16</p>
+  </div>
+  <div class="bar" id="barra" aria-hidden="true"></div>
+</header>
+
+<main class="deck" id="deck" aria-label="Tarjetas de la lección">
+
+  <section class="card inicio" aria-labelledby="h-portada">
+    <div class="in">
+      <div class="cover">
+        <div class="rings" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <p class="eyebrow">Módulo 3 · Consigue citas</p>
+        <h1 id="h-portada">La frase de oro</h1>
+        <p class="cover-sub">Cómo conseguir clientes en el día a día.</p>
+        <p class="cover-meta"><span id="n-tarjetas">16</span> tarjetas · 10 min · con práctica</p>
+      </div>
+      <h3>Lo que te llevas</h3>
+      <ul class="llevas">
+        <li>La frase de oro.</li>
+        <li>Las 4 respuestas para sacar la cita.</li>
+        <li>Tu meta de cada día.</li>
+      </ul>
+      <p class="chica">Pasa con el dedo o toca «Empezar».</p>
+      <p class="marca">Nelson Portugal, Representante Independiente de Rena Ware</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-idea">
+    <div class="in centro">
+      <p class="eyebrow">La idea</p>
+      <h2 class="grande" id="h-idea">Donde vayas, <em>dila.</em></h2>
+      <p>En el círculo de influencia te sientas a llamar. La frase de oro la dices a la gente con la que te cruzas cada día.</p>
+      <div class="note"><strong>Cada persona con la que conversas puede ser una cita.</strong></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-donde">
+    <div class="in">
+      <p class="eyebrow">Paso 1 de 4</p>
+      <h2 id="h-donde">¿Dónde la dices?</h2>
+      <p>Donde conversas con alguien:</p>
+      <ul class="lluvia" id="lluvia" aria-label="Dónde decir la frase">
+        <li>En el mercado</li>
+        <li>En la peluquería</li>
+        <li>En el colegio</li>
+        <li>En la iglesia</li>
+        <li>En la clínica</li>
+        <li>Donde vayas</li>
+      </ul>
+      <p>Al comprar, mientras esperas tu turno, a la salida del colegio: cualquier conversación sirve.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-frase">
+    <div class="in">
+      <p class="eyebrow">Paso 2 de 4</p>
+      <h2 id="h-frase">La frase de oro</h2>
+      <ol class="frase">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Estoy trabajando en Rena Ware.</b><small>Cuentas tu novedad.</small></span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>¿Has escuchado de Rena Ware?</b><small>Preguntas, y la otra persona responde.</small></span></li>
+      </ol>
+      <p class="why">No vendes nada: cuentas y preguntas. Lo que te respondan te dice cómo seguir.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-voz">
+    <div class="in">
+      <p class="eyebrow">Paso 2 de 4 · En voz alta</p>
+      <h2 id="h-voz">Dila de corrido</h2>
+      <p class="say grande">Estoy trabajando en Rena Ware. ¿Has escuchado de Rena Ware?</p>
+      <div class="voz">
+        <p><strong>Dila en voz alta 3 veces.</strong> Toca el botón cada vez que la digas completa.</p>
+        <div class="voz-row">
+          <span class="voz-dots" id="voz-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <button type="button" class="btn ghost chico" id="voz-btn">Ya la dije</button>
+        </div>
+        <p class="voz-estado" id="voz-estado" aria-live="polite">Llevas 0 de 3.</p>
+      </div>
+      <div class="note"><strong>Que te salga natural,</strong> como quien cuenta una novedad.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-porque">
+    <div class="in">
+      <p class="eyebrow">Por qué funciona</p>
+      <h2 id="h-porque">Ya conocen Rena Ware</h2>
+      <p>Rena Ware tiene <strong>más de 60 años en el Perú</strong> y <strong>más de 3 millones de clientes</strong>. Muchos necesitan algo:</p>
+      <ul class="necesita">
+        <li>Repuestos.</li>
+        <li>Ayuda para usar sus productos.</li>
+        <li>Ollas de otro tamaño: más pequeñas porque los hijos ya tienen su casa, o más grandes porque la familia creció.</li>
+        <li>El filtro de agua.</li>
+      </ul>
+      <div class="note"><strong>Mientras más personas sepan que estás en Rena Ware, mejor.</strong></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-kit">
+    <div class="in centro">
+      <p class="eyebrow">Un truco</p>
+      <h2 id="h-kit">Lleva tu kit a la vista</h2>
+      <p>Con tu kit o tus folletos en la mano, la gente misma te pregunta:</p>
+      <div class="chat">
+        <div class="msg ella"><span class="who">Te preguntan</span><span>¿Estás en Rena Ware?</span></div>
+        <div class="msg yo"><span class="who">Tú</span><span>Sí, estoy trabajando en Rena Ware. ¿Tú habías escuchado de Rena Ware?</span></div>
+      </div>
+      <p class="why">Ahí ya empezó la conversación.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-resp">
+    <div class="in">
+      <p class="eyebrow">Paso 3 de 4</p>
+      <h2 id="h-resp">Las 4 respuestas</h2>
+      <p class="lead">Te van a decir una de estas cuatro cosas. Piensa qué responderías y toca para comprobar.</p>
+      <details class="obj">
+        <summary><span class="obj-q">«Ya tengo»</span><span class="obj-alt">o «Ya compré hace años»</span></summary>
+        <div class="obj-a">
+          <p class="say">¡Qué bueno que ya seas cliente nuestro! Como cliente, tu opinión vale el doble, así que te llevaré dos regalos y, de paso, te muestro las novedades, sin compromiso.</p>
+          <p class="why">Quien ya tiene Rena Ware es tu mejor cita: tal vez necesita repuestos, ayuda, otro tamaño o el filtro.</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">«Son caras»</span><span class="obj-alt">o «No tengo plata»</span></summary>
+        <div class="obj-a">
+          <p class="say">No te preocupes, el objetivo no es que compres. Mi trabajo es dar a conocer: con solo escuchar la presentación participarás en un sorteo, y te llevo tu regalo, sin compromiso.</p>
+          <p class="why">Quitas la presión de comprar. No intentes convencer.</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">«Se me quema todo»</span><span class="obj-alt">o «Necesito un repuesto»</span></summary>
+        <div class="obj-a">
+          <p class="say">Para eso estamos los asesores: yo te apoyo con eso.</p>
+          <p class="why">No te defiendas ni lo dejes para «algún día».</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">«No he escuchado»</span><span class="obj-alt">o «¿Qué es eso?»</span></summary>
+        <div class="obj-a">
+          <p class="say">Mi trabajo es dar a conocer nuestro sistema de cocina saludable. Solo por escuchar la presentación te entrego un regalo, y participarás de un sorteo gratis, sin compromiso.</p>
+          <p class="why">Le cuentas qué haces y le das motivos para verlo.</p>
+        </div>
+      </details>
+      <div class="note"><strong>Después de cada respuesta pides la cita:</strong> «¿Te visito hoy mismo o mañana?»</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-cierre">
+    <div class="in">
+      <p class="eyebrow">Paso 3 de 4 · El cierre</p>
+      <h2 id="h-cierre">Cierra con dos opciones</h2>
+      <p>Como en el círculo de influencia: un escalón a la vez, con dos opciones.</p>
+      <ol class="escalera">
+        <li><span class="n" aria-hidden="true">1</span><span>¿<b>Hoy mismo</b> o <b>mañana</b>?</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>¿En la <b>mañana</b> o en la <b>tarde</b>?</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>¿A las <b>4</b> o a las <b>5</b>?</span></li>
+      </ol>
+      <div class="note"><strong>No preguntes «¿cuándo puedes?».</strong> Te dirán «yo te aviso».</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-final">
+    <div class="in centro">
+      <p class="eyebrow">Paso 3 de 4 · La pregunta final</p>
+      <h2 id="h-final">«Ah, me olvidaba…»</h2>
+      <p>Con día y hora, falta una pregunta:</p>
+      <p class="say">Excelente, a las 5 estoy en tu casa. Ah, me olvidaba: ¿estará tu esposo en casa, para que vea también la presentación y llevarle también su regalo?</p>
+      <p class="chica">A un hombre: «¿estará tu esposa en casa…?».</p>
+      <div class="note"><strong>Anota en el momento</strong> su nombre, su dirección y su número: es alguien que recién conoces.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-veces">
+    <div class="in centro">
+      <p class="eyebrow">Paso 4 de 4</p>
+      <h2 id="h-veces">¿Cuántas veces la dices al día?</h2>
+      <p>Mientras más veces la digas, más oportunidades se abren.</p>
+      <ul class="veces" aria-label="Cuántas personas se enteran en un mes">
+        <li><span class="fila"><span>1 vez al día</span><span>30 personas al mes</span></span><span class="barra"><i style="--w: 10%"></i></span></li>
+        <li><span class="fila"><span>5 veces al día</span><span>150 personas al mes</span></span><span class="barra"><i style="--w: 50%"></i></span></li>
+        <li><span class="fila"><span>10 veces al día</span><span>300 personas al mes</span></span><span class="barra"><i style="--w: 100%"></i></span></li>
+      </ul>
+      <p class="why">No todos dirán que sí. Pero cada persona que sabe que estás en Rena Ware puede ser una cita, hoy o cuando necesite algo.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pr1">
+    <div class="in">
+      <p class="eyebrow acc">Práctica 1 de 2</p>
+      <h2 id="h-pr1">En el mercado</h2>
+      <p class="lead">Estás terminando de comprar en tu puesto de siempre. En cada momento, elige la frase que dirías.</p>
+      <div class="chat" id="chat-1" role="log" aria-label="La conversación"></div>
+      <div class="picks" id="picks-1" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pr2">
+    <div class="in">
+      <p class="eyebrow acc">Práctica 2 de 2</p>
+      <h2 id="h-pr2">Donde vayas</h2>
+      <p class="lead">Dijiste la frase en tres lugares. Cada persona te responde algo distinto.</p>
+      <div class="chat" id="chat-2" role="log" aria-label="Las tres respuestas"></div>
+      <div class="picks" id="picks-2" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-numero">
+    <div class="in">
+      <p class="eyebrow">Si no se agenda en ese momento</p>
+      <h2 id="h-numero">Pide su número</h2>
+      <p>Si tiene apuro o todavía no se decide, no insistas ahí mismo. Dile:</p>
+      <p class="say">¿Me das tu número y te escribo para coordinar?</p>
+      <p>Esa misma semana, escríbele por WhatsApp:</p>
+      <div class="plantilla">
+        <p id="mensaje">Hola, te saluda [tu nombre]. Nos conocimos en [el lugar] y conversamos sobre Rena Ware. Quedamos en coordinar esta semana: ¿cómo está tu tiempo el viernes o de pronto el sábado?</p>
+        <button type="button" class="btn ghost chico" id="copiar">Copiar mensaje</button>
+        <p class="chica" id="copiado" aria-live="polite"></p>
+      </div>
+      <div class="note"><strong>Mantén el contacto</strong> con buena actitud: cuando sea el momento, se acordará de ti.</div>
+    </div>
+  </section>
+
+  <section class="card" id="c-reto" aria-labelledby="h-reto">
+    <div class="in">
+      <p class="eyebrow acc">Tu reto de hoy</p>
+      <h2 id="h-reto">Dila 10 veces hoy</h2>
+      <p>Hoy no importa cuántos digan que sí: <strong>importa cuántas veces la dices.</strong></p>
+      <div class="video-paso" id="video-paso" hidden>
+        <h3>Mira este video ahora</h3>
+        <div class="video" id="video"></div>
+      </div>
+      <p id="reto-pide" data-con-video="Después de ver el video, sal y dila. Cada vez que la digas, toca «La dije».">Cada vez que la digas, toca «La dije».</p>
+      <div class="contador" id="contador">
+        <p class="conteo" aria-live="polite"><b id="veces">0</b> <span>de 10</span></p>
+        <p class="conteo-dice" id="veces-estado">Hoy todavía no la dices.</p>
+        <button type="button" class="btn primary" id="la-dije">La dije</button>
+        <div class="contador-pie">
+          <button type="button" class="btn ghost chico" id="quitar">Quitar una</button>
+          <span class="chica" id="mejor-dia" hidden></span>
+        </div>
+      </div>
+      <div class="note"><strong>Lleva tu kit o tus folletos a la vista.</strong> La cuenta empieza de cero cada día.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-hoja">
+    <div class="in">
+      <p class="eyebrow">Para tener a la mano</p>
+      <h2 id="h-hoja">Ayuda memoria</h2>
+      <div class="hoja">
+        <section>
+          <h3>Objetivo</h3>
+          <p>Sacar la cita, donde vayas. No vender.</p>
+        </section>
+        <section>
+          <h3>La frase de oro</h3>
+          <p>«Estoy trabajando en Rena Ware. ¿Has escuchado de Rena Ware?»</p>
+        </section>
+        <section>
+          <h3>Dónde</h3>
+          <p>En el mercado, la peluquería, el colegio, la iglesia, la clínica: donde vayas.</p>
+        </section>
+        <section>
+          <h3>Si te dicen</h3>
+          <dl>
+            <div><dt>«Ya tengo»</dt><dd>«Como cliente, tu opinión vale el doble: te llevaré dos regalos.»</dd></div>
+            <div><dt>«Son caras»</dt><dd>«El objetivo no es que compres: mi trabajo es dar a conocer.»</dd></div>
+            <div><dt>«Se me quema todo»</dt><dd>«Para eso estamos los asesores.»</dd></div>
+            <div><dt>«No he escuchado»</dt><dd>«Mi trabajo es dar a conocer nuestro sistema de cocina saludable.»</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h3>El cierre</h3>
+          <p>Hoy mismo o mañana → mañana o tarde → a las 4 o a las 5 → «Ah, me olvidaba: ¿estará tu esposo en casa?» → anota su nombre, su dirección y su número.</p>
+        </section>
+        <section>
+          <h3>Tu meta</h3>
+          <p>Dila 10 veces al día. Lleva tu kit o tus folletos a la vista.</p>
+        </section>
+      </div>
+      <p class="chica">Tómale una captura de pantalla para tenerla en tu galería.</p>
+      <div class="listo" id="listo" hidden>
+        <strong>Lección completada</strong>
+        <span id="siguiente">Sigue con la siguiente lección de «Consigue citas».</span>
+        <a class="btn primary" href="/asesores/#entrenamientos" data-volver>Volver a Entrenamientos</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+<footer class="nav">
+  <button type="button" class="btn ghost" id="atras" hidden>Atrás</button>
+  <button type="button" class="btn primary" id="sigue">Empezar</button>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Esta lección en la plataforma: ent_lecciones «La frase de oro» (módulo «Consigue citas»). */
+  var LECCION = 'bc7ed0d0-4975-4e6f-bffe-7bd237a29e7e';
+  var PLATAFORMA = '/asesores/#entrenamientos&leccion=' + LECCION;
+  var SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
+  var SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
+
+  function $(id) { return document.getElementById(id); }
+  function crear(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  /* Lo guardado en el teléfono es solo comodidad: si falla, la lección sigue igual. */
+  var CLAVE = 'leccion-frase-v1';
+  function leer() {
+    try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function guardar(cambio) {
+    try {
+      var d = leer();
+      Object.keys(cambio).forEach(function (k) { d[k] = cambio[k]; });
+      localStorage.setItem(CLAVE, JSON.stringify(d));
+    } catch (e) {}
+  }
+  var guardado = leer();
+  var suave = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- Pasar las tarjetas: de lado con el dedo, o con los botones ---------- */
+  var deck = $('deck');
+  var cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
+  var N = cards.length;
+  var btnAtras = $('atras');
+  var btnSigue = $('sigue');
+  var cuenta = $('cuenta');
+  var barra = $('barra');
+  var idx = 0;
+  var destino = null;
+  var tDestino = 0;
+  var cuadro = 0;
+  var terminada = guardado.terminada === true;
+
+  $('n-tarjetas').textContent = N;
+  var tramos = cards.map(function () { return barra.appendChild(document.createElement('i')); });
+
+  function pintar(i) {
+    idx = i;
+    var ultima = i === N - 1;
+    cuenta.textContent = 'Tarjeta ' + (i + 1) + ' de ' + N;
+    tramos.forEach(function (t, k) { t.className = k <= i ? 'on' : ''; });
+    btnAtras.hidden = i === 0;
+    btnSigue.textContent = i === 0 ? 'Empezar' : !ultima ? 'Siguiente' : terminada ? 'Lección completada' : 'Terminé la lección';
+    btnSigue.classList.toggle('is-done', ultima && terminada);
+    btnSigue.disabled = ultima && terminada;
+  }
+  function ir(i) {
+    i = Math.max(0, Math.min(N - 1, i));
+    /* Mientras la página se desliza hasta la tarjeta pedida, el avance no retrocede ni parpadea. */
+    destino = i;
+    clearTimeout(tDestino);
+    tDestino = setTimeout(function () { destino = null; }, 900);
+    pintar(i);
+    deck.scrollTo({ left: i * deck.clientWidth, behavior: suave ? 'smooth' : 'auto' });
+  }
+  function terminar() {
+    terminada = true;
+    guardar({ terminada: true });
+    marcarEnPlataforma('completado');
+    $('listo').hidden = false;
+    pintar(idx);
+    var ultima = cards[N - 1];
+    ultima.scrollTo({ top: ultima.scrollHeight, behavior: suave ? 'smooth' : 'auto' });
+  }
+  deck.addEventListener('scroll', function () {
+    if (cuadro) return;
+    cuadro = requestAnimationFrame(function () {
+      cuadro = 0;
+      var i = Math.max(0, Math.min(N - 1, Math.round(deck.scrollLeft / deck.clientWidth)));
+      if (destino !== null) {
+        if (i !== destino) return;
+        destino = null;
+        clearTimeout(tDestino);
+      }
+      if (i !== idx) pintar(i);
+    });
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    deck.scrollTo({ left: idx * deck.clientWidth, behavior: 'auto' });
+  });
+  btnAtras.addEventListener('click', function () { ir(idx - 1); });
+  btnSigue.addEventListener('click', function () {
+    if (idx === N - 1) terminar(); else ir(idx + 1);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(idx + 1); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(idx - 1); }
+  });
+
+  $('listo').hidden = !terminada;
+  pintar(0);
+
+  /* ---------- Dónde: los lugares caen de a uno al llegar a la tarjeta ---------- */
+  var lluvia = $('lluvia');
+  Array.prototype.forEach.call(lluvia.children, function (li, k) { li.style.setProperty('--i', k); });
+  if ('IntersectionObserver' in window) {
+    lluvia.classList.add('espera');
+    var ojo = new IntersectionObserver(function (vistas) {
+      if (!vistas.some(function (v) { return v.isIntersecting; })) return;
+      lluvia.classList.remove('espera');
+      lluvia.classList.add('cae');
+      ojo.disconnect();
+    }, { root: deck, threshold: 0.6 });
+    ojo.observe(lluvia);
+  }
+
+  /* ---------- La cuenta del día: cuántas veces dijo la frase hoy ----------
+     Empieza de cero cada día (hora de Lima). «Tu mejor día» sale de los días anteriores, así «Quitar una» no lo infla. */
+  var META = 10;
+  function hoyLima() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  var reto = guardado.reto && typeof guardado.reto === 'object' ? guardado.reto : {};
+  var diaReto = typeof reto.dia === 'string' ? reto.dia : null;
+  var vecesHoy = typeof reto.veces === 'number' && reto.veces > 0 ? Math.floor(reto.veces) : 0;
+  var mejorAntes = typeof reto.mejorAntes === 'number' && reto.mejorAntes > 0 ? Math.floor(reto.mejorAntes) : 0;
+  /* Si cambió el día, lo de ayer pasa a la cuenta de los mejores días y hoy empieza de cero. */
+  function alDia() {
+    var hoy = hoyLima();
+    if (diaReto === hoy) return false;
+    if (diaReto) mejorAntes = Math.max(mejorAntes, vecesHoy);
+    diaReto = hoy;
+    vecesHoy = 0;
+    return true;
+  }
+  function pintarCuenta() {
+    $('veces').textContent = vecesHoy;
+    $('veces-estado').textContent = vecesHoy === 0 ? 'Hoy todavía no la dices.'
+      : vecesHoy < META ? (vecesHoy === 1 ? 'La dijiste 1 vez hoy. ¡Sigue!' : 'La dijiste ' + vecesHoy + ' veces hoy. ¡Sigue!')
+      : 'Reto cumplido: ' + vecesHoy + ' veces hoy. Cada vez más suma.';
+    $('contador').classList.toggle('cumplido', vecesHoy >= META);
+    $('quitar').disabled = vecesHoy === 0;
+    var mejor = Math.max(mejorAntes, vecesHoy);
+    var caja = $('mejor-dia');
+    caja.hidden = mejorAntes <= 0;
+    caja.textContent = mejor === 1 ? 'Tu mejor día: 1 vez.' : 'Tu mejor día: ' + mejor + ' veces.';
+  }
+  function anotar(cambio) {
+    alDia();
+    vecesHoy = Math.max(0, vecesHoy + cambio);
+    guardar({ reto: { dia: diaReto, veces: vecesHoy, mejorAntes: mejorAntes } });
+    pintarCuenta();
+  }
+  $('la-dije').addEventListener('click', function () { anotar(1); });
+  $('quitar').addEventListener('click', function () { anotar(-1); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && alDia()) pintarCuenta();
+  });
+  window.addEventListener('pageshow', function () { if (alDia()) pintarCuenta(); });
+  alDia();
+  pintarCuenta();
+
+  /* ---------- El mensaje para retomar por WhatsApp ---------- */
+  $('copiar').addEventListener('click', function () {
+    var aviso = $('copiado');
+    var texto = $('mensaje').textContent;
+    function bien() { aviso.textContent = 'Copiado. Pégalo en WhatsApp y cambia lo que va entre corchetes.'; }
+    function mal() { aviso.textContent = 'No se pudo copiar. Mantén presionado el mensaje para copiarlo.'; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(bien, mal);
+      else mal();
+    } catch (e) { mal(); }
+  });
+
+  /* ---------- La plataforma: la sesión de /asesores/ (mismo sitio), el avance, el video y volver ----------
+     Sin sesión o sin internet la lección funciona igual: solo no avisa a la plataforma ni muestra el video. */
+  function sesion(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  var tokAsesor = sesion('rw_asesor_token');
+  var tokOficina = sesion('rw_ent_admin');
+  function rpc(fn, args) {
+    return fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Error ' + r.status);
+      return r.json();
+    });
+  }
+  /* El avance es de la asesora (por su celular): la sesión de oficina no lo lleva. */
+  function marcarEnPlataforma(estado) {
+    if (!tokAsesor) return Promise.resolve(null);
+    return rpc('ent_progreso_marcar', { p_token: tokAsesor, p_leccion: LECCION, p_estado: estado })
+      .catch(function () { return null; });
+  }
+  marcarEnPlataforma('visto').then(function (r) {
+    if (!r || r.progreso !== 'completado' || terminada) return;
+    terminada = true;                       /* la terminó antes, en este u otro teléfono */
+    guardar({ terminada: true });
+    $('listo').hidden = false;
+    pintar(idx);
+  });
+
+  function youtubeId(u) {
+    var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+  /* El video del reto es el primer video visible de la lección: un archivo se ve aquí mismo, YouTube también;
+     cualquier otro enlace se abre aparte. */
+  function ponerVideo(r, base) {
+    function completa(x) { return /^https?:\/\//i.test(x) ? x : base + x; }
+    var caja = $('video');
+    caja.textContent = '';
+    caja.className = 'video';
+    var yt = r.ruta ? null : youtubeId(r.url);
+    if (r.ruta) {
+      var v = document.createElement('video');
+      v.controls = true;
+      v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      if (r.portada) v.poster = completa(r.portada);
+      v.src = completa(r.ruta);
+      caja.appendChild(v);
+    } else if (yt) {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + yt + '?rel=0&playsinline=1';
+      f.title = r.titulo || 'Video del reto';
+      f.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      caja.classList.add(/\/shorts\//.test(r.url) ? 'alto' : 'ancho');
+      caja.appendChild(f);
+    } else {
+      caja.classList.add('enlace');
+      var a = crear('a', 'btn primary', 'Ver el video');
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      caja.appendChild(a);
+      caja.appendChild(crear('span', null, 'Se abre aparte. Después vuelve aquí.'));
+    }
+    $('video-paso').hidden = false;
+    var pide = $('reto-pide');
+    if (pide && pide.getAttribute('data-con-video')) pide.textContent = pide.getAttribute('data-con-video');
+  }
+  /* Al terminar: cuál es la siguiente lección de su módulo, en el orden de la plataforma y sin las ocultas. */
+  function ponerSiguiente(m) {
+    var ls = (m.lecciones || []).filter(function (l) { return l.activo !== false || l.id === LECCION; })
+      .sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
+    var i = -1;
+    ls.forEach(function (l, k) { if (l.id === LECCION) i = k; });
+    var sig = ls[i + 1];
+    $('siguiente').textContent = sig ? 'La siguiente lección de «' + m.titulo + '» es «' + sig.titulo + '».'
+      : 'Terminaste las lecciones de «' + m.titulo + '».';
+  }
+  var tokDatos = tokAsesor || tokOficina;
+  if (tokDatos) {
+    rpc('ent_datos', { p_token: tokDatos }).then(function (d) {
+      var lec = null, mod = null;
+      ((d && d.modulos) || []).forEach(function (m) {
+        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) { lec = l; mod = m; } });
+      });
+      if (mod) ponerSiguiente(mod);
+      var video = lec && (lec.recursos || []).filter(function (r) {
+        return r.tipo === 'video' && r.activo !== false && (r.ruta || r.url);
+      })[0];
+      if (video) ponerVideo(video, (d && d.archivos_base) || SB_URL + '/storage/v1/object/public/entrenamientos/');
+    }).catch(function () {});
+  }
+
+  /* Volver: si llegó desde Entrenamientos, «atrás» la deja donde estaba; si no, la abre en esta lección. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-volver]'), function (a) {
+    a.href = PLATAFORMA;
+    a.addEventListener('click', function (ev) {
+      if ((document.referrer || '').indexOf(location.origin + '/asesores/') === 0 && history.length > 1) {
+        ev.preventDefault();
+        history.back();
+      }
+    });
+  });
+
+  /* ---------- La frase en voz alta ---------- */
+  var veces = 0;
+  var puntos = Array.prototype.slice.call($('voz-dots').children);
+  $('voz-btn').addEventListener('click', function () {
+    if (veces >= 3) return;
+    veces++;
+    puntos.forEach(function (p, k) { p.className = k < veces ? 'on' : ''; });
+    $('voz-estado').textContent = veces < 3 ? 'Llevas ' + veces + ' de 3.' : 'Listo: 3 de 3. Ya te sale sola.';
+    if (veces === 3) { this.textContent = 'Hecho'; this.disabled = true; }
+  });
+
+  /* ---------- Práctica: una conversación donde eliges qué decir ---------- */
+  function barajar(lista) {
+    var b = lista.slice();
+    for (var i = b.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = b[i]; b[i] = b[j]; b[j] = t;
+    }
+    return b;
+  }
+  function practica(cfg) {
+    var chat = $(cfg.chat);
+    var picks = $(cfg.picks);
+    var card = chat.closest('.card');
+    var pasos = cfg.pasos || [];
+    var vuelta = 0;
+    var paso = 0;
+    var tropiezos = 0;
+
+    function burbuja(clase, quien, texto) {
+      var b = crear('div', 'msg ' + clase);
+      b.appendChild(crear('span', 'who', quien));
+      b.appendChild(crear('span', null, texto));
+      chat.appendChild(b);
+      return b;
+    }
+    /* Deja el nodo arriba de la pantalla, bajando dentro de su tarjeta. */
+    function verDesde(nodo) {
+      var tope = nodo.getBoundingClientRect().top - card.getBoundingClientRect().top + card.scrollTop - 12;
+      card.scrollTo({ top: Math.max(0, tope), behavior: suave ? 'smooth' : 'auto' });
+    }
+    function turno(ancla) {
+      var p = pasos[paso];
+      var b = burbuja('ella', p.quien, p.dice);
+      picks.textContent = '';
+      var q = crear('p', 'pick-q');
+      q.appendChild(crear('b', null, p.pregunta));
+      q.appendChild(crear('span', null, 'Toca la frase que dirías:'));
+      picks.appendChild(q);
+      barajar(p.opciones).forEach(function (o, k) {
+        var btn = crear('button', 'opt');
+        btn.type = 'button';
+        btn.appendChild(crear('span', 'letra', 'ABC'.charAt(k))).setAttribute('aria-hidden', 'true');
+        var cuerpo = crear('span', 'opt-c');
+        cuerpo.appendChild(crear('span', 'opt-t', o.t));
+        btn.appendChild(cuerpo);
+        btn.addEventListener('click', function () { elegir(btn, cuerpo, o); });
+        picks.appendChild(btn);
+      });
+      picks.style.minHeight = '';
+      if (ancla) verDesde(ancla === true ? b : ancla);
+    }
+    function elegir(btn, cuerpo, o) {
+      if (btn.disabled) return;
+      if (!o.ok) {
+        tropiezos++;
+        btn.disabled = true;
+        btn.classList.add('is-mal');
+        var fb = crear('span', 'fb');
+        fb.appendChild(crear('strong', null, 'No es por ahí. '));
+        fb.appendChild(document.createTextNode(o.por));
+        cuerpo.appendChild(fb);
+        return;
+      }
+      /* El hueco de las opciones se mantiene para que la pantalla no salte. */
+      picks.style.minHeight = picks.offsetHeight + 'px';
+      picks.textContent = '';
+      var mia = burbuja('yo', 'Tú', o.t);
+      chat.appendChild(crear('p', 'cap', o.por));
+      paso++;
+      var sigue = paso < pasos.length;
+      var espera = '';
+      if (sigue && cfg.ronda) espera = 'Ahora te contesta ' + pasos[paso].quien.charAt(0).toLowerCase() + pasos[paso].quien.slice(1) + '…';
+      else if (sigue) espera = pasos[paso].quien + ' responde…';
+      else if (cfg.cierre) espera = cfg.cierre.quien + ' responde…';
+      if (espera) picks.appendChild(crear('p', 'espera', espera));
+      verDesde(mia);
+      setTimeout(function () {
+        if (sigue) turno(mia); else fin(mia);
+      }, suave ? 700 : 0);
+    }
+    function fin(ancla) {
+      if (cfg.cierre) burbuja('ella', cfg.cierre.quien, cfg.cierre.dice);
+      picks.textContent = '';
+      picks.style.minHeight = '';
+      var caja = crear('div', 'fin');
+      caja.appendChild(crear('h3', null, cfg.fin.titulo));
+      caja.appendChild(crear('p', 'fin-d', cfg.fin.detalle));
+      caja.appendChild(crear('p', null, tropiezos === 0
+        ? 'Te salió a la primera.'
+        : (tropiezos === 1 ? 'Tuviste 1 tropiezo.' : 'Tuviste ' + tropiezos + ' tropiezos.') + ' Practica otra vez hasta que te salga de corrido.'));
+      var otra = crear('button', 'btn ghost chico', cfg.otra || 'Practicar otra vez');
+      otra.type = 'button';
+      otra.addEventListener('click', function () { iniciar(true); });
+      caja.appendChild(otra);
+      picks.appendChild(caja);
+      verDesde(ancla);
+    }
+    function iniciar(aLaVista) {
+      /* En la ronda, cada vuelta trae tres casos distintos: van rotando entre todos los que hay. */
+      if (cfg.casos) {
+        pasos = [0, 1, 2].map(function (k) { return cfg.casos[(vuelta * 3 + k) % cfg.casos.length]; });
+        vuelta++;
+      }
+      paso = 0;
+      tropiezos = 0;
+      chat.textContent = '';
+      picks.textContent = '';
+      turno(false);
+      if (aLaVista) verDesde(chat);
+    }
+    iniciar(false);
+  }
+
+  practica({
+    chat: 'chat-1',
+    picks: 'picks-1',
+    pasos: [
+      {
+        quien: 'La casera', dice: '¿Algo más, casera?', pregunta: '¿Cómo empiezas?',
+        opciones: [
+          { ok: true, t: 'Nada más, gracias. Oye, te cuento que estoy trabajando en Rena Ware. ¿Has escuchado de Rena Ware?', por: 'Así es: la frase de oro. Cuentas tu novedad y preguntas.' },
+          { t: 'Nada más, gracias. ¿No te animas a comprarme unas ollas? Estoy vendiendo Rena Ware.', por: 'Ya estás vendiendo. Primero la frase de oro: cuenta tu novedad y pregunta.' },
+          { t: 'Nada más, gracias, casera. Hasta luego, que tengas un buen día y buenas ventas.', por: 'Perdiste una oportunidad. La frase de oro se dice donde vayas.' }
+        ]
+      },
+      {
+        quien: 'La casera', dice: 'No, no he escuchado. ¿Qué es eso?', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Mi trabajo es dar a conocer nuestro sistema de cocina saludable. Solo por escuchar la presentación te entrego un regalo, y participarás de un sorteo gratis, sin compromiso.', por: 'Así es: le cuentas qué haces y le das motivos para verlo.' },
+          { t: 'Son unas ollas de acero buenísimas, de una empresa americana. Si quieres, ahorita te paso los precios y las cuotas para que veas.', por: 'Los precios van en la visita. Ahora solo cuentas qué haces y por qué verlo.' },
+          { t: 'Es un poco largo de explicar aquí. Toma este folleto y lo revisas con calma en tu casa, ahí está todo lo que necesitas saber.', por: 'Con el folleto se acaba la conversación. Lo importante es que lo vea en vivo.' }
+        ]
+      },
+      {
+        quien: 'La casera', dice: 'Ah, mira. ¿Y cómo sería?', pregunta: '¿Cómo pides la cita?',
+        opciones: [
+          { ok: true, t: '¿Te visito hoy mismo o mañana?', por: 'Así es: le das a elegir entre dos días.' },
+          { t: 'Cuando tengas un tiempito, me avisas.', por: 'Dejaste la cita en sus manos. Pídela tú, con dos opciones.' },
+          { t: 'Te dejo mi número y me llamas.', por: 'Casi nadie llama. Pide tú la cita: ¿hoy mismo o mañana?' }
+        ]
+      },
+      {
+        quien: 'La casera', dice: 'Hoy no puedo. Mañana sí.', pregunta: '¿Qué sigue?',
+        opciones: [
+          { ok: true, t: '¿En la mañana o en la tarde?', por: 'Así es: un escalón a la vez, siempre con dos opciones.' },
+          { t: '¿A qué hora te acomoda?', por: 'Es una pregunta abierta. Dale dos opciones.' },
+          { t: 'Ya, mañana paso por aquí y vemos.', por: 'Sin hora no hay cita. Sigue bajando la escalera.' }
+        ]
+      },
+      {
+        quien: 'La casera', dice: 'En la tarde, cuando cierro el puesto.', pregunta: '¿Y la hora?',
+        opciones: [
+          { ok: true, t: '¿A las 4 o a las 5?', por: 'Así es: ya tienes día y hora.' },
+          { t: 'Perfecto, en la tarde te busco.', por: '«En la tarde» no es una hora. Pregunta: ¿a las 4 o a las 5?' },
+          { t: '¿Como a qué hora cierras?', por: 'Otra pregunta abierta. Propón tú la hora, con dos opciones.' }
+        ]
+      },
+      {
+        quien: 'La casera', dice: 'A las 5 está bien.', pregunta: 'Falta la pregunta final. ¿Cuál es?',
+        opciones: [
+          { ok: true, t: 'Excelente, a las 5 estoy en tu casa. Ah, me olvidaba: ¿estará tu esposo en casa, para que vea también la presentación y llevarle también su regalo?', por: 'Así es: estará quien decide, y con regalo para los dos.' },
+          { t: 'Excelente, a las 5 estoy en tu casa. Ve juntando tu platita, que las promociones de este mes están buenazas y se acaban rapidito.', por: 'Pusiste la presión de comprar. La visita es sin compromiso.' },
+          { t: 'Excelente, a las 5 estoy en tu casa. Nos vemos mañana, casera, que te vaya bonito con tus ventas de hoy.', por: 'Casi. Te faltó la pregunta final: ¿estará tu esposo en casa?' }
+        ]
+      },
+      {
+        quien: 'La casera', dice: 'Sí, a esa hora ya llegó.', pregunta: 'Recién la conoces: ¿qué te falta?',
+        opciones: [
+          { ok: true, t: 'Perfecto. Dime tu nombre, tu dirección y tu número, y te escribo para confirmar.', por: 'Así es: lo anotas en el momento.' },
+          { t: 'Perfecto, casera. Entonces nos vemos mañana a las 5. Hasta mañana.', por: 'Sin dirección ni número no hay cita. Anótalos en el momento.' },
+          { t: 'Perfecto. Tu dirección me la mandas después por WhatsApp.', por: 'Si no la anotas ahora, se pierde. Pídela en el momento.' }
+        ]
+      }
+    ],
+    cierre: { quien: 'La casera', dice: 'Claro. Soy Juana, vivo en la calle Los Claveles 120. Anota mi número…' },
+    fin: { titulo: 'Cita en tu agenda', detalle: 'Mañana, 5:00 p. m., con su esposo en casa y sus datos anotados.' }
+  });
+
+  practica({
+    chat: 'chat-2',
+    picks: 'picks-2',
+    ronda: true,
+    otra: 'Practicar con otros casos',
+    casos: [
+      {
+        quien: 'La señora de la peluquería', dice: 'Ah, yo ya tengo Rena Ware, hace años.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: '¡Qué bueno que ya seas cliente nuestro! Como cliente, tu opinión vale el doble, así que te llevaré dos regalos y, de paso, te muestro las novedades, sin compromiso. ¿Te visito hoy mismo o mañana?', por: 'Así es: quien ya es cliente es tu mejor cita.' },
+          { t: 'Ah, qué bueno, señora. Entonces ya no necesitas nada de lo que tengo. Gracias por conversar, que tengas un lindo día y que te quede bonito el corte.', por: '«Ya tengo» es una puerta: tal vez necesita repuestos, ayuda, otro tamaño o el filtro.' },
+          { t: 'Pero seguro que ya están viejitas, señora. Ya es hora de que te compres unas nuevas: este mes hay promociones buenazas y te puedo separar un juego.', por: 'Te pusiste a vender. A quien ya es cliente no se le convence: se le visita.' }
+        ]
+      },
+      {
+        quien: 'Una mamá del colegio', dice: 'Uy, esas ollas son carísimas.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'No te preocupes, el objetivo no es que compres. Mi trabajo es dar a conocer: con solo escuchar la presentación participarás en un sorteo, y te llevo tu regalo, sin compromiso. ¿Te visito hoy mismo o mañana?', por: 'Así es: quitas la presión de comprar y pides la cita.' },
+          { t: 'Son caras, pero duran toda la vida, de verdad. Además se pagan en cuotas: al mes casi ni se siente en el bolsillo, y este mes hay promociones buenazas.', por: 'No intentes convencer. El objetivo es la cita, no la venta.' },
+          { t: 'Sí, la verdad son un poco caras, tienes razón. Bueno, cualquier cosa me avisas si te animas algún día, yo siempre estoy por aquí a la salida.', por: 'Soltaste la cita. Quita la presión de comprar y propón día.' }
+        ]
+      },
+      {
+        quien: 'Una hermana de la iglesia', dice: 'En mis ollas Rena Ware se me quema todo.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Para eso estamos los asesores: yo te apoyo con eso. ¿Te visito hoy mismo o mañana?', por: 'Así es: ofreces tu apoyo y pides la cita.' },
+          { t: 'Seguro no las usas bien, hermana. Hay que seguir las instrucciones al pie de la letra.', por: 'La estás culpando. No te defiendas: ofrece tu apoyo y pide la cita.' },
+          { t: 'Llama a la central de Rena Ware, hermana. Ellos son los que atienden esos casos.', por: 'Perdiste una cita fácil. Para eso estamos los asesores.' }
+        ]
+      },
+      {
+        quien: 'Un señor en la clínica', dice: 'No, nunca he escuchado. ¿Qué es eso?', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Mi trabajo es dar a conocer nuestro sistema de cocina saludable. Solo por escuchar la presentación te entrego un regalo, y participarás de un sorteo gratis, sin compromiso. ¿Te visito hoy mismo o mañana?', por: 'Así es: le cuentas qué haces y le das motivos para verlo.' },
+          { t: 'Son unas ollas de acero de una empresa americana, de las mejores que hay. Si quieres, te paso los precios por WhatsApp y las revisas con calma en tu casa.', por: 'Con los precios por WhatsApp se acaba la conversación. Lo importante es que lo vea en vivo.' },
+          { t: 'Es difícil de explicar aquí, señor, mientras esperamos el turno. Mejor toma este folleto y lo lees con calma: ahí está todo explicado, con fotos y precios.', por: 'El folleto ayuda a que te pregunten, no reemplaza la cita. Pídela.' }
+        ]
+      }
+    ],
+    fin: { titulo: 'Tres de tres', detalle: 'Ya tienes una respuesta para cada caso.' }
+  });
+})();
+</script>
+</body>
+</html>

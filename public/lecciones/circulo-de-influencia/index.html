@@ -848,7 +848,7 @@ h3 {
         <h3>Mira este video ahora</h3>
         <div class="video" id="video"></div>
       </div>
-      <p><span id="reto-pide">Marca cada llamada que hagas.</span> <strong>No te detengas hasta completar al menos las 10 llamadas.</strong></p>
+      <p><span id="reto-pide" data-con-video="Después de ver el video, marca cada llamada que hagas.">Marca cada llamada que hagas.</span> <strong>No te detengas hasta completar al menos las 10 llamadas.</strong></p>
       <ul class="reto" id="reto"></ul>
       <p class="reto-estado" id="reto-estado" aria-live="polite">Llevas 0 de 10 llamadas.</p>
       <p class="chica" id="reto-ayuda">Escribe tus 10 nombres en el paso 1 y aparecerán aquí.</p>
@@ -901,7 +901,7 @@ h3 {
       <p class="chica">Tómale una captura de pantalla para tenerla en tu galería.</p>
       <div class="listo" id="listo" hidden>
         <strong>Lección completada</strong>
-        <span>La siguiente lección de «Consigue citas» es «El módulo».</span>
+        <span id="siguiente">Sigue con la siguiente lección de «Consigue citas».</span>
         <a class="btn primary" href="/asesores/#entrenamientos" data-volver>Volver a Entrenamientos</a>
       </div>
     </div>
@@ -1233,18 +1233,30 @@ h3 {
       a.target = '_blank';
       a.rel = 'noopener';
       caja.appendChild(a);
-      caja.appendChild(crear('span', null, 'Se abre aparte. Vuelve aquí para marcar tus llamadas.'));
+      caja.appendChild(crear('span', null, 'Se abre aparte. Después vuelve aquí.'));
     }
     $('video-paso').hidden = false;
-    $('reto-pide').textContent = 'Después de ver el video, marca cada llamada que hagas.';
+    var pide = $('reto-pide');
+    if (pide && pide.getAttribute('data-con-video')) pide.textContent = pide.getAttribute('data-con-video');
+  }
+  /* Al terminar: cuál es la siguiente lección de su módulo, en el orden de la plataforma y sin las ocultas. */
+  function ponerSiguiente(m) {
+    var ls = (m.lecciones || []).filter(function (l) { return l.activo !== false || l.id === LECCION; })
+      .sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
+    var i = -1;
+    ls.forEach(function (l, k) { if (l.id === LECCION) i = k; });
+    var sig = ls[i + 1];
+    $('siguiente').textContent = sig ? 'La siguiente lección de «' + m.titulo + '» es «' + sig.titulo + '».'
+      : 'Terminaste las lecciones de «' + m.titulo + '».';
   }
   var tokDatos = tokAsesor || tokOficina;
   if (tokDatos) {
     rpc('ent_datos', { p_token: tokDatos }).then(function (d) {
-      var lec = null;
+      var lec = null, mod = null;
       ((d && d.modulos) || []).forEach(function (m) {
-        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) lec = l; });
+        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) { lec = l; mod = m; } });
       });
+      if (mod) ponerSiguiente(mod);
       var video = lec && (lec.recursos || []).filter(function (r) {
         return r.tipo === 'video' && r.activo !== false && (r.ruta || r.url);
       })[0];

@@ -5,134 +5,15 @@
 // lección y la flecha vuelve a Entrenamientos.
 // Correr: node pruebas/prueba_leccion.js [carpeta_capturas]   (necesita playwright; si está global:
 //         NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js)
-const {chromium} = require('playwright');
-const fs = require('fs');
-const path = require('path');
-const http = require('http');
-
-const RAIZ = path.join(__dirname, '..', 'public');
-const SALIDA = process.argv[2] || null;
-if (SALIDA) fs.mkdirSync(SALIDA, {recursive: true});
-const SB = 'https://kiexpdaaoegbtesqmaff.supabase.co';
-const LECCION = '1073598c-ba3f-4ced-a397-8a99ee4e4680';
+const {prueba, CIRCULO} = require('./leccion_comun');
+const P = prueba('circulo-de-influencia', CIRCULO);
+const {ok, abrir, cuenta, siguiente, foto, estado, irA, alFondoDe, arribaDe, elegir, dedo, rpcs, SB} = P;
+const LECCION = CIRCULO;
 const N = 18;
 
-let fallas = 0;
-function ok(c, t, extra) {
-  console.log((c ? '✔ ' : '✗ ') + t + (!c && extra !== undefined ? ' -> ' + JSON.stringify(extra) : ''));
-  if (!c) fallas++;
-}
-
-// ---------- el sitio, servido desde public/ ----------
-const TIPOS = {'.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.js': 'text/javascript'};
-const srv = http.createServer((req, res) => {
-  let ruta = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
-  if (ruta.endsWith('/')) ruta += 'index.html';
-  const f = path.join(RAIZ, ruta);
-  if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('no existe'); return; }
-  res.writeHead(200, {'content-type': TIPOS[path.extname(f)] || 'application/octet-stream'});
-  fs.createReadStream(f).pipe(res);
-});
-let SITIO = '';
-let URL_LECCION = '';
-
-// ---------- Supabase simulado y Entrenamientos de mentira ----------
-// ESC: lo que responde la base en cada caso. recursos: los materiales de la lección; completada: la plataforma ya la tiene
-// completada; falla: ent_datos se cae.
-let ESC = {};
-let llamadas = [];
-const PLATAFORMA_FALSA = '<!DOCTYPE html><meta charset="utf-8"><title>Entrenamientos</title><p id="app">Entrenamientos</p>'
-  + '<a id="ir" href="/lecciones/circulo-de-influencia/">Empezar la lección</a>';
-async function manejar(route, request) {
-  const u = request.url();
-  const json = (st, d) => route.fulfill({status: st, contentType: 'application/json', body: JSON.stringify(d)});
-  if (u.startsWith(SB + '/rest/v1/rpc/')) {
-    const fn = u.split('/rpc/')[1].split('?')[0];
-    const b = JSON.parse(request.postData() || '{}');
-    llamadas.push({fn, b});
-    if (!['tok-ase', 'tok-adm'].includes(b.p_token)) return json(400, {message: 'Sesion invalida'});
-    if (fn === 'ent_progreso_marcar') {
-      if (b.p_token === 'tok-adm') return json(200, {ok: true, progreso: null});
-      return json(200, {ok: true, progreso: ESC.completada || b.p_estado === 'completado' ? 'completado' : 'visto'});
-    }
-    if (fn === 'ent_datos') {
-      if (ESC.falla) return json(500, {message: 'se cayó algo'});
-      return json(200, {rol: b.p_token === 'tok-adm' ? 'admin' : 'asesor', archivos_base: SB + '/storage/v1/object/public/entrenamientos/',
-        modulos: [{id: 'm2', titulo: 'Consigue citas', lecciones: [
-          {id: 'otra', titulo: 'El módulo', recursos: [{id: 'x1', tipo: 'video', ruta: 'otra/video.mp4', activo: true}]},
-          {id: LECCION, titulo: 'Círculo de influencia', recursos: ESC.recursos || []}]}]});
-    }
-    return json(404, {message: 'sin simular: ' + fn});
-  }
-  if (u.startsWith(SB + '/storage/')) return route.fulfill({status: 404, body: ''});
-  if (u.startsWith(SITIO + '/asesores/')) return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: PLATAFORMA_FALSA});
-  if (u.startsWith(SITIO + '/')) return route.continue();
-  return route.abort();
-}
-const rpcs = fn => llamadas.filter(c => c.fn === fn);
-
-const errores = [];
-async function abrir(browser, opciones, {sesion = null, esc = {}, url} = {}) {
-  ESC = esc;
-  llamadas = [];
-  const ctx = await browser.newContext(Object.assign({locale: 'es-PE'}, opciones));
-  if (sesion) await ctx.addInitScript(k => { try { localStorage.setItem(k[0], JSON.stringify(k[1])); } catch (e) {} },
-    sesion === 'oficina' ? ['rw_ent_admin', 'tok-adm'] : ['rw_asesor_token', 'tok-ase']);
-  await ctx.route('**/*', manejar);
-  const page = await ctx.newPage();
-  page.on('pageerror', e => errores.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errores.push('console: ' + m.text()); });
-  await page.goto(url || URL_LECCION, {waitUntil: 'domcontentloaded'});
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(500);
-  return {ctx, page};
-}
-const cuenta = page => page.textContent('#cuenta');
-async function siguiente(page) { await page.click('#sigue'); await page.waitForTimeout(750); }
-async function foto(page, nombre) { if (SALIDA) await page.screenshot({path: path.join(SALIDA, nombre + '.png')}); }
-// Dónde está la pantalla: qué tarjeta, si quedó bien acomodada y cuánto se bajó dentro de ella.
-const estado = page => page.evaluate(() => {
-  const d = document.getElementById('deck');
-  const i = Math.round(d.scrollLeft / d.clientWidth);
-  const c = d.querySelectorAll('.card')[i];
-  return {tarjeta: i + 1, desfase: Math.round(d.scrollLeft - i * d.clientWidth), bajado: Math.round(c.scrollTop), alto: c.clientHeight, largo: c.scrollHeight};
-});
-async function irA(page, n) {   // n desde 1; salta sin animación
-  await page.evaluate(i => { const d = document.getElementById('deck'); d.scrollTo({left: i * d.clientWidth, behavior: 'auto'}); }, n - 1);
-  await page.waitForTimeout(300);
-}
-async function alFondoDe(page, n) {
-  await page.evaluate(i => { const c = document.querySelectorAll('#deck .card')[i]; c.scrollTo({top: c.scrollHeight, behavior: 'auto'}); }, n - 1);
-  await page.waitForTimeout(300);
-}
-async function arribaDe(page, n) {
-  await page.evaluate(i => { document.querySelectorAll('#deck .card')[i].scrollTo({top: 0, behavior: 'auto'}); }, n - 1);
-  await page.waitForTimeout(200);
-}
-async function elegir(page, picks, trozo) {
-  const btn = page.locator('#' + picks + ' .opt', {hasText: trozo});
-  ok(await btn.count() === 1, 'hay una opción con «' + trozo + '»', await btn.count());
-  await btn.click();
-}
-// Arrastre con el dedo, como en el teléfono (dx < 0: el dedo va a la izquierda y se pasa a la siguiente).
-async function dedo(cdp, dx, dy, pasos) {
-  const x0 = 180 - dx / 2, y0 = 330 - dy / 2;
-  pasos = pasos || 8;
-  await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: x0, y: y0}]});
-  for (let k = 1; k <= pasos; k++) {
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x0 + dx * k / pasos, y: y0 + dy * k / pasos}]});
-    await new Promise(r => setTimeout(r, 16));
-  }
-  await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-}
-
 (async () => {
-  await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  SITIO = 'http://127.0.0.1:' + srv.address().port;
-  URL_LECCION = SITIO + '/lecciones/circulo-de-influencia/';
-  const chrome = fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined;
-  const browser = await chromium.launch({executablePath: chrome, args: ['--no-sandbox']});
-  const celular = {viewport: {width: 360, height: 640}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light'};
+  const browser = await P.iniciar();
+  const {SITIO, URL_LECCION, celular} = P;
   let ctx, page, e;
 
   /* ---------- Sin sesión, en un celular chico (360 x 640): la lección entera ---------- */
@@ -143,7 +24,7 @@ async function dedo(cdp, dx, dy, pasos) {
   ok(await page.locator('.card').count() === N && (await page.textContent('#n-tarjetas')) === String(N), 'son ' + N + ' tarjetas y la portada lo dice');
   ok(await page.isHidden('#atras') && (await page.textContent('#sigue')) === 'Empezar', 'en la portada no hay «Atrás» y el botón dice «Empezar»');
   ok((await page.textContent('#deck')).includes('Pasa con el dedo o toca «Empezar».'), 'la portada dice que se pasa con el dedo o con el botón');
-  ok(llamadas.length === 0, 'sin sesión no le habla a la plataforma', llamadas);
+  ok(P.llamadas.length === 0, 'sin sesión no le habla a la plataforma', P.llamadas);
   ok(await page.getAttribute('.salir', 'href') === '/asesores/#entrenamientos&leccion=' + LECCION && await page.getAttribute('.salir', 'aria-label') === 'Volver a Entrenamientos',
     'la flecha de arriba lleva a esta lección en Entrenamientos');
   await foto(page, 'a01-portada');
@@ -298,21 +179,13 @@ async function dedo(cdp, dx, dy, pasos) {
   ok(await page.isVisible('#listo') && await page.isDisabled('#sigue') && (await page.textContent('#sigue')) === 'Lección completada', 'al terminar aparece «Lección completada» y el botón queda así');
   ok(await page.getAttribute('#listo a[data-volver]', 'href') === '/asesores/#entrenamientos&leccion=' + LECCION && (await page.textContent('#listo a[data-volver]')) === 'Volver a Entrenamientos',
     'y ofrece «Volver a Entrenamientos»');
-  ok(llamadas.length === 0, 'sin sesión, terminar no le habla a la plataforma', llamadas);
+  ok((await page.textContent('#siguiente')) === 'Sigue con la siguiente lección de «Consigue citas».', 'sin sesión no nombra la siguiente lección', await page.textContent('#siguiente'));
+  ok(P.llamadas.length === 0, 'sin sesión, terminar no le habla a la plataforma', P.llamadas);
   await foto(page, 'h03-terminada');
 
   /* Nada se sale de su tarjeta ni se corta de lado */
-  const medidas = await page.evaluate(() => Array.from(document.querySelectorAll('#deck .card')).map((c, i) => {
-    const r = c.getBoundingClientRect();
-    const fuera = [];
-    c.querySelectorAll('*').forEach(el => {
-      if (el.closest('.rings')) return;
-      const b = el.getBoundingClientRect();
-      if (b.width && (b.right > r.right + 0.5 || b.left < r.left - 0.5)) fuera.push(el.tagName + '.' + (el.className.baseVal !== undefined ? el.className.baseVal : el.className));
-    });
-    return {i: i + 1, ancho: c.scrollWidth - c.clientWidth, fuera: fuera.slice(0, 4)};
-  }));
-  ok(medidas.every(m => m.fuera.length === 0 && m.ancho <= 0), 'ninguna tarjeta se sale de lado', medidas.filter(m => m.fuera.length || m.ancho > 0));
+  const fuera = await P.desbordes(page);
+  ok(fuera.length === 0, 'ninguna tarjeta se sale de lado', fuera);
 
   /* Lo guardado vuelve al recargar */
   await page.reload({waitUntil: 'domcontentloaded'}); await page.waitForTimeout(500);
@@ -333,10 +206,16 @@ async function dedo(cdp, dx, dy, pasos) {
   ok(rpcs('ent_datos').length === 1 && rpcs('ent_datos')[0].b.p_token === 'tok-ase', 'y busca el video de la lección con su sesión');
   ok(await page.isHidden('#video-paso'), 'la lección sin video: el reto no lo pide (el video de otra lección no cuenta)');
   ok(await page.isHidden('#listo') && (await page.textContent('#sigue')) === 'Empezar', 'todavía no está completada');
+  ok((await page.textContent('#siguiente')) === 'La siguiente lección de «Consigue citas» es «La frase de oro».', 'con sesión dice cuál es la siguiente lección, en el orden de la plataforma', await page.textContent('#siguiente'));
   await irA(page, 18);
   await page.click('#sigue'); await page.waitForTimeout(800);
   const fin = rpcs('ent_progreso_marcar').map(c => c.b.p_estado);
   ok(fin.join(',') === 'visto,completado', '«Terminé la lección» la marca completada en la plataforma', fin);
+  await ctx.close();
+
+  /* Si la siguiente está oculta, a la asesora no le llega: nombra la que sigue */
+  ({ctx, page} = await abrir(browser, celular, {sesion: 'asesora', esc: {fraseOculta: true}}));
+  ok((await page.textContent('#siguiente')) === 'La siguiente lección de «Consigue citas» es «El módulo».', 'si la siguiente está oculta, nombra la que sigue', await page.textContent('#siguiente'));
   await ctx.close();
 
   /* La terminó antes (en este u otro teléfono): la plataforma lo dice y la lección lo muestra */
@@ -377,7 +256,7 @@ async function dedo(cdp, dx, dy, pasos) {
   ({ctx, page} = await abrir(browser, celular, {sesion: 'oficina', esc: {recursos: [{id: 'v1', tipo: 'video', ruta: 't9/video-reto.mp4', activo: true}]}}));
   await irA(page, 18); await page.click('#sigue'); await page.waitForTimeout(600);
   ok(rpcs('ent_progreso_marcar').length === 0 && rpcs('ent_datos').length === 1 && rpcs('ent_datos')[0].b.p_token === 'tok-adm' && await page.locator('#video video').count() === 1,
-    'con la sesión de oficina muestra el video y no marca avance', llamadas);
+    'con la sesión de oficina muestra el video y no marca avance', P.llamadas);
   await ctx.close();
 
   /* Si la plataforma no responde, la lección funciona igual */
@@ -422,9 +301,5 @@ async function dedo(cdp, dx, dy, pasos) {
   ok(e.tarjeta === 4 && e.desfase === 0, 'al cambiar el tamaño de la ventana sigue en su tarjeta', e);
   await ctx.close();
 
-  await browser.close();
-  srv.close();
-  ok(errores.length === 0, 'sin errores de la página', errores);
-  console.log(fallas ? `\n${fallas} comprobaciones fallaron.` : '\nTodo bien.');
-  process.exit(fallas ? 1 : 0);
+  await P.terminar();
 })().catch(err => { console.error('ERROR DE LA PRUEBA', err); process.exit(1); });
