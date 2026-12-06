@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Círculo de influencia · Entrenamientos</title>
+<link rel="preload" href="../fuentes/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fuentes/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Lección en tarjetas de Entrenamientos (plataforma de asesores). La abre el botón «Empezar la lección» de su
+   lección en /asesores/ (un material «enlace» a esta dirección) y comparte su sesión: al abrirla la marca como
+   vista, «Terminé la lección» la marca como completada y el video del reto es el video que la oficina sube a esa
+   lección. Las letras van en ../fuentes/ (licencia SIL OFL, ahí mismo). */
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/montserrat-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fuentes/montserrat-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fuentes/source-sans-3-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fuentes/source-sans-3-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/source-sans-3-latin-700-normal.woff2") format("woff2"); }
+/* Idea: una lección que se pasa como tarjetas en el celular, una idea por pantalla.
+   Se pasan de lado con el dedo o con los dos botones grandes de abajo; arriba, el avance.
+   Azul marino y acero, un solo azul para lo que se toca, ámbar para lo que hay que
+   recordar, verde y rojo solo para acierto y error. */
+:root {
+  --bg: #EDF1F6;
+  --surface: #FFFFFF;
+  --ink: #12243A;
+  --muted: #4E5F76;
+  --line: #D2DBE7;
+  --brand: #0B5AA6;
+  --on-brand: #FFFFFF;
+  --brand-soft: #E1ECF9;
+  --accent: #975000;
+  --accent-soft: #FCEEDA;
+  --ok: #17703F;
+  --on-ok: #FFFFFF;
+  --ok-soft: #E1F2E8;
+  --danger: #B42318;
+  --danger-soft: #FCEBE9;
+  --cover-a: #0C2742;
+  --cover-b: #14406B;
+  --on-cover: #FFFFFF;
+  --cover-soft: #C3D7EC;
+  --cover-accent: #F4B95F;
+  --font-display: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+    --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+    --accent: #F2A94B; --accent-soft: #33240F;
+    --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+    --danger: #F9776C; --danger-soft: #3A1A17;
+    --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+  --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+  --accent: #F2A94B; --accent-soft: #33240F;
+  --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+  --danger: #F9776C; --danger-soft: #3A1A17;
+  --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+p, h1, h2, h3, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+strong, b { font-weight: 700; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* Avance */
+.top {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.top-row { display: flex; align-items: center; gap: 10px; }
+.salir {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -7px 0 -7px -9px;
+  border-radius: 10px;
+  color: var(--brand);
+}
+.salir svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .salir:hover { background: var(--brand-soft); } }
+.top-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-count { flex: none; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 3px; }
+.bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.bar i.on { background: var(--brand); }
+
+/* Tarjetas: una al lado de otra. Se pasan de lado con el dedo; la que es más larga
+   que la pantalla se baja por dentro. */
+.deck {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+.card {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.in {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 22px 20px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.in.centro { align-content: center; }
+/* La portada y las cinco puntas caben en una sola pantalla también en el celular más chico */
+.inicio .in { gap: 12px; padding: 16px 20px 18px; }
+.punta .in { gap: 14px; padding: 14px 20px 18px; }
+
+/* Botones de abajo */
+.nav {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.btn {
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.btn.primary { flex: 1; background: var(--brand); color: var(--on-brand); }
+.btn.ghost { background: transparent; color: var(--brand); border-color: var(--line); }
+.btn.chico { min-height: 48px; padding: 10px 16px; font-size: 16.5px; }
+.btn.is-done, .btn.is-done:disabled { background: var(--ok); color: var(--on-ok); cursor: default; opacity: 1; }
+
+/* Texto */
+.eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.eyebrow.acc { color: var(--accent); }
+h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(25px, 7vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h2.grande { font-size: clamp(31px, 9vw, 42px); line-height: 1.08; }
+h2.grande em { font-style: normal; color: var(--brand); }
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.lead { color: var(--muted); }
+.chica { font-size: 16.5px; color: var(--muted); }
+
+/* Lo que tú dices: va siempre en este recuadro */
+.say {
+  background: var(--brand-soft);
+  border-left: 4px solid var(--brand);
+  border-radius: 4px 14px 14px 4px;
+  padding: 12px 14px;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.say.grande { font-size: clamp(20px, 5.6vw, 25px); line-height: 1.3; padding: 14px 16px; }
+.note {
+  background: var(--accent-soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 17px;
+}
+.note strong { color: var(--accent); }
+.why { font-size: 16.5px; color: var(--muted); }
+
+/* Números en círculo: pasos, escalones y nombres */
+.n {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+/* Portada */
+.cover {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  padding: 20px 20px 18px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, var(--cover-a), var(--cover-b));
+  color: var(--on-cover);
+}
+.cover > * { position: relative; }
+.cover .eyebrow { color: var(--cover-accent); }
+.cover h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(33px, 10vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.cover-sub { font-size: 19px; color: var(--cover-soft); max-width: 22em; }
+.cover-meta { margin-top: 4px; font-size: 15.5px; font-weight: 600; color: var(--cover-soft); }
+.rings { position: absolute; right: -126px; top: -126px; width: 280px; height: 280px; pointer-events: none; }
+.rings i { position: absolute; border: 1.5px solid var(--on-cover); border-radius: 50%; opacity: 0.14; }
+.rings i:nth-child(1) { inset: 0; }
+.rings i:nth-child(2) { inset: 46px; opacity: 0.2; }
+.rings i:nth-child(3) { inset: 92px; opacity: 0.28; }
+.rings b { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--cover-accent); }
+.llevas { display: grid; gap: 8px; }
+.llevas li { position: relative; padding-left: 30px; }
+.llevas li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.32em;
+  width: 7px;
+  height: 13px;
+  border-right: 3px solid var(--ok);
+  border-bottom: 3px solid var(--ok);
+  transform: rotate(40deg);
+}
+.marca { font-size: 14px; color: var(--muted); }
+
+/* Lista de 10: las ideas van cayendo y abajo se escriben los nombres */
+.lluvia { display: flex; flex-wrap: wrap; gap: 8px; }
+.lluvia li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: 16.5px;
+}
+.nombres { display: grid; gap: 8px; }
+.nombres li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; }
+.nombres input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 10px 14px;
+  font-size: 18px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+.nombres input::placeholder { color: var(--muted); opacity: 0.75; }
+.nombres input:focus { border-color: var(--brand); }
+.nombres li.lleno .n { background: var(--ok); color: var(--on-ok); }
+.cuenta-n { font-weight: 700; }
+
+/* La estrella de cinco puntas */
+.est { display: grid; justify-items: center; }
+.est svg { display: block; width: min(62vw, 240px); height: auto; overflow: visible; }
+.est.chica svg { width: min(46vw, 164px); }
+.e-n.sola text { font-size: 25px; }
+.e-centro { fill: var(--brand-soft); }
+.e-punta { fill: var(--surface); stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
+.e-punta.ya { fill: var(--brand-soft); stroke: var(--brand); stroke-opacity: 0.55; }
+.e-punta.on { fill: var(--brand); stroke: var(--brand); }
+.e-n circle { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
+.e-n text {
+  fill: var(--muted);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 17px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.e-n.ya circle { fill: var(--brand-soft); stroke: var(--brand); }
+.e-n.ya text { fill: var(--brand); }
+.e-n.on circle { fill: var(--brand); stroke: var(--brand); }
+.e-n.on text { fill: var(--on-brand); }
+.corrido {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--brand-soft);
+  border-left: 4px solid var(--brand);
+  border-radius: 4px 14px 14px 4px;
+}
+.corrido li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 18.5px; line-height: 1.35; font-weight: 600; }
+.corrido .n { width: 28px; height: 28px; font-size: 14px; }
+.voz {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.voz-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.voz-dots { display: flex; gap: 8px; }
+.voz-dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+.voz-dots i.on { background: var(--ok); border-color: var(--ok); }
+.voz-estado { font-size: 16px; color: var(--muted); }
+
+/* Las respuestas */
+.obj { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.obj summary {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 14px 46px 14px 16px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 14px;
+}
+.obj summary::-webkit-details-marker { display: none; }
+.obj summary::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 10px;
+  height: 10px;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+.obj[open] summary::after { top: 25px; transform: rotate(-135deg); }
+.obj-q { font-weight: 700; font-size: 19px; line-height: 1.25; }
+.obj-alt { font-size: 15.5px; color: var(--muted); }
+.obj-a { display: grid; gap: 8px; padding: 0 16px 16px; }
+
+/* La escalera: cada pregunta baja un escalón */
+.escalera { display: grid; gap: 8px; }
+.escalera li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 18.5px;
+  line-height: 1.3;
+}
+.escalera li:nth-child(2) { margin-left: 16px; }
+.escalera li:nth-child(3) { margin-left: 32px; }
+.escalera b { color: var(--brand); }
+
+/* Práctica: conversación y opciones */
+.chat { display: grid; gap: 10px; }
+.narra { font-size: 16px; color: var(--muted); font-style: italic; }
+.msg {
+  max-width: 90%;
+  padding: 9px 14px 11px;
+  border-radius: 16px;
+  font-size: 17.5px;
+  line-height: 1.35;
+}
+.msg .who {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.msg.ella { justify-self: start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.msg.ella .who { color: var(--muted); }
+.msg.yo { justify-self: end; background: var(--brand); color: var(--on-brand); border-bottom-right-radius: 4px; }
+.cap { justify-self: end; max-width: 90%; text-align: right; font-size: 15.5px; font-weight: 700; color: var(--ok); }
+.picks { display: grid; gap: 10px; align-content: start; }
+.pick-q { margin-top: 6px; display: grid; gap: 2px; }
+.pick-q b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.pick-q span { font-size: 16px; font-weight: 700; color: var(--accent); }
+.espera { font-size: 16px; color: var(--muted); font-style: italic; }
+/* Cada opción es un botón con su letra: se nota que se elige una */
+.opt {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  min-height: 60px;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: 17.5px;
+  line-height: 1.32;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--brand);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--brand);
+  cursor: pointer;
+}
+.opt .letra {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+}
+.opt .opt-c { display: block; align-self: center; }
+.opt:enabled:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brand); background: var(--brand-soft); }
+@media (hover: hover) { .opt:enabled:hover { background: var(--brand-soft); } }
+.opt:disabled { color: var(--ink); opacity: 1; cursor: default; }
+.opt.is-mal { background: var(--danger-soft); border-color: var(--danger); box-shadow: none; }
+.opt.is-mal .letra { background: var(--danger); color: var(--surface); }
+.opt .opt-t { display: block; }
+.opt .fb { display: block; margin-top: 7px; font-size: 16px; color: var(--danger); }
+.fin {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 16px;
+}
+.fin h3 { font-size: 23px; color: var(--ok); }
+.fin-d { font-weight: 700; }
+.fin .btn { margin-top: 4px; background: var(--surface); }
+
+/* Reto: el video y las 10 llamadas */
+.video-paso { display: grid; gap: 10px; }
+.video { overflow: hidden; border-radius: 16px; background: #000; }
+.video video { display: block; width: 100%; max-height: 70vh; background: #000; }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.video.ancho { aspect-ratio: 16 / 9; }
+.video.alto { width: min(100%, calc(70vh * 9 / 16)); aspect-ratio: 9 / 16; margin: 0 auto; }
+.video.enlace {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.video.enlace a.btn { display: inline-grid; place-items: center; min-height: 52px; text-decoration: none; }
+.video.enlace span { font-size: 15.5px; color: var(--muted); }
+.reto { display: grid; gap: 8px; }
+.reto label {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.reto input { width: 26px; height: 26px; margin: 0; accent-color: var(--ok); }
+.reto label.on { background: var(--ok-soft); border-color: var(--ok); }
+.reto span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.reto-estado { font-weight: 700; }
+
+/* Ayuda memoria */
+.hoja { padding: 2px 16px; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 14px; }
+.hoja section { display: grid; gap: 4px; padding: 12px 0; border-top: 1px dashed var(--line); }
+.hoja section:first-child { border-top: 0; }
+.hoja h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.hoja p, .hoja li, .hoja dt, .hoja dd { font-size: 16.5px; line-height: 1.35; }
+.hoja ol { display: grid; gap: 3px; counter-reset: g; }
+.hoja ol li { position: relative; padding-left: 22px; counter-increment: g; }
+.hoja ol li::before { content: counter(g) "."; position: absolute; left: 0; font-weight: 700; color: var(--muted); }
+.hoja dl { display: grid; gap: 6px; }
+.hoja dt { font-weight: 700; }
+.listo {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 14px;
+}
+.listo strong { color: var(--ok); font-size: 19px; }
+.listo a.btn { display: grid; place-items: center; margin-top: 8px; text-decoration: none; }
+
+@media (min-width: 640px) {
+  .top, .nav { padding-left: max(16px, calc(50% - 290px)); padding-right: max(16px, calc(50% - 290px)); }
+}
+@media (max-width: 350px) {
+  body { font-size: 17px; }
+  .in { padding-left: 16px; padding-right: 16px; }
+}
+@media (min-width: 900px) {
+  body { font-size: 20px; }
+  .in { max-width: 700px; padding-top: 36px; }
+  .top, .nav { padding-left: max(16px, calc(50% - 330px)); padding-right: max(16px, calc(50% - 330px)); }
+  .say { font-size: 21px; }
+  .opt, .msg { font-size: 19px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: background-color 0.2s ease; }
+  .lluvia.espera li { opacity: 0; }
+  .lluvia.cae li { animation: cae 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 0.28s); }
+  @keyframes cae {
+    from { opacity: 0; transform: translateY(-20px) scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <a class="salir" href="/asesores/#entrenamientos" data-volver aria-label="Volver a Entrenamientos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <p class="top-name">Círculo de influencia</p>
+    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 18</p>
+  </div>
+  <div class="bar" id="barra" aria-hidden="true"></div>
+</header>
+
+<main class="deck" id="deck" aria-label="Tarjetas de la lección">
+
+  <section class="card inicio" aria-labelledby="h-portada">
+    <div class="in">
+      <div class="cover">
+        <div class="rings" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <p class="eyebrow">Módulo 3 · Consigue citas</p>
+        <h1 id="h-portada">Círculo de influencia</h1>
+        <p class="cover-sub">Cómo sacar citas con la gente que ya te conoce.</p>
+        <p class="cover-meta"><span id="n-tarjetas">18</span> tarjetas · 10 min · con práctica</p>
+      </div>
+      <h3>Lo que te llevas</h3>
+      <ul class="llevas">
+        <li>Tu lista de 10 nombres.</li>
+        <li>La estrella de cinco puntas.</li>
+        <li>Cómo cerrar con día y hora.</li>
+      </ul>
+      <p class="chica">Pasa con el dedo o toca «Empezar».</p>
+      <p class="marca">Nelson Portugal, Representante Independiente de Rena Ware</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-idea">
+    <div class="in centro">
+      <p class="eyebrow">La idea</p>
+      <h2 class="grande" id="h-idea">Cuando llamas, no vendes. <em>Sacas la cita.</em></h2>
+      <p>La llamada tiene un solo objetivo: quedar en <strong>día y hora</strong>.</p>
+      <p>Los productos y las promociones se muestran en la visita, no por teléfono.</p>
+      <div class="note"><strong>La base del negocio son las citas.</strong> Quien saca citas todos los días, presenta todos los días.</div>
+    </div>
+  </section>
+
+  <section class="card" id="c-lista" aria-labelledby="h-lista">
+    <div class="in">
+      <p class="eyebrow">Paso 1 de 4</p>
+      <h2 id="h-lista">Haz tu lista de 10</h2>
+      <p>Para empezar bastan <strong>10 nombres</strong>. Deja que te lleguen las ideas:</p>
+      <ul class="lluvia" id="lluvia" aria-label="De dónde salen los nombres">
+        <li>Amistades</li>
+        <li>Colegas</li>
+        <li>Primos</li>
+        <li>Tíos</li>
+        <li>Familiares</li>
+        <li>Clientes</li>
+        <li>Vecinos</li>
+        <li>Iglesia</li>
+        <li>Padres del colegio de tus hijos</li>
+      </ul>
+      <p>Ahora escribe a los <strong>10 más cercanos</strong>, los de más confianza.</p>
+      <ol class="nombres" id="nombres"></ol>
+      <p class="chica"><span class="cuenta-n" id="nombres-estado" aria-live="polite">Llevas 0 de 10.</span> Tus nombres se guardan solo en este teléfono.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-estrella">
+    <div class="in">
+      <p class="eyebrow">Paso 2 de 4</p>
+      <h2 id="h-estrella">La estrella de cinco puntas</h2>
+      <p>Tu invitación tiene cinco puntas. Se dicen siempre en el mismo orden.</p>
+      <div class="est" data-punta="0"></div>
+      <p class="chica">Sigue: vamos punta por punta.</p>
+    </div>
+  </section>
+
+  <section class="card punta" aria-labelledby="h-punta-1">
+    <div class="in centro">
+      <div class="est chica" data-punta="1"></div>
+      <p class="eyebrow">Paso 2 de 4 · Punta 1 de 5</p>
+      <h2 id="h-punta-1">Cuenta dónde trabajas</h2>
+      <p class="say grande">Estoy trabajando en Rena Ware.</p>
+      <p class="why">Empiezas con una novedad tuya. Todavía no pides nada.</p>
+    </div>
+  </section>
+
+  <section class="card punta" aria-labelledby="h-punta-2">
+    <div class="in centro">
+      <div class="est chica" data-punta="2"></div>
+      <p class="eyebrow">Paso 2 de 4 · Punta 2 de 5</p>
+      <h2 id="h-punta-2">Ofrece el regalo</h2>
+      <p class="say grande">Como soy nueva, me han dado regalos para entregar a mis conocidos y me gustaría darte uno a ti.</p>
+      <p class="why">Llamas para dar, no para vender. Si eres hombre: «como soy nuevo».</p>
+    </div>
+  </section>
+
+  <section class="card punta" aria-labelledby="h-punta-3">
+    <div class="in centro">
+      <div class="est chica" data-punta="3"></div>
+      <p class="eyebrow">Paso 2 de 4 · Punta 3 de 5</p>
+      <h2 id="h-punta-3">Di cuál es tu trabajo</h2>
+      <p class="say grande">Mi trabajo es dar a conocer nuestro sistema de cocina saludable.</p>
+      <p class="why">Dejas claro a qué vas: a dar a conocer, no a que te compren.</p>
+    </div>
+  </section>
+
+  <section class="card punta" aria-labelledby="h-punta-4">
+    <div class="in centro">
+      <div class="est chica" data-punta="4"></div>
+      <p class="eyebrow">Paso 2 de 4 · Punta 4 de 5</p>
+      <h2 id="h-punta-4">Solo por escuchar</h2>
+      <p class="say grande">Solo por escuchar la presentación te entrego el regalo. Será rápido y es sin ningún compromiso. Además, participarás de un sorteo gratis.</p>
+      <p class="why">Das dos motivos: el regalo y el sorteo. Quitas dos peros: el tiempo y el compromiso.</p>
+    </div>
+  </section>
+
+  <section class="card punta" aria-labelledby="h-punta-5">
+    <div class="in centro">
+      <div class="est chica" data-punta="5"></div>
+      <p class="eyebrow">Paso 2 de 4 · Punta 5 de 5</p>
+      <h2 id="h-punta-5">Pide la cita</h2>
+      <p class="say grande">Dime, ¿te parece si te visito hoy mismo o mañana?</p>
+      <p class="why">No preguntas si quiere: le das a elegir entre dos días.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-corrido">
+    <div class="in">
+      <p class="eyebrow">Paso 2 de 4 · La estrella completa</p>
+      <h2 id="h-corrido">Ahora dila de corrido</h2>
+      <ol class="corrido">
+        <li><span class="n" aria-hidden="true">1</span><span>Hola, Rosa, ¿cómo estás? Te cuento que estoy trabajando en Rena Ware.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Como soy nueva, me han dado regalos para entregar a mis conocidos y me gustaría darte uno a ti.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>Mi trabajo es dar a conocer nuestro sistema de cocina saludable.</span></li>
+        <li><span class="n" aria-hidden="true">4</span><span>Solo por escuchar la presentación te entrego el regalo. Será rápido y es sin ningún compromiso. Además, participarás de un sorteo gratis.</span></li>
+        <li><span class="n" aria-hidden="true">5</span><span>Dime, ¿te parece si te visito hoy mismo o mañana?</span></li>
+      </ol>
+      <div class="voz">
+        <p><strong>Dila en voz alta 3 veces.</strong> Toca el botón cada vez que la digas completa.</p>
+        <div class="voz-row">
+          <span class="voz-dots" id="voz-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <button type="button" class="btn ghost chico" id="voz-btn">Ya la dije</button>
+        </div>
+        <p class="voz-estado" id="voz-estado" aria-live="polite">Llevas 0 de 3.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-cierre">
+    <div class="in">
+      <p class="eyebrow">Paso 3 de 4</p>
+      <h2 id="h-cierre">Cierra con dos opciones</h2>
+      <p>Tu punta 5 es el primer escalón. Baja uno a la vez, siempre con dos opciones.</p>
+      <ol class="escalera">
+        <li><span class="n" aria-hidden="true">1</span><span>¿<b>Hoy mismo</b> o <b>mañana</b>?</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>¿En la <b>mañana</b> o en la <b>tarde</b>?</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>¿A las <b>4</b> o a las <b>5</b>?</span></li>
+      </ol>
+      <div class="note"><strong>No preguntes «¿cuándo puedes?».</strong> Te dirán «yo te aviso».</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-final">
+    <div class="in centro">
+      <p class="eyebrow">Paso 3 de 4 · La pregunta final</p>
+      <h2 id="h-final">«Ah, me olvidaba…»</h2>
+      <p>Con día y hora, falta una pregunta:</p>
+      <p class="say">Excelente, a las 5 estoy en tu casa. Ah, me olvidaba: ¿estará tu esposo en casa, para que vea también la presentación y llevarle también su regalo?</p>
+      <p class="chica">A un hombre: «¿estará tu esposa en casa…?».</p>
+      <div class="note"><strong>Así te aseguras de que esté quien decide</strong>, y llegas con un regalo para cada uno.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-resp">
+    <div class="in">
+      <p class="eyebrow">Paso 4 de 4</p>
+      <h2 id="h-resp">Ten listas tus respuestas</h2>
+      <p class="lead">Te pueden decir una de estas cinco cosas. Piensa qué responderías y toca para comprobar.</p>
+      <details class="obj">
+        <summary><span class="obj-q">«Estoy muy ocupada»</span><span class="obj-alt">o «No tengo tiempo»</span></summary>
+        <div class="obj-a">
+          <p class="say">Es rápido y, además, es sin compromiso. Puede ser por la mañana, antes de trabajar, o por la tarde, al salir.</p>
+          <p class="why">No discutas su tiempo: dale dos momentos para elegir.</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">«Mándame por WhatsApp»</span><span class="obj-alt">o «Envíame la información»</span></summary>
+        <div class="obj-a">
+          <p class="say">Lo importante es que lo veas en vivo. Además, así te llevo el regalo.</p>
+          <p class="why">Por WhatsApp no hay presentación ni regalo. La cita es en persona.</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">«Es caro»</span><span class="obj-alt">o «Ahorita no tengo plata»</span></summary>
+        <div class="obj-a">
+          <p class="say">No te preocupes, el objetivo no es que compres. Mi trabajo es dar a conocer: con solo escuchar la presentación participarás en un sorteo, y te llevo tu regalo, sin compromiso.</p>
+          <p class="why">Quitas la presión de comprar. No intentes convencer.</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">«Ya tengo Rena Ware»</span><span class="obj-alt">o «Mi mamá ya tiene»</span></summary>
+        <div class="obj-a">
+          <p class="say">¡Qué bueno que ya seas cliente nuestro! Como cliente, tu opinión vale el doble, así que te llevaré dos regalos y, de paso, te muestro las novedades, sin compromiso.</p>
+          <p class="why">Quien ya tiene Rena Ware es tu mejor cita: no se le convence, se le visita.</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">«Se me quema todo»</span><span class="obj-alt">o «Necesito un repuesto», «No me instalaron el filtro»</span></summary>
+        <div class="obj-a">
+          <p class="say">Para eso estamos los asesores: yo te apoyo con eso.</p>
+          <p class="why">No te defiendas ni lo dejes para «algún día».</p>
+        </div>
+      </details>
+      <div class="note"><strong>Después de cada respuesta vuelves a pedir la cita:</strong> «¿Te visito hoy mismo o mañana?»</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pr1">
+    <div class="in">
+      <p class="eyebrow acc">Práctica 1 de 2</p>
+      <h2 id="h-pr1">Llama a tu prima Rosa</h2>
+      <p class="lead">Marcas su número y Rosa contesta. En cada momento, elige la frase que dirías.</p>
+      <div class="chat" id="chat-1" role="log" aria-label="La llamada"></div>
+      <div class="picks" id="picks-1" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pr2">
+    <div class="in">
+      <p class="eyebrow acc">Práctica 2 de 2</p>
+      <h2 id="h-pr2">Tres respuestas rápidas</h2>
+      <p class="lead">Tres personas de tu lista. Cada una te pone un pero distinto.</p>
+      <div class="chat" id="chat-2" role="log" aria-label="Las tres respuestas"></div>
+      <div class="picks" id="picks-2" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-contacto">
+    <div class="in centro">
+      <p class="eyebrow">Si ahora no es el momento</p>
+      <h2 id="h-contacto">Mantén el contacto</h2>
+      <p>Sigue con actitud positiva. Dile:</p>
+      <p class="say">Descuida. Cuando sea el momento adecuado, será un gusto hacerte la presentación. Por ahora, cuéntame, ¿cómo va todo en casa?</p>
+      <p>O pasa a otro tema.</p>
+      <div class="note"><strong>Lo importante es continuar la relación</strong> de manera positiva.</div>
+    </div>
+  </section>
+
+  <section class="card" id="c-reto" aria-labelledby="h-reto">
+    <div class="in">
+      <p class="eyebrow acc">Tu reto de hoy</p>
+      <h2 id="h-reto">Llama a los 10</h2>
+      <p>Sé que da temor y vergüenza: es natural. <strong>Lo importante es tomar acción.</strong></p>
+      <div class="video-paso" id="video-paso" hidden>
+        <h3>Mira este video ahora</h3>
+        <div class="video" id="video"></div>
+      </div>
+      <p><span id="reto-pide">Marca cada llamada que hagas.</span> <strong>No te detengas hasta completar al menos las 10 llamadas.</strong></p>
+      <ul class="reto" id="reto"></ul>
+      <p class="reto-estado" id="reto-estado" aria-live="polite">Llevas 0 de 10 llamadas.</p>
+      <p class="chica" id="reto-ayuda">Escribe tus 10 nombres en el paso 1 y aparecerán aquí.</p>
+      <div class="note"><strong>¿Te faltan tickets de sorteo o regalos?</strong> Pídelos en la próxima capacitación en la oficina.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-hoja">
+    <div class="in">
+      <p class="eyebrow">Para tener a la mano</p>
+      <h2 id="h-hoja">Ayuda memoria</h2>
+      <div class="hoja">
+        <section>
+          <h3>Objetivo</h3>
+          <p>Sacar la cita. No vender.</p>
+        </section>
+        <section>
+          <h3>Tu lista</h3>
+          <p>Los 10 más cercanos, los de más confianza.</p>
+        </section>
+        <section>
+          <h3>La estrella de cinco puntas</h3>
+          <ol>
+            <li>«Estoy trabajando en Rena Ware.»</li>
+            <li>«Como soy nueva, me han dado regalos para entregar a mis conocidos y me gustaría darte uno a ti.»</li>
+            <li>«Mi trabajo es dar a conocer nuestro sistema de cocina saludable.»</li>
+            <li>«Solo por escuchar la presentación te entrego el regalo. Será rápido y es sin ningún compromiso. Además, participarás de un sorteo gratis.»</li>
+            <li>«¿Te visito hoy mismo o mañana?»</li>
+          </ol>
+        </section>
+        <section>
+          <h3>El cierre</h3>
+          <p>Hoy mismo o mañana → mañana o tarde → a las 4 o a las 5 → «Ah, me olvidaba: ¿estará tu esposo en casa?»</p>
+        </section>
+        <section>
+          <h3>Si te dicen</h3>
+          <dl>
+            <div><dt>«Estoy muy ocupada»</dt><dd>«Es rápido y sin compromiso: antes de trabajar o al salir.»</dd></div>
+            <div><dt>«Mándame por WhatsApp»</dt><dd>«Lo importante es que lo veas en vivo, y así te llevo el regalo.»</dd></div>
+            <div><dt>«Es caro»</dt><dd>«El objetivo no es que compres: mi trabajo es dar a conocer.»</dd></div>
+            <div><dt>«Ya tengo»</dt><dd>«Como cliente, tu opinión vale el doble: te llevaré dos regalos.»</dd></div>
+            <div><dt>«Se me quema», «repuesto», «filtro»</dt><dd>«Para eso estamos los asesores.»</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h3>Mantén el contacto</h3>
+          <p>«Descuida, cuando sea el momento adecuado será un gusto.» Y sigue la conversación en positivo.</p>
+        </section>
+      </div>
+      <p class="chica">Tómale una captura de pantalla para tenerla en tu galería.</p>
+      <div class="listo" id="listo" hidden>
+        <strong>Lección completada</strong>
+        <span>La siguiente lección de «Consigue citas» es «El módulo».</span>
+        <a class="btn primary" href="/asesores/#entrenamientos" data-volver>Volver a Entrenamientos</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="nav">
+  <button type="button" class="btn ghost" id="atras" hidden>Atrás</button>
+  <button type="button" class="btn primary" id="sigue">Empezar</button>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Esta lección en la plataforma: ent_lecciones «Círculo de influencia» (módulo «Consigue citas»). */
+  var LECCION = '1073598c-ba3f-4ced-a397-8a99ee4e4680';
+  var PLATAFORMA = '/asesores/#entrenamientos&leccion=' + LECCION;
+  var SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
+  var SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
+
+  function $(id) { return document.getElementById(id); }
+  function crear(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  /* Lo guardado en el teléfono es solo comodidad: si falla, la lección sigue igual. */
+  var CLAVE = 'leccion-circulo-v2';
+  function leer() {
+    try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function guardar(cambio) {
+    try {
+      var d = leer();
+      Object.keys(cambio).forEach(function (k) { d[k] = cambio[k]; });
+      localStorage.setItem(CLAVE, JSON.stringify(d));
+    } catch (e) {}
+  }
+  var guardado = leer();
+  var suave = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- Pasar las tarjetas: de lado con el dedo, o con los botones ---------- */
+  var deck = $('deck');
+  var cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
+  var N = cards.length;
+  var btnAtras = $('atras');
+  var btnSigue = $('sigue');
+  var cuenta = $('cuenta');
+  var barra = $('barra');
+  var idx = 0;
+  var destino = null;
+  var tDestino = 0;
+  var cuadro = 0;
+  var terminada = guardado.terminada === true;
+
+  $('n-tarjetas').textContent = N;
+  var tramos = cards.map(function () { return barra.appendChild(document.createElement('i')); });
+
+  function pintar(i) {
+    idx = i;
+    var ultima = i === N - 1;
+    cuenta.textContent = 'Tarjeta ' + (i + 1) + ' de ' + N;
+    tramos.forEach(function (t, k) { t.className = k <= i ? 'on' : ''; });
+    btnAtras.hidden = i === 0;
+    btnSigue.textContent = i === 0 ? 'Empezar' : !ultima ? 'Siguiente' : terminada ? 'Lección completada' : 'Terminé la lección';
+    btnSigue.classList.toggle('is-done', ultima && terminada);
+    btnSigue.disabled = ultima && terminada;
+  }
+  function ir(i) {
+    i = Math.max(0, Math.min(N - 1, i));
+    /* Mientras la página se desliza hasta la tarjeta pedida, el avance no retrocede ni parpadea. */
+    destino = i;
+    clearTimeout(tDestino);
+    tDestino = setTimeout(function () { destino = null; }, 900);
+    pintar(i);
+    deck.scrollTo({ left: i * deck.clientWidth, behavior: suave ? 'smooth' : 'auto' });
+  }
+  function terminar() {
+    terminada = true;
+    guardar({ terminada: true });
+    marcarEnPlataforma('completado');
+    $('listo').hidden = false;
+    pintar(idx);
+    var ultima = cards[N - 1];
+    ultima.scrollTo({ top: ultima.scrollHeight, behavior: suave ? 'smooth' : 'auto' });
+  }
+  deck.addEventListener('scroll', function () {
+    if (cuadro) return;
+    cuadro = requestAnimationFrame(function () {
+      cuadro = 0;
+      var i = Math.max(0, Math.min(N - 1, Math.round(deck.scrollLeft / deck.clientWidth)));
+      if (destino !== null) {
+        if (i !== destino) return;
+        destino = null;
+        clearTimeout(tDestino);
+      }
+      if (i !== idx) pintar(i);
+    });
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    deck.scrollTo({ left: idx * deck.clientWidth, behavior: 'auto' });
+  });
+  btnAtras.addEventListener('click', function () { ir(idx - 1); });
+  btnSigue.addEventListener('click', function () {
+    if (idx === N - 1) terminar(); else ir(idx + 1);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(idx + 1); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(idx - 1); }
+  });
+
+  $('listo').hidden = !terminada;
+  pintar(0);
+
+  /* ---------- La estrella: cada tarjeta enciende su punta ---------- */
+  function estrella(caja) {
+    var activa = parseInt(caja.getAttribute('data-punta') || '0', 10);
+    var NS = 'http://www.w3.org/2000/svg';
+    function nodo(tag, attrs) {
+      var e = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      return e;
+    }
+    function en(radio, grados) {
+      var a = grados * Math.PI / 180;
+      return [radio * Math.cos(a), radio * Math.sin(a)];
+    }
+    function pt(radio, grados) {
+      var p = en(radio, grados);
+      return p[0].toFixed(1) + ',' + p[1].toFixed(1);
+    }
+    function estado(n) { return activa === 0 || n === activa ? 'on' : n < activa ? 'ya' : ''; }
+    var R = 82;
+    var r = 31.5;
+    var svg = nodo('svg', { viewBox: activa === 0 ? '-118 -122 236 226' : '-124 -118 248 232', 'aria-hidden': 'true', focusable: 'false' });
+    var centro = [];
+    var k;
+    for (k = 0; k < 5; k++) centro.push(pt(r, -54 + 72 * k));
+    svg.appendChild(nodo('polygon', { points: centro.join(' '), 'class': 'e-centro' }));
+    for (k = 0; k < 5; k++) {
+      svg.appendChild(nodo('polygon', {
+        points: [pt(r, -126 + 72 * k), pt(R, -90 + 72 * k), pt(r, -54 + 72 * k)].join(' '),
+        'class': 'e-punta ' + estado(k + 1)
+      }));
+    }
+    /* En la estrella chica va solo el número de su punta, más grande: los demás no se leerían. */
+    var sola = activa !== 0;
+    for (k = 0; k < 5; k++) {
+      if (sola && k + 1 !== activa) continue;
+      var c = en(R + (sola ? 26 : 22), -90 + 72 * k);
+      var g = nodo('g', { 'class': 'e-n ' + estado(k + 1) + (sola ? ' sola' : '') });
+      g.appendChild(nodo('circle', { cx: c[0].toFixed(1), cy: c[1].toFixed(1), r: sola ? 22 : 15 }));
+      var t = nodo('text', { x: c[0].toFixed(1), y: c[1].toFixed(1) });
+      t.textContent = k + 1;
+      g.appendChild(t);
+      svg.appendChild(g);
+    }
+    caja.appendChild(svg);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.est'), estrella);
+
+  /* ---------- Lista de 10: las ideas caen de a una y los nombres se quedan en el teléfono ---------- */
+  var lluvia = $('lluvia');
+  Array.prototype.forEach.call(lluvia.children, function (li, k) { li.style.setProperty('--i', k); });
+  if ('IntersectionObserver' in window) {
+    lluvia.classList.add('espera');
+    var ojo = new IntersectionObserver(function (vistas) {
+      if (!vistas.some(function (v) { return v.isIntersecting; })) return;
+      lluvia.classList.remove('espera');
+      lluvia.classList.add('cae');
+      ojo.disconnect();
+    }, { root: deck, threshold: 0.6 });
+    ojo.observe(lluvia);
+  }
+
+  var TOTAL = 10;
+  var nombres = [];
+  var llamadas = [];
+  var k0;
+  for (k0 = 0; k0 < TOTAL; k0++) {
+    nombres.push(Array.isArray(guardado.nombres) && typeof guardado.nombres[k0] === 'string' ? guardado.nombres[k0] : '');
+    llamadas.push(Array.isArray(guardado.llamadas) && guardado.llamadas[k0] === true);
+  }
+  var cajaNombres = $('nombres');
+  var cajaReto = $('reto');
+  var campos = [];
+  var casillas = [];
+  var rotulos = [];
+
+  function pintarNombres() {
+    var n = 0;
+    campos.forEach(function (c, k) {
+      var lleno = nombres[k].trim() !== '';
+      c.parentNode.classList.toggle('lleno', lleno);
+      if (lleno) n++;
+      rotulos[k].textContent = lleno ? nombres[k].trim() : 'Llamada ' + (k + 1);
+    });
+    $('nombres-estado').textContent = n === TOTAL ? 'Lista completa: 10 de 10.' : 'Llevas ' + n + ' de 10.';
+    $('reto-ayuda').hidden = n > 0;
+  }
+  function pintarReto() {
+    var n = 0;
+    casillas.forEach(function (c) {
+      c.parentNode.classList.toggle('on', c.checked);
+      if (c.checked) n++;
+    });
+    $('reto-estado').textContent = n >= TOTAL ? 'Reto cumplido: 10 de 10 llamadas.'
+      : n === 1 ? 'Llevas 1 de 10 llamadas.' : 'Llevas ' + n + ' de 10 llamadas.';
+  }
+  for (k0 = 0; k0 < TOTAL; k0++) (function (k) {
+    var fila = crear('li');
+    var num = crear('label', 'n', k + 1);
+    num.htmlFor = 'nombre-' + (k + 1);
+    var campo = crear('input');
+    campo.type = 'text';
+    campo.id = 'nombre-' + (k + 1);
+    campo.value = nombres[k];
+    campo.maxLength = 40;
+    campo.autocomplete = 'off';
+    campo.setAttribute('autocapitalize', 'words');
+    campo.setAttribute('enterkeyhint', k < TOTAL - 1 ? 'next' : 'done');
+    campo.setAttribute('aria-label', 'Nombre ' + (k + 1));
+    campo.placeholder = k === 0 ? 'Ej.: mi prima Rosa' : 'Nombre';
+    campo.addEventListener('input', function () {
+      nombres[k] = campo.value;
+      guardar({ nombres: nombres });
+      pintarNombres();
+    });
+    campo.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      if (campos[k + 1]) campos[k + 1].focus(); else campo.blur();
+    });
+    fila.appendChild(num);
+    fila.appendChild(campo);
+    cajaNombres.appendChild(fila);
+    campos.push(campo);
+
+    var item = crear('li');
+    var marco = crear('label');
+    var casilla = crear('input');
+    casilla.type = 'checkbox';
+    casilla.id = 'llamada-' + (k + 1);
+    casilla.checked = llamadas[k];
+    casilla.addEventListener('change', function () {
+      llamadas[k] = casilla.checked;
+      guardar({ llamadas: llamadas });
+      pintarReto();
+    });
+    var rotulo = crear('span');
+    marco.appendChild(casilla);
+    marco.appendChild(rotulo);
+    item.appendChild(marco);
+    cajaReto.appendChild(item);
+    casillas.push(casilla);
+    rotulos.push(rotulo);
+  })(k0);
+  pintarNombres();
+  pintarReto();
+
+  /* ---------- La plataforma: la sesión de /asesores/ (mismo sitio), el avance, el video y volver ----------
+     Sin sesión o sin internet la lección funciona igual: solo no avisa a la plataforma ni muestra el video. */
+  function sesion(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  var tokAsesor = sesion('rw_asesor_token');
+  var tokOficina = sesion('rw_ent_admin');
+  function rpc(fn, args) {
+    return fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Error ' + r.status);
+      return r.json();
+    });
+  }
+  /* El avance es de la asesora (por su celular): la sesión de oficina no lo lleva. */
+  function marcarEnPlataforma(estado) {
+    if (!tokAsesor) return Promise.resolve(null);
+    return rpc('ent_progreso_marcar', { p_token: tokAsesor, p_leccion: LECCION, p_estado: estado })
+      .catch(function () { return null; });
+  }
+  marcarEnPlataforma('visto').then(function (r) {
+    if (!r || r.progreso !== 'completado' || terminada) return;
+    terminada = true;                       /* la terminó antes, en este u otro teléfono */
+    guardar({ terminada: true });
+    $('listo').hidden = false;
+    pintar(idx);
+  });
+
+  function youtubeId(u) {
+    var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+  /* El video del reto es el primer video visible de la lección: un archivo se ve aquí mismo, YouTube también;
+     cualquier otro enlace se abre aparte. */
+  function ponerVideo(r, base) {
+    function completa(x) { return /^https?:\/\//i.test(x) ? x : base + x; }
+    var caja = $('video');
+    caja.textContent = '';
+    caja.className = 'video';
+    var yt = r.ruta ? null : youtubeId(r.url);
+    if (r.ruta) {
+      var v = document.createElement('video');
+      v.controls = true;
+      v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      if (r.portada) v.poster = completa(r.portada);
+      v.src = completa(r.ruta);
+      caja.appendChild(v);
+    } else if (yt) {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + yt + '?rel=0&playsinline=1';
+      f.title = r.titulo || 'Video del reto';
+      f.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      caja.classList.add(/\/shorts\//.test(r.url) ? 'alto' : 'ancho');
+      caja.appendChild(f);
+    } else {
+      caja.classList.add('enlace');
+      var a = crear('a', 'btn primary', 'Ver el video');
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      caja.appendChild(a);
+      caja.appendChild(crear('span', null, 'Se abre aparte. Vuelve aquí para marcar tus llamadas.'));
+    }
+    $('video-paso').hidden = false;
+    $('reto-pide').textContent = 'Después de ver el video, marca cada llamada que hagas.';
+  }
+  var tokDatos = tokAsesor || tokOficina;
+  if (tokDatos) {
+    rpc('ent_datos', { p_token: tokDatos }).then(function (d) {
+      var lec = null;
+      ((d && d.modulos) || []).forEach(function (m) {
+        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) lec = l; });
+      });
+      var video = lec && (lec.recursos || []).filter(function (r) {
+        return r.tipo === 'video' && r.activo !== false && (r.ruta || r.url);
+      })[0];
+      if (video) ponerVideo(video, (d && d.archivos_base) || SB_URL + '/storage/v1/object/public/entrenamientos/');
+    }).catch(function () {});
+  }
+
+  /* Volver: si llegó desde Entrenamientos, «atrás» la deja donde estaba; si no, la abre en esta lección. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-volver]'), function (a) {
+    a.href = PLATAFORMA;
+    a.addEventListener('click', function (ev) {
+      if ((document.referrer || '').indexOf(location.origin + '/asesores/') === 0 && history.length > 1) {
+        ev.preventDefault();
+        history.back();
+      }
+    });
+  });
+
+  /* ---------- La estrella en voz alta ---------- */
+  var veces = 0;
+  var puntos = Array.prototype.slice.call($('voz-dots').children);
+  $('voz-btn').addEventListener('click', function () {
+    if (veces >= 3) return;
+    veces++;
+    puntos.forEach(function (p, k) { p.className = k < veces ? 'on' : ''; });
+    $('voz-estado').textContent = veces < 3 ? 'Llevas ' + veces + ' de 3.' : 'Listo: 3 de 3. Ya te sale sola.';
+    if (veces === 3) { this.textContent = 'Hecho'; this.disabled = true; }
+  });
+
+  /* ---------- Práctica: una conversación donde eliges qué decir ---------- */
+  function barajar(lista) {
+    var b = lista.slice();
+    for (var i = b.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = b[i]; b[i] = b[j]; b[j] = t;
+    }
+    return b;
+  }
+  function practica(cfg) {
+    var chat = $(cfg.chat);
+    var picks = $(cfg.picks);
+    var card = chat.closest('.card');
+    var pasos = cfg.pasos || [];
+    var vuelta = 0;
+    var paso = 0;
+    var tropiezos = 0;
+
+    function burbuja(clase, quien, texto) {
+      var b = crear('div', 'msg ' + clase);
+      b.appendChild(crear('span', 'who', quien));
+      b.appendChild(crear('span', null, texto));
+      chat.appendChild(b);
+      return b;
+    }
+    /* Deja el nodo arriba de la pantalla, bajando dentro de su tarjeta. */
+    function verDesde(nodo) {
+      var tope = nodo.getBoundingClientRect().top - card.getBoundingClientRect().top + card.scrollTop - 12;
+      card.scrollTo({ top: Math.max(0, tope), behavior: suave ? 'smooth' : 'auto' });
+    }
+    function turno(ancla) {
+      var p = pasos[paso];
+      var b = burbuja('ella', p.quien, p.dice);
+      picks.textContent = '';
+      var q = crear('p', 'pick-q');
+      q.appendChild(crear('b', null, p.pregunta));
+      q.appendChild(crear('span', null, 'Toca la frase que dirías:'));
+      picks.appendChild(q);
+      barajar(p.opciones).forEach(function (o, k) {
+        var btn = crear('button', 'opt');
+        btn.type = 'button';
+        btn.appendChild(crear('span', 'letra', 'ABC'.charAt(k))).setAttribute('aria-hidden', 'true');
+        var cuerpo = crear('span', 'opt-c');
+        cuerpo.appendChild(crear('span', 'opt-t', o.t));
+        btn.appendChild(cuerpo);
+        btn.addEventListener('click', function () { elegir(btn, cuerpo, o); });
+        picks.appendChild(btn);
+      });
+      picks.style.minHeight = '';
+      if (ancla) verDesde(ancla === true ? b : ancla);
+    }
+    function elegir(btn, cuerpo, o) {
+      if (btn.disabled) return;
+      if (!o.ok) {
+        tropiezos++;
+        btn.disabled = true;
+        btn.classList.add('is-mal');
+        var fb = crear('span', 'fb');
+        fb.appendChild(crear('strong', null, 'No es por ahí. '));
+        fb.appendChild(document.createTextNode(o.por));
+        cuerpo.appendChild(fb);
+        return;
+      }
+      /* El hueco de las opciones se mantiene para que la pantalla no salte. */
+      picks.style.minHeight = picks.offsetHeight + 'px';
+      picks.textContent = '';
+      var mia = burbuja('yo', 'Tú', o.t);
+      chat.appendChild(crear('p', 'cap', o.por));
+      paso++;
+      var sigue = paso < pasos.length;
+      var espera = '';
+      if (sigue && cfg.ronda) espera = 'Ahora te contesta ' + pasos[paso].quien.charAt(0).toLowerCase() + pasos[paso].quien.slice(1) + '…';
+      else if (sigue) espera = pasos[paso].quien + ' responde…';
+      else if (cfg.cierre) espera = cfg.cierre.quien + ' responde…';
+      if (espera) picks.appendChild(crear('p', 'espera', espera));
+      verDesde(mia);
+      setTimeout(function () {
+        if (sigue) turno(mia); else fin(mia);
+      }, suave ? 700 : 0);
+    }
+    function fin(ancla) {
+      if (cfg.cierre) burbuja('ella', cfg.cierre.quien, cfg.cierre.dice);
+      picks.textContent = '';
+      picks.style.minHeight = '';
+      var caja = crear('div', 'fin');
+      caja.appendChild(crear('h3', null, cfg.fin.titulo));
+      caja.appendChild(crear('p', 'fin-d', cfg.fin.detalle));
+      caja.appendChild(crear('p', null, tropiezos === 0
+        ? 'Te salió a la primera.'
+        : (tropiezos === 1 ? 'Tuviste 1 tropiezo.' : 'Tuviste ' + tropiezos + ' tropiezos.') + ' Practica otra vez hasta que te salga de corrido.'));
+      var otra = crear('button', 'btn ghost chico', cfg.otra || 'Practicar otra vez');
+      otra.type = 'button';
+      otra.addEventListener('click', function () { iniciar(true); });
+      caja.appendChild(otra);
+      picks.appendChild(caja);
+      verDesde(ancla);
+    }
+    function iniciar(aLaVista) {
+      /* En la ronda, cada vuelta trae tres casos distintos: van rotando entre todos los que hay. */
+      if (cfg.casos) {
+        pasos = [0, 1, 2].map(function (k) { return cfg.casos[(vuelta * 3 + k) % cfg.casos.length]; });
+        vuelta++;
+      }
+      paso = 0;
+      tropiezos = 0;
+      chat.textContent = '';
+      picks.textContent = '';
+      turno(false);
+      if (aLaVista) verDesde(chat);
+    }
+    iniciar(false);
+  }
+
+  practica({
+    chat: 'chat-1',
+    picks: 'picks-1',
+    pasos: [
+      {
+        quien: 'Rosa', dice: '¿Aló? ¡Prima! ¿Cómo estás?', pregunta: '¿Cómo empiezas?',
+        opciones: [
+          { ok: true, t: 'Bien, prima. Te cuento que estoy trabajando en Rena Ware.', por: 'Así es: punta 1. Empiezas con tu novedad.' },
+          { t: 'Bien, prima. Estoy vendiendo ollas Rena Ware. ¿No te animas a comprarme un juego?', por: 'Ya estás vendiendo. Por teléfono no se vende: se saca la cita.' },
+          { t: 'Bien, prima. ¿Cuándo tienes un tiempito? Quiero contarte de algo con calma.', por: 'No dijiste de qué se trata y dejaste la fecha abierta. Empieza por la punta 1.' }
+        ]
+      },
+      {
+        quien: 'Rosa', dice: '¿Ah, sí? ¡Qué bien, prima!', pregunta: '¿Qué le dices ahora?',
+        opciones: [
+          { ok: true, t: 'Como soy nueva, me han dado regalos para entregar a mis conocidos y me gustaría darte uno a ti.', por: 'Así es: punta 2. Llamas para dar, no para pedir.' },
+          { t: 'Como soy nueva, necesito que me apoyes con una compra para llegar a mi meta de este mes.', por: 'Le pediste un favor. Es al revés: tú tienes un regalo para ella.' },
+          { t: 'Como soy nueva, todavía no sé mucho, pero quiero practicar contigo si me das un ratito.', por: 'Le pediste que te ayude a practicar. Mejor: tienes un regalo para ella.' }
+        ]
+      },
+      {
+        quien: 'Rosa', dice: '¿Un regalo? ¿Y qué haces ahí?', pregunta: '¿Qué le cuentas?',
+        opciones: [
+          { ok: true, t: 'Mi trabajo es dar a conocer nuestro sistema de cocina saludable.', por: 'Así es: punta 3. No vendes: das a conocer.' },
+          { t: 'Vendo ollas y filtros de agua. Si quieres, te digo los precios ahorita.', por: 'Los productos y los precios van en la visita, no por teléfono.' },
+          { t: 'Es un poco largo de explicar, prima. Otro día con calma te cuento bien.', por: 'Lo dejaste para «otro día». Dilo en una frase: tu trabajo es dar a conocer.' }
+        ]
+      },
+      {
+        quien: 'Rosa', dice: 'Mmm, ¿y eso cómo es?', pregunta: '¿Cómo la invitas?',
+        opciones: [
+          { ok: true, t: 'Solo por escuchar la presentación te entrego el regalo. Será rápido y es sin ningún compromiso. Además, participarás de un sorteo gratis.', por: 'Así es: punta 4. Regalo, rápido, sin compromiso y con sorteo.' },
+          { t: 'Voy a tu casa, te cocino algo y ahí ves las ofertas del mes. Te va a encantar y seguro te animas a comprar.', por: 'Pusiste la compra por delante. La presentación es sin compromiso.' },
+          { t: 'Te mando el catálogo por WhatsApp para que lo veas con calma y después me dices qué te gustó.', por: 'Con el catálogo no hay presentación ni regalo. Lo importante es que lo vea en vivo.' }
+        ]
+      },
+      {
+        quien: 'Rosa', dice: 'Ah, mira, qué bueno.', pregunta: '¿Cómo pides la cita?',
+        opciones: [
+          { ok: true, t: 'Dime, ¿te parece si te visito hoy mismo o mañana?', por: 'Así es: punta 5. Le das a elegir entre dos días.' },
+          { t: 'Dime, ¿cuándo tendrías un tiempito para que te visite?', por: 'Es una pregunta abierta: te pueden decir «yo te aviso». Da dos opciones.' },
+          { t: 'Bueno, prima, ahí lo piensas y cualquier cosa me avisas.', por: 'Dejaste la cita en sus manos. Pídela tú: ¿hoy mismo o mañana?' }
+        ]
+      },
+      {
+        quien: 'Rosa', dice: 'Ay, prima, es que estoy muy ocupada.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Es rápido, prima, y además es sin compromiso. Puede ser por la mañana, antes de que vayas a trabajar, o por la tarde, al salir.', por: 'Así es: no discutes su tiempo, le das dos momentos.' },
+          { t: 'Bueno, prima, no te preocupes. Cuando estés más libre me avisas y ahí coordinamos con calma.', por: 'Soltaste la cita. «Estoy ocupada» no es un no: es rápido y sin compromiso.' },
+          { t: 'Ay, prima, es un ratito nomás. Hazme ese favor, que recién estoy empezando y necesito practicar.', por: 'No ruegues ni presiones. Dile que es rápido y dale dos momentos para elegir.' }
+        ]
+      },
+      {
+        quien: 'Rosa', dice: 'Ya, pues. Mañana por la tarde, saliendo del trabajo.', pregunta: '¿Qué sigue?',
+        opciones: [
+          { ok: true, t: 'Perfecto. ¿A las 4 o a las 5?', por: 'Así es: ya tienes día y hora.' },
+          { t: 'Perfecto. Mañana te llamo para ver la hora.', por: 'Sin hora no hay cita: mañana tendrías que empezar de nuevo.' },
+          { t: 'Perfecto. ¿Como a qué hora sales de trabajar?', por: 'Otra pregunta abierta. Propón tú la hora, con dos opciones.' }
+        ]
+      },
+      {
+        quien: 'Rosa', dice: 'A las 5 está bien.', pregunta: 'Falta la pregunta final. ¿Cuál es?',
+        opciones: [
+          { ok: true, t: 'Excelente, a las 5 estoy en tu casa. Ah, me olvidaba: ¿estará tu esposo en casa, para que vea también la presentación y llevarle también su regalo?', por: 'Así es: estará quien decide, y con regalo para los dos.' },
+          { t: 'Excelente, a las 5 estoy en tu casa. Ve juntando tu platita, que las promociones de este mes están buenazas y se acaban rápido.', por: 'Volviste a poner la presión de comprar. La visita es sin compromiso.' },
+          { t: 'Excelente, a las 5 estoy en tu casa. Nos vemos mañana, prima, cuídate mucho y saludos a todos por allá, un abrazo grande.', por: 'Casi. Te faltó la pregunta final: ¿estará tu esposo en casa?' }
+        ]
+      }
+    ],
+    cierre: { quien: 'Rosa', dice: 'Sí, a esa hora ya está en casa.' },
+    fin: { titulo: 'Cita cerrada', detalle: 'Mañana, 5:00 p. m., con su esposo en casa.' }
+  });
+
+  practica({
+    chat: 'chat-2',
+    picks: 'picks-2',
+    ronda: true,
+    otra: 'Practicar con otros casos',
+    casos: [
+      {
+        quien: 'Tu colega Patricia', dice: 'Mándame la información por WhatsApp y yo la veo.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Lo importante es que lo veas en vivo, Patricia. Además, así te llevo el regalo. ¿Te visito hoy mismo o mañana?', por: 'Así es: en vivo y con regalo, y vuelves a pedir la cita.' },
+          { t: 'Claro, Patricia, ahorita te mando el catálogo con los precios. Lo revisas con calma y me avisas qué te gustó.', por: 'Con el catálogo se acaba la conversación. Lo importante es que lo vea en vivo.' },
+          { t: 'Por WhatsApp no se puede, Patricia. Tiene que ser en tu casa: así son las reglas de la empresa.', por: 'No pongas reglas: dale un motivo. En vivo lo ve mejor y recibe su regalo.' }
+        ]
+      },
+      {
+        quien: 'Tu vecina Carmen', dice: 'Yo ya tengo Rena Ware, hace años.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: '¡Qué bueno que ya seas cliente nuestro! Como cliente, tu opinión vale el doble, así que te llevaré dos regalos y, de paso, te muestro las novedades, sin compromiso. ¿Te visito hoy mismo o mañana?', por: 'Así es: quien ya es cliente es tu mejor cita.' },
+          { t: 'Ah, qué bueno, vecina. Entonces ya no necesitas nada de lo que tengo. Gracias por tu tiempo, que estés muy bien y saludos por tu casa. Cualquier cosa, ya sabes dónde encontrarme.', por: '«Ya tengo» es una puerta, no un final. Su opinión vale el doble: agenda la visita.' },
+          { t: 'Pero seguro no tienes el filtro de agua, vecina. Te falta eso para completar tu cocina. Te lo recomiendo de verdad: es lo que más se está llevando la gente este mes.', por: 'Te pusiste a vender. A quien ya es cliente no se le convence: se le visita.' }
+        ]
+      },
+      {
+        quien: 'Tu comadre Julia', dice: 'En esas ollas se me quema todo.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Para eso estamos los asesores, comadre: yo te apoyo con eso. ¿Te visito hoy mismo o mañana?', por: 'Así es: ofreces tu apoyo y pides la cita.' },
+          { t: 'Seguro no las usas bien, comadre. Hay que seguir las instrucciones al pie de la letra.', por: 'La estás culpando. No te defiendas: ofrece tu apoyo y pide la cita.' },
+          { t: 'Llama a la central de Rena Ware, comadre. Ellos son los que atienden esos casos.', por: 'Perdiste una cita fácil. Para eso estamos los asesores.' }
+        ]
+      },
+      {
+        quien: 'Tu tía Elena', dice: 'Ahorita no tengo plata para eso.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'No te preocupes, tía, el objetivo no es que compres. Mi trabajo es dar a conocer: con solo escuchar la presentación participarás en un sorteo, y te llevo tu regalo, sin compromiso. ¿Te visito hoy mismo o mañana?', por: 'Así es: quitas la presión de comprar y pides la cita.' },
+          { t: 'Se paga en cuotas cómodas, tía. Al mes casi ni lo vas a sentir en tu bolsillo. Además, este mes hay promociones buenazas: anímate, que después suben de precio.', por: 'No intentes convencer. El objetivo es la cita, no la venta.' },
+          { t: 'No te preocupes, tía, te entiendo, la situación está difícil para todos. Te busco el próximo año, cuando estés mejor de plata, y ahí conversamos con calma.', por: 'Soltaste la cita. Quita la presión de comprar y propón día.' }
+        ]
+      }
+    ],
+    fin: { titulo: 'Tres de tres', detalle: 'Ya tienes una respuesta para cada caso.' }
+  });
+})();
+</script>
+</body>
+</html>

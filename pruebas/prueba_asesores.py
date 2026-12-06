@@ -37,6 +37,7 @@ def cat_cuentas():
          'vigente': {'id': 'v9', 'version': 1, 'ruta': SITIO + '/archivos/cuentas-rena-ware.jpg', 'archivo': 'Cuentas Rena Ware.jpg', 'bytes': 90366, 'content_type': 'image/jpeg', 'paginas': None,
                      'portada': SITIO + '/archivos/cuentas-rena-ware-portada.jpg', 'nota': None, 'vigente_desde': None, 'vigente_hasta': None, 'creado_en': '2026-11-19T14:30:00Z'}, 'versiones': []}]}
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000' '1f15c4890000000d49444154789c636000020000050001e2' '26059b0000000049454e44ae426082')
+LECCION_CIRCULO = '1073598c-ba3f-4ced-a397-8a99ee4e4680'     # «Círculo de influencia»: el id que lleva public/lecciones/circulo-de-influencia/
 def datos(rol):
     base = {
         'hoy': '2026-11-04', 'rol': rol, 'nombre': 'Fley Rojas' if rol == 'asesor' else None, 'celular': '987654321' if rol == 'asesor' else None,
@@ -55,7 +56,10 @@ def datos(rol):
                 {'id': 'l4', 'titulo': 'Lavado inicial', 'descripcion': None, 'orden': 1, 'activo': True, 'progreso': None, 'n_vistos': 0, 'n_completados': 0, 'recursos': []}]},
             {'id': 'm5', 'titulo': 'Filtros de agua', 'descripcion': None, 'padre_id': 'mp', 'orden': 2, 'activo': True, 'lecciones': []},
             {'id': 'mp', 'titulo': 'Conoce los productos', 'descripcion': 'Uso, cuidados, repuestos y reparaciones de cada producto.', 'padre_id': None, 'orden': 2, 'activo': True, 'lecciones': []},
-            {'id': 'm2', 'titulo': 'Consigue citas', 'descripcion': None, 'padre_id': None, 'orden': 3, 'activo': True, 'lecciones': []},
+            {'id': 'm2', 'titulo': 'Consigue citas', 'descripcion': None, 'padre_id': None, 'orden': 3, 'activo': True, 'lecciones': [
+                {'id': LECCION_CIRCULO, 'titulo': 'Círculo de influencia', 'descripcion': None, 'orden': 1, 'activo': True, 'progreso': None, 'n_vistos': 0, 'n_completados': 0, 'recursos': [
+                    {'id': 'r9', 'tipo': 'enlace', 'titulo': 'Empezar la lección', 'ruta': None, 'archivo': None, 'bytes': None, 'content_type': None, 'paginas': None, 'portada': None,
+                     'url': 'https://renaware-plataforma.nelson1614.workers.dev/lecciones/circulo-de-influencia/', 'orden': 1, 'activo': True}]}]},
             {'id': 'm4', 'titulo': 'Crece tu negocio', 'descripcion': None, 'padre_id': None, 'orden': 4, 'activo': True, 'lecciones': []}],
         'categorias': [
             {'id': 'precios', 'nombre': 'Listas de precios', 'descripcion': 'Las listas.', 'orden': 1, 'roles': ['admin', 'asistente', 'asesor'], 'activo': True, 'documentos': [
@@ -371,7 +375,7 @@ with sync_playwright() as pw:
     # --- entrenamientos: módulo, lección, visor, y volver paso a paso ---
     p.click('.losa:has-text("Entrenamientos")'); p.wait_for_timeout(200)
     t = texto(p)
-    ok(p.locator('h1').inner_text() == 'Entrenamientos' and 'Empieza bien' in t and 'Llevas 1 de 3 lecciones completadas' in t, 'Entrenamientos: los módulos con su progreso')
+    ok(p.locator('h1').inner_text() == 'Entrenamientos' and 'Empieza bien' in t and 'Llevas 1 de 4 lecciones completadas' in t, 'Entrenamientos: los módulos con su progreso')
     ok('Lección oculta' not in t and 'Modo edición' not in t and 'Progreso del equipo' not in t, 'Asesor no ve lo oculto ni lo de la oficina')
     en_orden = p.eval_on_selector_all('#app .item .nombre', 'els => els.map(e => e.textContent)')
     ok(en_orden == ['Empieza bien', 'Conoce los productos', 'Consigue citas', 'Crece tu negocio'] and p.locator('#app h2').count() == 0, 'La lista trae solo los módulos principales, en su orden (los submódulos van dentro del suyo): ' + str(en_orden))
@@ -476,6 +480,39 @@ with sync_playwright() as pw:
     ok(p.locator('h1').inner_text() == 'Entrenamientos' and p.url.endswith('#entrenamientos'), 'Y del módulo, a la lista de módulos')
     ctx.close()
 
+    # --- una lección en tarjetas: arriba, como botón principal; se abre en esta pestaña y la flecha vuelve con el avance ---
+    ctx, p = nuevo('#entrenamientos&modulo=m2')
+    p.evaluate("localStorage.setItem('rw_asesor_token', JSON.stringify('tok-ase'))"); p.reload(); p.wait_for_timeout(500)
+    t = texto(p)
+    ok(p.locator('h1').inner_text() == 'Consigue citas' and 'Círculo de influencia' in t and 'Con práctica' in t and 'Material en preparación' not in t and 'Enlace' not in t,
+       'En el módulo, la lección en tarjetas dice «Con práctica» (no «Enlace»)')
+    p.click('text=Círculo de influencia'); p.wait_for_timeout(200)
+    t = texto(p)
+    prin = p.locator('#app .recurso.principal')
+    ok(prin.count() == 1 and 'Empezar la lección' in prin.inner_text() and 'Tarjetas con práctica' in prin.inner_text() and 'Enlaces' not in t and 'en preparación' not in t,
+       'En la lección sale arriba el botón «Empezar la lección», no como un enlace más')
+    ok(p.evaluate("() => { const b = document.querySelector('#app .recurso.principal'), h = document.querySelector('#app h1'); return h.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0; }") == 1
+       and p.locator('#app .progreso-l').count() == 1, 'Va debajo del título y deja abajo «Marcar como completada»')
+    cap(p, '12-leccion-en-tarjetas')
+    antes = len([c for c in llamadas if c[0] == 'ent_datos'])
+    prin.click(); p.wait_for_load_state(); p.wait_for_timeout(800)
+    ok(p.url == f'http://127.0.0.1:{PUERTO}/lecciones/circulo-de-influencia/' and p.locator('#h-portada').inner_text() == 'Círculo de influencia' and len(ctx.pages) == 1,
+       'La abre en la misma pestaña: ' + p.url)
+    ok(('ent_progreso_marcar', {'p_token': 'tok-ase', 'p_leccion': LECCION_CIRCULO, 'p_estado': 'visto'}) in llamadas, 'La lección avisa a la plataforma que la abrió (vista)')
+    ok(p.get_attribute('.salir', 'href') == '/asesores/#entrenamientos&leccion=' + LECCION_CIRCULO, 'La flecha de arriba apunta a su lección en Entrenamientos')
+    p.click('.salir'); p.wait_for_timeout(1000)
+    ok(p.url.endswith('/asesores/#entrenamientos&leccion=' + LECCION_CIRCULO) and p.locator('h1').inner_text() == 'Círculo de influencia' and p.locator('#app .recurso.principal').count() == 1,
+       'La flecha vuelve a la lección en Entrenamientos: ' + p.url.split('/')[-1])
+    ok(len([c for c in llamadas if c[0] == 'ent_datos']) > antes, 'Y al volver trae el avance de nuevo')
+    p.go_forward(); p.wait_for_timeout(800)
+    p.evaluate("() => history.back()"); p.wait_for_timeout(900)
+    ok(p.url.endswith('/asesores/#entrenamientos&leccion=' + LECCION_CIRCULO) and p.locator('#app .recurso.principal').count() == 1, '«Atrás» del teléfono desde la lección también vuelve a ella')
+    antes = len([c for c in llamadas if c[0] == 'ent_datos'])
+    p.evaluate("() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))"); p.wait_for_timeout(500)
+    ok(len([c for c in llamadas if c[0] == 'ent_datos']) == antes + 1 and p.locator('h1').inner_text() == 'Círculo de influencia',
+       'Si el teléfono muestra la página guardada al volver, la vuelve a pedir y repinta en la misma lección')
+    ctx.close()
+
     # --- quien completó sus clases: el test ---
     PANEL['modo'] = 'logro'
     ctx, p = nuevo()
@@ -560,7 +597,7 @@ with sync_playwright() as pw:
     ok('no es correcta' in texto(p), 'Clave incorrecta: lo dice')
     p.fill('#clave', 'clave'); p.click('button.boton'); p.wait_for_timeout(400)
     t = texto(p)
-    ok('Modo edición' in t and 'Lección oculta' not in t and 'Nuevo módulo' in t and 'Progreso del equipo' in t and 'Fley Rojas' in t and '1/3' in t, 'Oficina: modo edición, nuevo módulo y progreso del equipo')
+    ok('Modo edición' in t and 'Lección oculta' not in t and 'Nuevo módulo' in t and 'Progreso del equipo' in t and 'Fley Rojas' in t and '1/4' in t, 'Oficina: modo edición, nuevo módulo y progreso del equipo')
     cap(p, '10-oficina-modulos')
     ok(p.eval_on_selector_all('#app .item .nombre', 'els => els.map(e => e.textContent)') == ['Empieza bien', 'Conoce los productos', 'Consigue citas', 'Crece tu negocio'] and '2 submódulos · 1 lección' in t and p.locator('#app h2').count() == 1, 'Oficina: los mismos módulos principales, y el que tiene submódulos lo dice')
     p.click('text=Ordenar'); p.wait_for_timeout(150)

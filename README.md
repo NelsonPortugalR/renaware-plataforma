@@ -30,6 +30,12 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   (`#horario`), que la oficina edita ahí mismo. Asesor con su DNI; oficina con la sesión
   de la plataforma o la clave. Ver más abajo.
 - `public/entrenamientos/index.html` — solo redirige a `/asesores/` (enlaces viejos).
+- `public/lecciones/<clave>/index.html` — las **lecciones en tarjetas** de Entrenamientos (la
+  primera: `circulo-de-influencia/`, 6/12/2026), con sus letras en `public/lecciones/fuentes/`
+  (Montserrat y Source Sans 3, licencia SIL OFL al lado). Ver Entrenamientos más abajo.
+- `pruebas/prueba_leccion.js` — pruebas de la lección en tarjetas en un celular con Chromium y
+  un Supabase simulado (`node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright;
+  si está instalado global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js`).
 - `pruebas/prueba_asesores.py` — pruebas de la plataforma de asesores y del modo oficina en un
   Chromium real con un Supabase simulado (`python3 pruebas/prueba_asesores.py [carpeta_capturas]`).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
@@ -330,7 +336,7 @@ demás sigue funcionando. El hub (`/`) ya no le arma un inicio a la asesora: la 
 misma sesión (`rw_asesor_token`, mismo dominio). La dirección vieja `/entrenamientos/` redirige
 conservando la pantalla y el traspaso. SQL en `sql/20261111_asesores.sql` y
 `sql/20261113_asesores_02_empiece_ya_apagado.sql`. Pruebas:
-`python3 pruebas/prueba_asesores.py [carpeta_capturas]` (Chromium real, 206 comprobaciones; el
+`python3 pruebas/prueba_asesores.py [carpeta_capturas]` (Chromium real, 217 comprobaciones; el
 simulador responde por defecto como está la base, sin Empiece Ya, y un escenario aparte lo prende).
 
 ### Entrenamientos, Listas y Horario (dentro de `/asesores/`; la oficina los edita ahí mismo)
@@ -358,7 +364,25 @@ con traspaso, o con `#oficina` y la clave).
   horas del 2/12, quedó sin uso: su borrado espera en `sql/20261202_PENDIENTE_borrar_seccion.sql`.
   Cada lección muestra solo lo que tiene: **guía** (PDF), **video** (archivo o
   YouTube), **libro** (PDF o enlace), **enlace**. El asesor marca cada lección
-  como completada; abrir un material la deja como vista. La oficina ve cuántos
+  como completada; abrir un material la deja como vista.
+  Una **lección en tarjetas** es una página propia en `public/lecciones/<clave>/` (tarjetas que se
+  pasan de lado, con práctica) guardada como material «enlace» de su lección, con la dirección
+  completa (`https://renaware-plataforma.nelson1614.workers.dev/lecciones/<clave>/`). La página de
+  asesores la reconoce por esa ruta (`leccionEnTarjetas`): la pone arriba como el botón
+  **«Empezar la lección»**, en la lista de lecciones dice «Con práctica» en vez de «Enlace», y la
+  abre en la misma pestaña, así comparte la sesión y «atrás» vuelve a la lección (al volver de la
+  página guardada del teléfono, `pageshow`, pide los datos de nuevo). La lección lleva en su código
+  el id de su lección (`LECCION`): con la sesión de asesora la marca vista al abrirla y completada
+  con «Terminé la lección» (`ent_progreso_marcar`), y si la plataforma ya la tiene completada lo
+  muestra; con cualquier sesión busca en `ent_datos` el primer **video** visible de su lección y lo
+  pone en el reto (archivo o YouTube ahí mismo; otro enlace, con «Ver el video»): para cambiar el
+  video, la oficina sube o quita el video de esa lección en el modo edición. La flecha de arriba y
+  «Volver a Entrenamientos» regresan con «atrás» si llegó de la plataforma, y si no la abren en esa
+  lección. Sin sesión o sin internet funciona igual, sin avisar ni video; lo que la asesora escribe
+  (sus 10 nombres, las llamadas marcadas) queda solo en su teléfono. La primera es «Círculo de
+  influencia» (Consigue citas), con el contenido que dictó Nelson (5/12/2026): la estrella de cinco
+  puntas, la lista de 10, el cierre, cinco respuestas, dos prácticas, «Mantén el contacto», el reto
+  de las 10 llamadas y la ayuda memoria. La oficina ve cuántos
   la vieron y completaron, y abajo el progreso del equipo por asesor.
 - **Listas**: la base de documentos por categoría (listas de precios, repuestos
   y servicios, concursos y programas). Cada documento tiene una `clave` estable
@@ -401,4 +425,4 @@ exige un ticket de la oficina (`ent_subida_crear`) y la ruta `<ticket>/<archivo>
 Registrado en `plataforma_modulos` como `entrenamientos` (Equipo) y `listas`
 (Vender, `#listas`), en Vigencia (`clases-nivel-cero`, `listas-digitales`) y en el
 chat (`horario_semana`, `documentos_listas`, `entrenamientos_lecciones`).
-SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso) y `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden).
+SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) y `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección).

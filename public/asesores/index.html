@@ -161,6 +161,10 @@
   .recurso .ico-r img{width:100%;height:100%;object-fit:cover}
   .recurso .t{font-weight:700}
   .recurso .s{color:var(--suave);font-size:14.5px}
+  .recurso.principal{background:var(--acero);border-color:var(--acero);color:var(--sobre-acero)}
+  .recurso.principal .s{color:var(--sobre-acero);opacity:.88}
+  .recurso.principal .ico-r{background:var(--sobre-acero);color:var(--acero);font-size:17px}
+  .recurso.principal .flecha{color:var(--sobre-acero)}
   .progreso-l{display:flex;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)}
 
   /* ---------- documentos ---------- */
@@ -346,7 +350,8 @@
 /* =====================================================================
    Entrenamientos · Listas · Horario — Equipo Arequipa
    Asesor: entra con su DNI (o llega ya con sesión desde la plataforma).
-   Ve los módulos con sus lecciones (guía PDF, video, libro: solo lo que hay),
+   Ve los módulos con sus lecciones (guía PDF, video, libro: solo lo que hay;
+   una lección en tarjetas de /lecciones/ sale arriba, como «Empezar la lección»),
    y un módulo puede tener submódulos («Conoce los productos» → cada producto),
    las listas por categoría (ver, descargar, enviar) y el horario de la semana.
    Oficina: lo mismo, más la edición: módulos, lecciones y materiales; subir
@@ -827,9 +832,23 @@ function vistaModulo(m){
     ls.length > 1 ? h('button', {class: 'mini sec', type: 'button', onclick: () => ordenar('leccion', ls, l => l.titulo)}, 'Ordenar') : null));
   return out;
 }
+// Una lección en tarjetas vive en este mismo sitio (public/lecciones/<clave>/) y se guarda como material «enlace» de su
+// lección. Sale arriba, como el botón principal, y se abre en esta misma pestaña: comparte la sesión (avance y video)
+// y «atrás» vuelve aquí. Se acepta también con la dirección de workers.dev, por si la plataforma estrena dominio.
+function leccionEnTarjetas(r){
+  if (!r || r.tipo !== 'enlace' || r.ruta || !r.url) return null;
+  try {
+    const u = new URL(r.url, location.href);
+    if (!/^\/lecciones\/[a-z0-9-]+\/?$/.test(u.pathname)) return null;
+    if (u.origin !== location.origin && u.hostname !== 'renaware-plataforma.nelson1614.workers.dev') return null;
+    return u.pathname + u.search;
+  } catch (e) { return null; }
+}
 function recursosChips(l){
-  const tipos = [...new Set((l.recursos || []).filter(r => r.activo || oficina()).map(r => r.tipo))];
-  return tipos.map(t => h('span', {class: 'chip' + (t === 'guia' ? '' : ' gris')}, TIPO_R[t] + (t === 'guia' ? ' PDF' : '')));
+  const rs = (l.recursos || []).filter(r => r.activo || oficina());
+  const tarjetas = rs.some(r => leccionEnTarjetas(r)) ? [h('span', {class: 'chip'}, 'Con práctica')] : [];
+  const tipos = [...new Set(rs.filter(r => !leccionEnTarjetas(r)).map(r => r.tipo))];
+  return tarjetas.concat(tipos.map(t => h('span', {class: 'chip' + (t === 'guia' ? '' : ' gris')}, TIPO_R[t] + (t === 'guia' ? ' PDF' : ''))));
 }
 function vistaLeccion(l){
   const m = l.modulo;
@@ -837,8 +856,10 @@ function vistaLeccion(l){
     h('h1', {}, l.titulo), l.descripcion ? h('p', {class: 'apoyo', style: 'margin-top:6px'}, l.descripcion) : null];
   if (!l.activo && oficina()) out.push(h('p', {class: 'aviso'}, 'Esta lección está oculta: los asesores no la ven.'));
   const rs = (l.recursos || []).filter(r => r.activo || oficina());
-  const grupos = ['guia', 'video', 'libro', 'enlace'].map(t => [t, rs.filter(r => r.tipo === t)]).filter(g => g[1].length);
-  if (!grupos.length) out.push(h('p', {class: 'aviso', style: 'margin-top:16px'}, oficina() ? 'Esta lección no tiene materiales. Sube la guía en PDF o agrega un video o un libro.' : 'El material de esta lección está en preparación.'));
+  const enTarjetas = rs.filter(r => leccionEnTarjetas(r));
+  const grupos = ['guia', 'video', 'libro', 'enlace'].map(t => [t, rs.filter(r => r.tipo === t && !leccionEnTarjetas(r))]).filter(g => g[1].length);
+  enTarjetas.forEach(r => out.push(tarjetaRecurso(r, l)));
+  if (!grupos.length && !enTarjetas.length) out.push(h('p', {class: 'aviso', style: 'margin-top:16px'}, oficina() ? 'Esta lección no tiene materiales. Sube la guía en PDF o agrega un video o un libro.' : 'El material de esta lección está en preparación.'));
   grupos.forEach(([t, lista]) => {
     out.push(h('h2', {}, t === 'guia' ? 'Guía' : t === 'video' ? (lista.length > 1 ? 'Videos' : 'Video') : t === 'libro' ? (lista.length > 1 ? 'Libros' : 'Libro') : 'Enlaces'));
     lista.forEach(r => out.push(tarjetaRecurso(r, l)));
@@ -856,14 +877,15 @@ function vistaLeccion(l){
   return out;
 }
 function tarjetaRecurso(r, l){
-  const nombre = r.titulo || (r.tipo === 'guia' ? 'Guía de la lección' : r.tipo === 'video' ? 'Video de la lección' : r.tipo === 'libro' ? 'Libro recomendado' : 'Enlace');
-  const detalle = r.ruta
+  const propia = leccionEnTarjetas(r);
+  const nombre = r.titulo || (propia ? 'Empezar la lección' : r.tipo === 'guia' ? 'Guía de la lección' : r.tipo === 'video' ? 'Video de la lección' : r.tipo === 'libro' ? 'Libro recomendado' : 'Enlace');
+  const detalle = propia ? 'Tarjetas con práctica' : r.ruta
     ? [r.paginas ? plural(r.paginas, 'página', 'páginas') : null, bytesTexto(r.bytes), esPdf(r) ? 'PDF' : esVideo(r) ? 'Video' : esImagen(r) ? 'Imagen' : null].filter(Boolean).join(' · ')
     : (youtubeId(r.url) ? 'YouTube' : (r.url || '').replace(/^https?:\/\//, '').split('/')[0]);
-  const ico = h('span', {class: 'ico-r'}, r.portada ? h('img', {src: urlDe(r.portada), alt: ''}) : (r.tipo === 'guia' ? 'PDF' : r.tipo === 'video' ? '▶' : r.tipo === 'libro' ? 'LIBRO' : '↗'));
+  const ico = h('span', {class: 'ico-r'}, r.portada ? h('img', {src: urlDe(r.portada), alt: ''}) : (propia || r.tipo === 'video' ? '▶' : r.tipo === 'guia' ? 'PDF' : r.tipo === 'libro' ? 'LIBRO' : '↗'));
   const abrir = () => { if (!oficina()) marcar(l, 'visto', true); abrirRecurso(r, nombre); };
   const card = h('div', {},
-    h('button', {class: 'recurso', type: 'button', onclick: abrir}, ico,
+    h('button', {class: 'recurso' + (propia ? ' principal' : ''), type: 'button', onclick: abrir}, ico,
       h('span', {class: 'crece'}, h('span', {class: 't', style: 'display:block'}, nombre), h('span', {class: 's'}, detalle + (r.activo ? '' : ' · oculto'))),
       h('span', {class: 'flecha', 'aria-hidden': 'true'}, '›')));
   if (edita()) card.append(h('div', {class: 'acciones derecha', style: 'margin-top:6px'},
@@ -885,6 +907,8 @@ async function marcar(l, estado, silencioso){
   } catch (e) { if (!silencioso) aviso(mensaje(e), true); }
 }
 function abrirRecurso(r, nombre){
+  const propia = leccionEnTarjetas(r);
+  if (propia) { location.assign(propia); return; }
   if (r.ruta) {
     if (esPdf(r)) return abrirVisor({tipo: 'pdf', url: urlDe(r.ruta), descarga: urlDescarga(r.ruta, r.archivo), nombre, archivo: r.archivo, content_type: r.content_type || 'application/pdf'});
     if (esImagen(r)) return abrirVisor({tipo: 'imagen', url: urlDe(r.ruta), descarga: urlDescarga(r.ruta, r.archivo), nombre, archivo: r.archivo, content_type: r.content_type});
@@ -1482,7 +1506,11 @@ document.addEventListener('visibilitychange', () => {          // quien deja la 
   const escribiendo = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
   recargar(true).then(() => refrescarPanel(!escribiendo));
 });
-window.addEventListener('pageshow', () => document.querySelectorAll('.losa[aria-busy]').forEach(b => b.removeAttribute('aria-busy')));
+window.addEventListener('pageshow', e => {
+  document.querySelectorAll('.losa[aria-busy]').forEach(b => b.removeAttribute('aria-busy'));
+  // de vuelta de una lección en tarjetas con «atrás», el teléfono muestra la página guardada: se trae el avance de nuevo
+  if (e.persisted && S.d && !visorAbierto) recargar(true).then(() => { if (!visorAbierto) render(); });
+});
 
 /* ---------- inicio ---------- */
 function textoDia(p, hoy){
