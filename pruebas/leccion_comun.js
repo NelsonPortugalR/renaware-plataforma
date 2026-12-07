@@ -1,6 +1,7 @@
 // Lo común de las pruebas de las lecciones en tarjetas (public/lecciones/<clave>/): el sitio servido desde public/,
 // Supabase simulado, un Entrenamientos de mentira en /asesores/ y las ayudas para moverse por las tarjetas como en un
-// celular. Lo usan prueba_leccion.js (Círculo de influencia) y prueba_leccion_frase.js (La frase de oro).
+// celular. Lo usan prueba_leccion.js (Círculo de influencia), prueba_leccion_frase.js (La frase de oro) y
+// prueba_leccion_modulo.js (El módulo).
 const {chromium} = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -9,13 +10,14 @@ const http = require('http');
 const SB = 'https://kiexpdaaoegbtesqmaff.supabase.co';
 const CIRCULO = '1073598c-ba3f-4ced-a397-8a99ee4e4680';   // «Círculo de influencia» en ent_lecciones
 const FRASE = 'bc7ed0d0-4975-4e6f-bffe-7bd237a29e7e';     // «La frase de oro»
+const MODULO = '685dfe96-8da0-48ee-ace5-5e3cdbd57ccc';    // «El módulo»
 const RAIZ = path.join(__dirname, '..', 'public');
 const TIPOS = {'.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.js': 'text/javascript'};
 const PLATAFORMA_FALSA = '<!DOCTYPE html><meta charset="utf-8"><title>Entrenamientos</title><p id="app">Entrenamientos</p>';
 
 // clave: la carpeta de la lección en public/lecciones/; leccion: su id en ent_lecciones.
 function prueba(clave, leccion) {
-  const P = {SB, CIRCULO, FRASE, LECCION: leccion, SALIDA: process.argv[2] || null, fallas: 0, llamadas: [], errores: [], ESC: {}, SITIO: '', URL_LECCION: ''};
+  const P = {SB, CIRCULO, FRASE, MODULO, LECCION: leccion, SALIDA: process.argv[2] || null, fallas: 0, llamadas: [], errores: [], ESC: {}, SITIO: '', URL_LECCION: ''};
   if (P.SALIDA) fs.mkdirSync(P.SALIDA, {recursive: true});
   P.ok = (c, t, extra) => {
     console.log((c ? '✔ ' : '✗ ') + t + (!c && extra !== undefined ? ' -> ' + JSON.stringify(extra) : ''));
@@ -36,13 +38,15 @@ function prueba(clave, leccion) {
   // ESC: lo que responde la base en cada caso. recursos: los materiales de la lección que se prueba; completada: la
   // plataforma ya la tiene completada; falla: ent_datos se cae; fraseOculta: «La frase de oro» oculta a las asesoras.
   // «Consigue citas» viene como lo manda ent_datos: a la asesora no le llegan las lecciones ocultas; a la oficina, sí.
+  // «El Facebook» trae un video: el de otra lección no debe salir en el reto.
   function datos(tok) {
     const oficina = tok === 'tok-adm';
     const recursos = id => (id === leccion ? P.ESC.recursos || [] : []);
     const lecciones = [
       {id: CIRCULO, titulo: 'Círculo de influencia', orden: 1, activo: true, recursos: recursos(CIRCULO)},
       {id: FRASE, titulo: 'La frase de oro', orden: 2, activo: !P.ESC.fraseOculta, recursos: recursos(FRASE)},
-      {id: 'otra', titulo: 'El módulo', orden: 3, activo: true, recursos: [{id: 'x1', tipo: 'video', ruta: 'otra/video.mp4', activo: true}]}];
+      {id: MODULO, titulo: 'El módulo', orden: 3, activo: true, recursos: recursos(MODULO)},
+      {id: 'facebook', titulo: 'El Facebook', orden: 4, activo: true, recursos: [{id: 'x1', tipo: 'video', ruta: 'otra/video.mp4', activo: true}]}];
     return {rol: oficina ? 'admin' : 'asesor', archivos_base: SB + '/storage/v1/object/public/entrenamientos/',
       modulos: [{id: 'm2', titulo: 'Consigue citas', lecciones: lecciones.filter(l => oficina || l.activo)}]};
   }
@@ -156,4 +160,4 @@ function prueba(clave, leccion) {
   return P;
 }
 
-module.exports = {prueba, SB, CIRCULO, FRASE};
+module.exports = {prueba, SB, CIRCULO, FRASE, MODULO};

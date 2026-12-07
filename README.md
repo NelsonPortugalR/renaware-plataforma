@@ -31,13 +31,13 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   de la plataforma o la clave. Ver más abajo.
 - `public/entrenamientos/index.html` — solo redirige a `/asesores/` (enlaces viejos).
 - `public/lecciones/<clave>/index.html` — las **lecciones en tarjetas** de Entrenamientos
-  (`circulo-de-influencia/` y `frase-de-oro/`, 6/12/2026), con sus letras en `public/lecciones/fuentes/`
+  (`circulo-de-influencia/` y `frase-de-oro/`, 6/12/2026; `el-modulo/`, 7/12/2026), con sus letras en `public/lecciones/fuentes/`
   (Montserrat y Source Sans 3, licencia SIL OFL al lado). Ver Entrenamientos más abajo.
-- `pruebas/prueba_leccion.js` y `pruebas/prueba_leccion_frase.js` — pruebas de cada lección en
-  tarjetas en un celular con Chromium y un Supabase simulado (lo común en `pruebas/leccion_comun.js`):
-  `node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright; si está instalado
-  global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js` (111 comprobaciones; la de la
-  frase de oro, 121).
+- `pruebas/prueba_leccion.js`, `pruebas/prueba_leccion_frase.js` y `pruebas/prueba_leccion_modulo.js` —
+  pruebas de cada lección en tarjetas en un celular con Chromium y un Supabase simulado (lo común en
+  `pruebas/leccion_comun.js`): `node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright;
+  si está instalado global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js` (111 comprobaciones;
+  la de la frase de oro, 121; la del módulo, 116).
 - `pruebas/prueba_asesores.py` — pruebas de la plataforma de asesores y del modo oficina en un
   Chromium real con un Supabase simulado (`python3 pruebas/prueba_asesores.py [carpeta_capturas]`).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
@@ -390,8 +390,14 @@ con traspaso, o con `#oficina` y la clave).
   en Rena Ware. ¿Has escuchado de Rena Ware?»), dónde decirla, por qué funciona (60 años y más de 3
   millones de clientes), las 4 respuestas, el mismo cierre, dos prácticas, el mensaje para retomar por
   WhatsApp (se copia con un toque) y el reto «Dila 10 veces hoy» con una cuenta del día que empieza de
-  cero cada día (hora de Lima) y guarda el mejor día, solo en el teléfono. Para hacer otra: copiar una
-  de las dos carpetas, cambiar `LECCION`, `CLAVE` y el contenido, y agregar su prueba. La oficina ve cuántos
+  cero cada día (hora de Lima) y guarda el mejor día, solo en el teléfono. La tercera, «El módulo»
+  (7/12/2026; la lección ya existía y su página va como material **oculto hasta que Nelson la revise**),
+  sale del libro de Nelson «El Módulo» más lo que agregó ese día (ferias y tiendas con puerta a la
+  calle): dónde ponerlo (los dos tipos de mercado, ferias, tienda), cuánto cuesta, qué llevar, el sorteo
+  (inscribir y sacar la cita, las reglas del lenguaje y la postura), los perfiles, dos prácticas, después
+  del módulo (marcas ** * ? X, confirmar sin confirmar, «no contesta por ahora») y un reto de cinco pasos
+  para el próximo turno. Para hacer otra: copiar la carpeta más parecida, cambiar `LECCION`, `CLAVE` y el
+  contenido, y agregar su prueba. La oficina ve cuántos
   la vieron y completaron, y abajo el progreso del equipo por asesor.
 - **Listas**: la base de documentos por categoría (listas de precios, repuestos
   y servicios, concursos y programas). Cada documento tiene una `clave` estable
@@ -434,4 +440,4 @@ exige un ticket de la oficina (`ent_subida_crear`) y la ruta `<ticket>/<archivo>
 Registrado en `plataforma_modulos` como `entrenamientos` (Equipo) y `listas`
 (Vender, `#listas`), en Vigencia (`clases-nivel-cero`, `listas-digitales`) y en el
 chat (`horario_semana`, `documentos_listas`, `entrenamientos_lecciones`).
-SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) y `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página).
+SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página) y `sql/20261207_entrenamientos_12_leccion_modulo.sql` (la página de «El módulo» como material oculto y su descripción).
