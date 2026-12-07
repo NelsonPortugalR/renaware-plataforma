@@ -112,7 +112,9 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
     'qué llevas, dibujado: a la vista y guardado', mesa);
   ok((await tarjeta(page, T.llevas)).includes('no los saques en el módulo'), 'y dice que las promociones y listas no se sacan');
   ok(await page.evaluate(() => { const i = document.querySelector('#sorteo-vigente img'); return i.complete && i.naturalWidth > 0; }), 'la foto del premio carga desde el propio sitio');
-  ok((await texto(page, '.premio-n')) === '8 joyitas' && (await texto(page, '.premio-f')) === 'Sorteo: 14 de diciembre', 'el sorteo del mes: 8 joyitas, el 14 de diciembre');
+  ok((await texto(page, '.premio-n')) === '8 joyitas' && (await texto(page, '.premio-f')) === 'Sorteo: 14 de diciembre de 2026', 'el sorteo del mes: 8 joyitas, el 14 de diciembre de 2026');
+  ok((await texto(page, '#tambien-ganas')) === 'Si gana alguien que inscribiste, tú también ganas. Mientras más personas inscribas, más opciones tienes de ganar.',
+    'si gana alguien que inscribiste, la asesora también gana: mientras más inscriba, más opciones');
 
   /* El sorteo en tres partes, cómo hablar, la postura y la marca */
   const partes = await page.locator(en(T.sorteo, '.frase b')).allTextContents();
@@ -131,19 +133,24 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
   await irA(page, T.perf1);
   ok(await page.locator('#deck .obj[open]').count() === 0, 'los casos llegan cerrados');
   await foto(page, 'd17-perfiles-cerrados');
-  ok(await page.locator(en(T.perf1, 'details')).count() === 4 && await page.locator(en(T.precio2, 'details')).count() === 3 && await page.locator(en(T.otros, 'details')).count() === 2,
-    'cuatro casos, tres del precio y dos más');
+  ok(await page.locator(en(T.perf1, 'details')).count() === 4 && await page.locator(en(T.precio1, 'details')).count() === 1 && await page.locator(en(T.precio2, 'details')).count() === 0
+    && await page.locator(en(T.otros, 'details')).count() === 2, 'cuatro casos, la respuesta del precio para tocar y dos casos más');
   for (let k = 0; k < 4; k++) await page.locator(en(T.perf1, 'details')).nth(k).locator('summary').click();
   ok(await page.locator(en(T.perf1, 'details[open]')).count() === 4 && (await tarjeta(page, T.perf1)).includes('la duda es un sí'), 'al tocarlos se abren');
   const pasosPrecio = await page.locator(en(T.precio1, '.escalera li')).allTextContents();
-  ok(pasosPrecio.length === 3 && pasosPrecio[0].includes('Aplica el sorteo') && pasosPrecio[1].includes('«¿Cuántos son en casa?»') && pasosPrecio[2].includes('«¿Compra al crédito o al contado?»'),
-    'el precio, paso a paso, en su propia tarjeta', pasosPrecio);
-  ok((await tarjeta(page, T.precio1)).includes('Nunca precios exactos'), 'nunca precios exactos');
-  await irA(page, T.precio2); await foto(page, 'd19-precio');
-  for (let k = 0; k < 3; k++) await page.locator(en(T.precio2, 'details')).nth(k).locator('summary').click();
+  const ultima = '«Tenemos promociones desde S/\u00a03,500: puede pagar al contado o en cuotas de menos de S/\u00a0350 al mes.»';
+  ok(pasosPrecio.length === 4 && pasosPrecio[0].includes('Aplica el sorteo') && pasosPrecio[1].includes('«¿Cuántos son en casa?»') && pasosPrecio[2].includes('«¿Compra al crédito o al contado?»')
+    && pasosPrecio[3].includes('Última opción, en todos los casos: ' + ultima), 'el precio en cuatro pasos; el último, promociones desde S/ 3,500 al contado o en cuotas', pasosPrecio);
+  await irA(page, T.precio1); await foto(page, 'd18-precio');
+  ok(await page.locator(en(T.precio1, 'details[open]')).count() === 0 && await page.isHidden(en(T.precio1, '.resp .say')), 'qué responder a «¿cuántos son en casa?» llega cerrado');
+  await page.locator(en(T.precio1, '.resp summary')).click();
+  ok(await page.isVisible(en(T.precio1, '.resp .say')) && (await texto(page, en(T.precio1, '.resp .say'))).startsWith('Le cuento que tenemos muy buenas promociones. Para una familia de cuatro')
+    && (await texto(page, en(T.precio1, '.resp summary'))) === 'Qué le respondes', 'al tocarlo, la respuesta del libro, en la misma tarjeta del precio');
+  await foto(page, 'd18-precio-abierto');
+  await irA(page, T.precio2); await foto(page, 'd19-solo-el-precio');
   const precio2 = await tarjeta(page, T.precio2);
-  ok(precio2.includes('tenemos más de 40 productos') && precio2.includes('¿Usted compra al crédito o al contado?') && precio2.includes('no manejamos los precios ni promociones'),
-    'qué decir en cada paso del precio, con las palabras del libro');
+  ok((await texto(page, '#h-precio2')) === '«Solo dígame el precio»' && precio2.includes('Y no te responde nada más') && precio2.includes('no manejamos los precios ni promociones')
+    && precio2.includes('como última opción: ' + ultima) && precio2.includes('déjala ir con amabilidad'), '«Solo dígame el precio», en la segunda tarjeta, con la misma última opción');
   await irA(page, T.otros);
   for (let k = 0; k < 2; k++) await page.locator(en(T.otros, 'details')).nth(k).locator('summary').click();
   const otros = await tarjeta(page, T.otros);
@@ -229,7 +236,8 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
   ok((await texto(page, '#sigue')) === 'Terminé la lección', 'en la última el botón dice «Terminé la lección»');
   const hoja = await texto(page, '.hoja');
   ok(hoja.includes('«¿Con quién coordino para estar aquí?»') && hoja.includes('unos S/ 10 por día') && hoja.includes('Transición: «con esto ya participa del sorteo')
-    && hoja.includes('4 llamadas en la mañana') && hoja.includes('Dos veces por semana'), 'la ayuda memoria lleva dónde, el sorteo, el después y el ritmo');
+    && hoja.includes('promociones desde S/\u00a03,500, al contado o en cuotas de menos de S/\u00a0350 al mes') && hoja.includes('4 llamadas en la mañana') && hoja.includes('Dos veces por semana'),
+    'la ayuda memoria lleva dónde, el sorteo, el precio, el después y el ritmo');
   await page.click('#sigue'); await page.waitForTimeout(900);
   ok(await page.isVisible('#listo') && await page.isDisabled('#sigue') && (await texto(page, '#sigue')) === 'Lección completada', 'al terminar aparece «Lección completada» y el botón queda así');
   ok(await page.getAttribute('#listo a[data-volver]', 'href') === '/asesores/#entrenamientos&leccion=' + LECCION && (await texto(page, '#listo a[data-volver]')) === 'Volver a Entrenamientos',
@@ -284,6 +292,19 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
   ({ctx, page} = await abrir(browser, celular, {sesion: 'oficina'}));
   ok((await texto(page, '#siguiente')) === 'La siguiente lección de «Consigue citas» es «El Facebook».' && rpcs('ent_progreso_marcar').length === 0,
     'la oficina la ve con la siguiente lección y no lleva avance', await texto(page, '#siguiente'));
+  await ctx.close();
+
+  /* El libro oculto: la oficina lo puede bajar para revisarlo (y la lección le avisa que está oculto); una asesora, no */
+  const libroOculto = [{id: 'l0', tipo: 'libro', titulo: 'El Módulo', ruta: 'm3/el-modulo.pdf', archivo: 'El Módulo.pdf', activo: false}];
+  ({ctx, page} = await abrir(browser, celular, {sesion: 'oficina', esc: {recursos: libroOculto}}));
+  await irA(page, T.libro);
+  ok(await page.isVisible('#libro-btn') && await page.getAttribute('#libro-btn', 'href') === BASE + 'm3/el-modulo.pdf?download=El%20M%C3%B3dulo.pdf'
+    && await page.isVisible('#libro-aviso') && (await texto(page, '#libro-aviso')) === 'Oculto: las asesoras aún no lo ven.', 'la oficina puede bajar el libro oculto, con el aviso de que está oculto');
+  await foto(page, 'h26-libro-oculto-oficina');
+  await ctx.close();
+  ({ctx, page} = await abrir(browser, celular, {sesion: 'asesora', esc: {recursos: libroOculto}}));
+  await irA(page, T.libro);
+  ok(await page.isHidden('#libro-btn') && (await texto(page, '#libro-aviso')) === 'Muy pronto podrás descargarlo aquí.', 'a una asesora el libro oculto no le sale');
   await ctx.close();
 
   /* La terminó antes (en este u otro teléfono): la plataforma lo dice y la lección lo muestra */
