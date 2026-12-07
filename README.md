@@ -37,7 +37,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   pruebas de cada lección en tarjetas en un celular con Chromium y un Supabase simulado (lo común en
   `pruebas/leccion_comun.js`): `node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright;
   si está instalado global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js` (111 comprobaciones;
-  la de la frase de oro, 121; la del módulo, 116).
+  la de la frase de oro, 121; la del módulo, 140).
 - `pruebas/prueba_asesores.py` — pruebas de la plataforma de asesores y del modo oficina en un
   Chromium real con un Supabase simulado (`python3 pruebas/prueba_asesores.py [carpeta_capturas]`).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
@@ -393,10 +393,17 @@ con traspaso, o con `#oficina` y la clave).
   cero cada día (hora de Lima) y guarda el mejor día, solo en el teléfono. La tercera, «El módulo»
   (7/12/2026; la lección ya existía y su página va como material **oculto hasta que Nelson la revise**),
   sale del libro de Nelson «El Módulo» más lo que agregó ese día (ferias y tiendas con puerta a la
-  calle): dónde ponerlo (los dos tipos de mercado, ferias, tienda), cuánto cuesta, qué llevar, el sorteo
-  (inscribir y sacar la cita, las reglas del lenguaje y la postura), los perfiles, dos prácticas, después
-  del módulo (marcas ** * ? X, confirmar sin confirmar, «no contesta por ahora») y un reto de cinco pasos
-  para el próximo turno. Para hacer otra: copiar la carpeta más parecida, cambiar `LECCION`, `CLAVE` y el
+  calle) y sus correcciones del mismo día (27 tarjetas): dónde ponerlo (los dos tipos de mercado, ferias,
+  tienda), cuánto cuesta, qué llevar (un dibujo: a la vista y guardado), el sorteo del mes (foto del
+  premio, cantidad y fecha en `#sorteo-vigente`, con `data-fecha`: pasada esa fecha, hora de Lima, se
+  oculta solo y pide preguntar en la oficina por el próximo; para cambiarlo, reemplazar `joyita.jpg`,
+  el texto y la fecha), el sorteo en tres partes (inscribir, la transición, la cita), las reglas y la
+  postura, la marca de cada tarjeta (** * ? X) al inscribir, el precio en dos tarjetas, los perfiles,
+  dos prácticas, al terminar el turno (ordenar, llamar hoy, confirmar mañana), confirmar sin confirmar,
+  «no contesta por ahora» (4 llamadas en la mañana, 4 en la tarde, 4 días después), el reto «Agenda tu
+  módulo» y «Descarga el libro»: el botón baja el primer material visible de tipo «Libro» de la lección
+  (el PDF no va en el repositorio, que es público; la oficina lo sube con + Agregar material → Libro).
+  Para hacer otra: copiar la carpeta más parecida, cambiar `LECCION`, `CLAVE` y el
   contenido, y agregar su prueba. La oficina ve cuántos
   la vieron y completaron, y abajo el progreso del equipo por asesor.
 - **Listas**: la base de documentos por categoría (listas de precios, repuestos

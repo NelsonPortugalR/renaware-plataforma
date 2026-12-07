@@ -449,13 +449,13 @@ h3 {
 .pasos li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; }
 
 /* El sorteo en dos partes */
-.frase { display: grid; gap: 10px; }
+.frase { display: grid; gap: 8px; }
 .frase li {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
-  padding: 14px;
+  padding: 12px 14px;
   background: var(--brand-soft);
   border-left: 4px solid var(--brand);
   border-radius: 4px 14px 14px 4px;
@@ -473,14 +473,16 @@ h3 {
 .tipo h3 { font-size: 18px; }
 .tipo p { font-size: 16.5px; line-height: 1.35; }
 .tipo .pro { color: var(--ok); }
-.tipo .con { color: var(--danger); }
+.tipo .ojo { color: var(--accent); }
 .tipo.si { background: var(--ok-soft); border-color: var(--ok); }
 .tipo.si h3 { color: var(--ok); }
 .tipo.no { background: var(--danger-soft); border-color: var(--danger); }
 .tipo.no h3 { color: var(--danger); }
-.tipo.aparte h3 { color: var(--muted); }
 .dichos { display: grid; gap: 2px; }
 .dichos li { font-weight: 600; }
+
+/* Una tarjeta con más cosas: un poco menos de aire entre ellas */
+.in.apretada { gap: 12px; }
 
 /* Cuánto cuesta */
 .cap-costos { font-weight: 700; }
@@ -506,6 +508,58 @@ h3 {
 .veces .fila span:last-child { color: var(--muted); font-weight: 600; }
 .veces .barra { display: block; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
 .veces .barra i { display: block; width: var(--w); height: 100%; border-radius: 7px; background: var(--brand); }
+
+/* La transición, resaltada */
+.frase li.puente { background: var(--accent-soft); border-left-color: var(--accent); }
+.frase li.puente .n { background: var(--accent); color: var(--surface); }
+
+/* El dibujo del módulo: lo que va a la vista y lo que va guardado */
+.mesa { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
+.mesa text { font-family: var(--font-body); }
+.mesa .m-zona { font-weight: 700; font-size: 17px; }
+.mesa .m-zona.si { fill: var(--ok); }
+.mesa .m-zona.no { fill: var(--muted); }
+.mesa .m-etq { font-weight: 600; font-size: 15px; fill: var(--ink); }
+.mesa .m-olla rect, .mesa .m-olla path { fill: var(--brand-soft); stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; }
+.mesa .m-tarjetas rect { fill: var(--surface); stroke: var(--brand); stroke-width: 2; }
+.mesa .m-tarjetas path { stroke: var(--brand); stroke-width: 2; stroke-linecap: round; }
+.mesa .m-lapiz { fill: var(--accent); }
+.mesa .m-tablero, .mesa .m-pata { fill: var(--brand); }
+.mesa .m-bolsa rect { fill: var(--surface); stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; }
+.mesa .m-bolsa path { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 3 4; }
+
+/* El premio del sorteo */
+.premio { display: grid; justify-items: center; gap: 2px; padding: 12px; background: #FFFFFF; color: #12243A; border: 1.5px solid var(--line); border-radius: 18px; }
+.premio img { display: block; width: min(170px, 48vw); height: auto; }
+.premio-n { font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1.1; color: #0B5AA6; }
+.premio-f { font-weight: 700; font-size: 17px; }
+
+/* Si no contesta: cuándo volver a llamar */
+.llamadas { display: grid; gap: 8px; }
+.llamadas li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 4px 14px 14px 4px; }
+.llamadas b { font-weight: 700; }
+.llamadas span { color: var(--muted); font-weight: 600; }
+
+/* El libro */
+.libro {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(200px, 58vw);
+  margin: 0 auto;
+  padding: 16px 12px 14px;
+  text-align: center;
+  background: #FFFFFF;
+  color: #1F3A5C;
+  border: 1px solid var(--line);
+  border-radius: 6px 14px 14px 6px;
+  box-shadow: -6px 0 0 0 #1F3A5C, 0 8px 20px rgba(12, 39, 66, 0.18);
+}
+.libro-sup { font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #3B78C2; }
+.libro b { font-family: var(--font-display); font-weight: 800; font-size: 23px; line-height: 1.1; }
+.libro-sub { padding-top: 6px; border-top: 2px solid #D9822B; font-size: 12px; font-style: italic; line-height: 1.3; color: #4E5F76; }
+.libro-autor { font-size: 11px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; }
+#libro-btn { width: 100%; }
 
 /* Las marcas de potencial */
 .marcas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -589,7 +643,7 @@ h3 {
   <div class="top-row">
     <a class="salir" href="/asesores/#entrenamientos" data-volver aria-label="Volver a Entrenamientos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></a>
     <p class="top-name">El módulo</p>
-    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 22</p>
+    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 27</p>
   </div>
   <div class="bar" id="barra" aria-hidden="true"></div>
 </header>
@@ -603,7 +657,7 @@ h3 {
         <p class="eyebrow">Módulo 3 · Consigue citas</p>
         <h1 id="h-portada">El módulo</h1>
         <p class="cover-sub">Cómo convertir desconocidos en prospectos.</p>
-        <p class="cover-meta"><span id="n-tarjetas">22</span> tarjetas · 15 min · con práctica</p>
+        <p class="cover-meta"><span id="n-tarjetas">27</span> tarjetas · 18 min · con práctica</p>
       </div>
       <h3>Lo que te llevas</h3>
       <ul class="llevas">
@@ -666,42 +720,43 @@ h3 {
       <div class="tipo">
         <h3>Grande de la ciudad</h3>
         <p><b class="pro">A favor:</b> más gente, todo el día.</p>
-        <p><b class="con">En contra:</b> citas lejos y más caro.</p>
+        <p><b class="ojo">A considerar:</b> citas lejos y más caro.</p>
       </div>
       <div class="tipo">
         <h3>Pequeño de zona</h3>
         <p><b class="pro">A favor:</b> citas cerca y más barato.</p>
-        <p><b class="con">En contra:</b> menos gente entre semana.</p>
+        <p><b class="ojo">A considerar:</b> menos gente entre semana.</p>
       </div>
       <div class="note"><strong>Ninguno es mejor:</strong> elige el más cercano y ponte en la puerta, donde pasa la gente.</div>
     </div>
   </section>
 
   <section class="card" aria-labelledby="h-espacio">
-    <div class="in centro">
-      <p class="eyebrow">Paso 1 de 4 · En el mercado</p>
-      <h2 id="h-espacio">Pide tu espacio en la administración</h2>
-      <p class="say">Buenos días, deseo alquilar un espacio para un módulo de productos de cocina para el hogar.</p>
+    <div class="in centro apretada">
+      <p class="eyebrow">Paso 1 de 4 · En la administración</p>
+      <h2 id="h-espacio">Pide tu espacio</h2>
+      <p class="say">Deseo alquilar un espacio para un módulo de productos de cocina.</p>
       <p class="chica">Si no hay oficina, busca al presidente o la tesorera de los comerciantes.</p>
       <div class="costos">
         <p><span>Pequeño</span><b>S/ 10 a 30 al día</b></p>
         <p><span>Grande</span><b>S/ 40 a 70 al día</b></p>
       </div>
-      <div class="note"><strong>Empieza con un día:</strong> sábado o domingo.</div>
+      <div class="note"><strong>Empieza el día que puedas,</strong> fin de semana o entre semana, solo o sola o con una o dos personas: no esperes a todos.</div>
     </div>
   </section>
 
   <section class="card" aria-labelledby="h-ferias">
     <div class="in centro">
       <p class="eyebrow">Paso 1 de 4 · En ferias</p>
-      <h2 id="h-ferias">Habla con los organizadores</h2>
+      <h2 id="h-ferias">Busca al organizador</h2>
       <p>Para tener el contacto de quienes hacen ferias en plazas o instituciones, acércate a cualquier stand y pregunta:</p>
       <p class="say">¿Con quién coordino para estar aquí?</p>
-      <p class="cap-costos">Comparte el stand (1 o 2 semanas):</p>
+      <p class="cap-costos">Toma medio stand y comparte el pago:</p>
       <div class="costos">
         <p><span>El stand entero</span><b>S/ 300 a 600</b></p>
         <p><span>Tu mitad</span><b>S/ 150 a 300</b></p>
       </div>
+      <p class="chica">Los montos suelen ser por toda la feria.</p>
     </div>
   </section>
 
@@ -713,7 +768,7 @@ h3 {
       <ul class="necesita">
         <li>Un regalo.</li>
         <li>Una parte de la comisión, si salen ventas.</li>
-        <li>O un pago diario: en promedio, <b>S/&nbsp;10&nbsp;a&nbsp;20 al día</b>.</li>
+        <li>O un pago diario: en promedio, <b>S/&nbsp;10 por día</b>.</li>
       </ul>
       <div class="note"><strong>Todos los precios son referenciales:</strong> cambian según el lugar.</div>
     </div>
@@ -726,8 +781,8 @@ h3 {
       <ul class="veces" aria-label="Lo que puedes esperar según cada cuánto vas">
         <li><span class="fila"><span>1 vez al mes</span><span>No alcanza</span></span><span class="barra"><i style="--w: 6%"></i></span></li>
         <li><span class="fila"><span>1 vez por semana</span><span>Empieza a funcionar</span></span><span class="barra"><i style="--w: 25%"></i></span></li>
-        <li><span class="fila"><span>2 medios días por semana</span><span>1 o 2 ventas al mes</span></span><span class="barra"><i style="--w: 55%"></i></span></li>
-        <li><span class="fila"><span>2 o 3 turnos por semana</span><span>2 o 3 ventas al mes y afiliados</span></span><span class="barra"><i style="--w: 100%"></i></span></li>
+        <li><span class="fila"><span>2 veces por semana</span><span>1 o 2 ventas al mes</span></span><span class="barra"><i style="--w: 55%"></i></span></li>
+        <li><span class="fila"><span>2 a 3 veces por semana</span><span>2 o 3 ventas al mes y afiliados</span></span><span class="barra"><i style="--w: 100%"></i></span></li>
       </ul>
       <div class="note"><strong>No vayas dos días seguidos:</strong> deja uno o dos días para tus citas.</div>
     </div>
@@ -737,28 +792,61 @@ h3 {
     <div class="in centro">
       <p class="eyebrow">Paso 2 de 4 · Qué llevas</p>
       <h2 id="h-llevas">A la vista, solo tres cosas</h2>
-      <div class="tipo si">
-        <h3>En la mesa</h3>
-        <p>Productos de exhibición, tarjetas de registro del sorteo y un lapicero.</p>
+      <svg class="mesa" viewBox="0 0 320 232" role="img" aria-labelledby="mesa-t">
+        <title id="mesa-t">Tu módulo: en la mesa, a la vista, productos, tarjetas de registro y un lapicero. Debajo, guardadas, las promociones, los contratos y las listas de precios.</title>
+        <text class="m-zona si" x="10" y="20">A la vista</text>
+        <text class="m-etq" x="64" y="48" text-anchor="middle">Productos</text>
+        <text class="m-etq" x="160" y="48" text-anchor="middle">Tarjetas</text>
+        <text class="m-etq" x="258" y="48" text-anchor="middle">Lapicero</text>
+        <g class="m-olla">
+          <rect x="22" y="76" width="84" height="40" rx="8"/>
+          <path d="M18 76 h92"/>
+          <rect x="54" y="64" width="20" height="8" rx="3"/>
+          <path d="M22 88 h-10 M106 88 h10"/>
+        </g>
+        <g class="m-tarjetas">
+          <rect x="130" y="88" width="62" height="28" rx="4" transform="rotate(-8 161 102)"/>
+          <rect x="128" y="90" width="62" height="28" rx="4"/>
+          <path d="M136 99 h40 M136 107 h28"/>
+        </g>
+        <rect class="m-lapiz" x="218" y="104" width="78" height="9" rx="4" transform="rotate(-18 257 108)"/>
+        <rect class="m-tablero" x="6" y="118" width="308" height="14" rx="3"/>
+        <rect class="m-pata" x="20" y="132" width="10" height="96"/>
+        <rect class="m-pata" x="290" y="132" width="10" height="96"/>
+        <g class="m-bolsa">
+          <rect x="82" y="160" width="156" height="62" rx="12"/>
+          <path d="M100 176 h120"/>
+        </g>
+        <text class="m-zona no" x="160" y="204" text-anchor="middle">Guardado</text>
+      </svg>
+      <p>Las <b>promociones, los contratos y las listas de precios</b> van guardados, para tus citas: no los saques en el módulo.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-premio">
+    <div class="in centro">
+      <p class="eyebrow">Paso 2 de 4 · El sorteo</p>
+      <h2 id="h-premio">El sorteo de este mes</h2>
+      <div class="premio" id="sorteo-vigente" data-fecha="2026-12-14">
+        <img src="joyita.jpg" width="220" height="220" alt="Una joyita de Rena Ware: olla pequeña de acero con tapa">
+        <p class="premio-n">8 joyitas</p>
+        <p class="premio-f">Sorteo: 14 de diciembre</p>
       </div>
-      <div class="tipo aparte">
-        <h3>Guardado, para tus citas</h3>
-        <p>Promociones, contratos y listas de precios.</p>
-      </div>
-      <div class="note"><strong>Sin agenda:</strong> saca todas las citas que puedas para hoy y mañana, aunque se crucen las horas.</div>
+      <p class="say" id="sorteo-pasado" hidden>Pregunta en la oficina cuál es el próximo sorteo: qué sortean, cuándo y cuántos ganan.</p>
+      <div class="note"><strong>Cada sorteo cambia:</strong> antes de ir, confirma en la oficina qué sortean y cuándo.</div>
     </div>
   </section>
 
   <section class="card" aria-labelledby="h-sorteo">
     <div class="in centro">
       <p class="eyebrow">Paso 3 de 4 · El sorteo</p>
-      <h2 id="h-sorteo">Primero el sorteo, después la cita</h2>
-      <p class="chica">Antes, averigua qué sortean, cuándo y cuántos ganan (por lo general, ocho).</p>
+      <h2 id="h-sorteo">El sorteo en tres partes</h2>
       <ol class="frase">
-        <li><span class="n" aria-hidden="true">1</span><span><b>Inscríbela en el sorteo</b><small>Gratis: nombre, celular, dirección y referencia.</small></span></li>
-        <li><span class="n" aria-hidden="true">2</span><span><b>Saca la cita</b><small>Regalo y promociones, sin compromiso: ¿hoy mismo o mañana?</small></span></li>
+        <li><span class="n" aria-hidden="true">1</span><span><b>Inscribe en el sorteo</b><small>Nombre, celular, dirección y referencia.</small></span></li>
+        <li class="puente"><span class="n" aria-hidden="true">2</span><span><b>Haz la transición</b><small>«Con esto ya participa del sorteo. Ahora, le voy a llevar un regalo de parte de la compañía…»</small></span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Saca la cita</b><small>«…¿hoy mismo o mejor mañana?»</small></span></li>
       </ol>
-      <div class="note"><strong>No mezcles los dos pasos.</strong></div>
+      <div class="note"><strong>Sin pausa:</strong> sorteo, regalo y cita.</div>
     </div>
   </section>
 
@@ -785,11 +873,27 @@ h3 {
       <ul class="necesita">
         <li><b>Habla tú primero:</b> sal del módulo apenas alguien se detenga.</li>
         <li><b>Ponte a su costado,</b> no al frente, con la tarjeta delante de los dos.</li>
-        <li><b>Repite en voz alta</b> lo que escribes: así no hay silencios.</li>
+        <li><b>Repite en voz alta</b> lo que escribes.</li>
         <li><b>Tono alegre:</b> «su celular es nueve…».</li>
-        <li><b>Al terminar:</b> «ya está, con esto ya participa del sorteo».</li>
+        <li><b>Haz la transición:</b> «Con esto ya participa del sorteo. Ahora, le voy a llevar un regalo…».</li>
         <li><b>Despídete claro:</b> «mañana nos vemos, no se vaya a olvidar».</li>
       </ul>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-marca">
+    <div class="in centro">
+      <p class="eyebrow">Paso 3 de 4 · Antes de la siguiente</p>
+      <h2 id="h-marca">Anota y marca su tarjeta</h2>
+      <p>Apenas se va, anota en su tarjeta lo que te dijo y ponle una marca. Así no se te olvida.</p>
+      <dl class="marcas">
+        <div><dt>**</dt><dd>Muy buen potencial</dd></div>
+        <div><dt>*</dt><dd>Buen potencial</dd></div>
+        <div><dt>?</dt><dd>Tienes dudas</dd></div>
+        <div><dt>X</dt><dd>Sin potencial</dd></div>
+      </dl>
+      <p class="chica">Por ejemplo: «Cita mañana 9 a. m., estará su esposa» **.</p>
+      <div class="note"><strong>Con estas marcas</strong> ordenarás tus llamadas al terminar el turno.</div>
     </div>
   </section>
 
@@ -840,26 +944,53 @@ h3 {
     </div>
   </section>
 
-  <section class="card" aria-labelledby="h-perfiles2">
+  <section class="card" aria-labelledby="h-precio1">
+    <div class="in centro">
+      <p class="eyebrow">Paso 3 de 4 · El precio (1 de 2)</p>
+      <h2 id="h-precio1">«¿Cuánto cuesta?»</h2>
+      <p>Si pregunta con amabilidad:</p>
+      <ol class="escalera">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Aplica el sorteo.</b> Muchas veces ya no insiste.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>Si insiste:</b> «¿Cuántos son en casa?»</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Si aún insiste:</b> «¿Compra al crédito o al contado?»</span></li>
+      </ol>
+      <div class="note"><strong>Nunca precios exactos:</strong> solo una idea general.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-precio2">
     <div class="in">
-      <p class="eyebrow">Paso 3 de 4 · Quién llega (2 de 2)</p>
-      <h2 id="h-perfiles2">El precio, el trabajo y el WhatsApp</h2>
+      <p class="eyebrow">Paso 3 de 4 · El precio (2 de 2)</p>
+      <h2 id="h-precio2">Qué decir en cada paso</h2>
+      <p class="lead">Piensa qué dirías y toca cada caso para comprobar.</p>
       <details class="obj">
-        <summary><span class="obj-q">«¿Cuánto cuesta?»</span><span class="obj-alt">Lo pregunta con amabilidad</span></summary>
+        <summary><span class="obj-q">Te dice cuántos son en casa</span><span class="obj-alt">Paso 2</span></summary>
         <div class="obj-a">
-          <p><b>1.</b> Aplica el sorteo.</p>
-          <p><b>2.</b> Si insiste: «¿Cuántos son en casa?». Le cuentas que hay muy buenas promociones y que, solo por escuchar, le llevas un regalo.</p>
-          <p><b>3.</b> Si aún insiste: «¿Usted compra al crédito o al contado?», y le das una idea general.</p>
-          <p class="why">Nunca precios exactos. Siempre vuelves a la visita.</p>
+          <p class="say">Le cuento que tenemos muy buenas promociones. Para una familia de cuatro, tenemos el juego gourmet, la cocina de alta presión: tenemos más de 40 productos. Mire, solo por escuchar la presentación, le vamos a llevar un regalo. Para inscribirle al sorteo, su nombre me dijo…</p>
+        </div>
+      </details>
+      <details class="obj">
+        <summary><span class="obj-q">Igual quiere saber el precio</span><span class="obj-alt">Paso 3</span></summary>
+        <div class="obj-a">
+          <p class="say">¿Usted compra al crédito o al contado?</p>
+          <p class="why">Según lo que te diga, dale solo una idea general de los rangos. Lo importante es que quiera ver la presentación.</p>
         </div>
       </details>
       <details class="obj">
         <summary><span class="obj-q">«Solo dígame el precio»</span><span class="obj-alt">Y no responde nada más</span></summary>
         <div class="obj-a">
           <p class="say">Nosotros aquí no manejamos los precios ni promociones, pero si usted me dice cuántos son en casa, yo puedo darle una referencia.</p>
-          <p class="why">Se va a ir igual: déjala ir con amabilidad y no gastes energía.</p>
+          <p class="why">Si no coopera, déjala ir con amabilidad: no gastes energía.</p>
         </div>
       </details>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-otros">
+    <div class="in">
+      <p class="eyebrow">Paso 3 de 4 · Quién llega (2 de 2)</p>
+      <h2 id="h-otros">El trabajo y el WhatsApp</h2>
+      <p class="lead">Toca cada caso para ver qué decir.</p>
       <details class="obj">
         <summary><span class="obj-q">«Quiero trabajar»</span><span class="obj-alt">Quiere afiliarse</span></summary>
         <div class="obj-a">
@@ -889,16 +1020,14 @@ h3 {
   <section class="card" aria-labelledby="h-ordena">
     <div class="in centro">
       <p class="eyebrow">Paso 4 de 4 · Después del módulo</p>
-      <h2 id="h-ordena">Marca y ordena tus tarjetas</h2>
-      <p>Anota en cada tarjeta qué te dijo y una marca:</p>
-      <dl class="marcas">
-        <div><dt>**</dt><dd>Muy buen potencial</dd></div>
-        <div><dt>*</dt><dd>Buen potencial</dd></div>
-        <div><dt>?</dt><dd>Tienes dudas</dd></div>
-        <div><dt>X</dt><dd>Sin potencial</dd></div>
-      </dl>
-      <p class="why">Después, ordénalas: primero las citas más cercanas y las de más potencial.</p>
-      <div class="note"><strong>Llama el mismo día</strong> o máximo en 24 horas.</div>
+      <h2 id="h-ordena">Al terminar tu turno</h2>
+      <p>Aquí se ganan o se pierden tus citas:</p>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Ordena tus tarjetas:</b> primero las citas, por hora; luego las demás; las X, al final.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>Hoy mismo,</b> confirma las citas de hoy y llama a las demás para agendar.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Mañana,</b> confirma las citas de mañana.</span></li>
+      </ol>
+      <div class="note"><strong>Llama el mismo día o máximo en 24 horas:</strong> todavía te recuerda.</div>
     </div>
   </section>
 
@@ -933,38 +1062,55 @@ h3 {
 
   <section class="card" aria-labelledby="h-contesta">
     <div class="in centro">
-      <p class="eyebrow">Paso 4 de 4 · El seguimiento</p>
+      <p class="eyebrow">Paso 4 de 4 · Si no contesta</p>
       <h2 id="h-contesta">«No contesta» no existe</h2>
-      <p>No sabe quién la llama ni para qué: anótala como <b>«no contesta por ahora»</b> y sigue.</p>
-      <ul class="necesita">
-        <li>Llama <b>hasta 10 o 15 veces</b> en el día.</li>
-        <li>Escribe y llama hasta que te diga «no me escribas». <b>Un visto no es un no.</b></li>
-        <li>Sigue invitando a talleres y promociones.</li>
-        <li>Nunca la hagas sentir mal.</li>
-      </ul>
-      <div class="note"><strong>Solo 10 a 15 de cada 100 compran hoy.</strong> Los demás, después.</div>
+      <p>Recibe muchas llamadas de números desconocidos: no sabe quién eres.</p>
+      <ol class="llamadas">
+        <li><b>En la mañana</b><span>unas 4 llamadas</span></li>
+        <li><b>En la tarde</b><span>otras 4</span></li>
+        <li><b>Unos días después</b><span>unas 4 más</span></li>
+      </ol>
+      <p class="why">Recién cuando conteste sabrás si le interesa. Mientras: «no contesta por ahora».</p>
+      <div class="note"><strong>Un visto no es un no.</strong></div>
     </div>
   </section>
 
   <section class="card" id="c-reto" aria-labelledby="h-reto">
     <div class="in">
       <p class="eyebrow acc">Tu reto</p>
-      <h2 id="h-reto">Tu próximo turno de módulo</h2>
-      <p>Lo único que falta eres tú, <strong>haciéndolo de manera constante.</strong></p>
+      <h2 id="h-reto">Agenda tu módulo</h2>
+      <p>No esperes saberlo todo: <strong>lo vas a aprender en la práctica.</strong> No hay mejor aprendizaje.</p>
       <div class="video-paso" id="video-paso" hidden>
         <h3>Mira este video ahora</h3>
         <div class="video" id="video"></div>
       </div>
       <p id="reto-pide" data-con-video="Después de ver el video, marca cada paso que cumplas.">Marca cada paso que cumplas.</p>
       <ul class="reto" id="pasos-reto">
+        <li><label><input type="checkbox"><span>Agendé mi módulo: ya tengo el día y el lugar.</span></label></li>
         <li><label><input type="checkbox"><span>Practiqué el sorteo 5 veces en voz alta, con alguien de confianza.</span></label></li>
-        <li><label><input type="checkbox"><span>Sé cuándo es el próximo sorteo, qué sortean y cuántos ganadores hay.</span></label></li>
         <li><label><input type="checkbox"><span>Tengo mis tarjetas de registro, mi lapicero y mis productos.</span></label></li>
-        <li><label><input type="checkbox"><span>Conseguí mi espacio: en un mercado, una feria o una tienda.</span></label></li>
-        <li><label><input type="checkbox"><span>Fui a mi turno y saqué mis citas para hoy y mañana.</span></label></li>
+        <li><label><input type="checkbox"><span>Fui a mi módulo y saqué mis citas.</span></label></li>
+        <li><label><input type="checkbox"><span>Al terminar, ordené mis tarjetas y llamé el mismo día.</span></label></li>
       </ul>
       <p class="reto-estado" id="reto-estado" aria-live="polite">Llevas 0 de 5.</p>
       <div class="note"><strong>Si te faltan tarjetas de registro,</strong> pídelas en la capacitación.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-libro">
+    <div class="in centro">
+      <p class="eyebrow">Para profundizar</p>
+      <h2 id="h-libro">Descarga el libro</h2>
+      <div class="libro" aria-hidden="true">
+        <span class="libro-sup">Guía práctica de entrenamiento</span>
+        <b>El Módulo</b>
+        <span class="libro-sub">La herramienta más efectiva para convertir desconocidos en prospectos todos los días</span>
+        <span class="libro-autor">Nelson Portugal</span>
+      </div>
+      <p>Ahí está todo con más detalle.</p>
+      <a class="btn primary" id="libro-btn" href="#" hidden>Descargar el libro</a>
+      <p class="chica" id="libro-aviso">Descárgalo desde Entrenamientos, en la lección «El módulo».</p>
+      <div class="note"><strong>Pero primero, agenda tu módulo:</strong> no esperes saberlo todo.</div>
     </div>
   </section>
 
@@ -979,7 +1125,7 @@ h3 {
         </section>
         <section>
           <h3>Dónde</h3>
-          <p>El mercado, grande o de zona, en la puerta. En ferias: «¿Con quién coordino para estar aquí?» y medio stand. En una tienda con puerta a la calle: un regalo, parte de la comisión o S/&nbsp;10&nbsp;a&nbsp;20 al día.</p>
+          <p>El mercado, grande o de zona, en la puerta. En ferias: «¿Con quién coordino para estar aquí?» y medio stand. En una tienda con puerta a la calle: un regalo, parte de la comisión o unos S/&nbsp;10 por día.</p>
         </section>
         <section>
           <h3>En la mesa</h3>
@@ -987,24 +1133,24 @@ h3 {
         </section>
         <section>
           <h3>El sorteo</h3>
-          <p>«Su nombre me dijo…» → «su celular es nueve…» → «su dirección es calle o avenida…» → «alguna referencia…» → «con esto ya está inscrito» → regalo y promociones: ¿hoy mismo o mañana? → ¿mañana o tarde? → ¿a las 4 o a las 5? → ¿estará su pareja?</p>
+          <p>Inscribe: «su nombre me dijo…» → «su celular es nueve…» → «su dirección es calle o avenida…» → «alguna referencia…». Transición: «con esto ya participa del sorteo; ahora, le voy a llevar un regalo…». Cita: ¿hoy mismo o mañana? → ¿mañana o tarde? → ¿a las 4 o a las 5? → ¿estará su pareja?</p>
         </section>
         <section>
           <h3>Si te dicen</h3>
           <dl>
             <div><dt>«Ya tengo»</dt><dd>Regalo y novedades para clientes.</dd></div>
             <div><dt>«Un repuesto»</dt><dd>«Los asesores estamos para eso.»</dd></div>
-            <div><dt>«¿Cuánto cuesta?»</dt><dd>El sorteo; «¿cuántos son en casa?». Nunca precios exactos.</dd></div>
+            <div><dt>«¿Cuánto cuesta?»</dt><dd>El sorteo; «¿cuántos son en casa?»; «¿crédito o contado?». Nunca precios exactos.</dd></div>
             <div><dt>«Por WhatsApp»</dt><dd>«El regalo se lo llevo a su casa.»</dd></div>
           </dl>
         </section>
         <section>
           <h3>Después</h3>
-          <p>Marca ** * ? X. Llama el mismo día o en 24 horas. El día de la cita, confirma sin confirmar; una hora antes, reconfirma. «No contesta por ahora»: sigue llamando.</p>
+          <p>Al despedirte, marca ** * ? X. Al terminar, ordena y llama el mismo día o en 24 horas; confirma cada cita el mismo día. «No contesta por ahora»: 4 llamadas en la mañana, 4 en la tarde y 4 unos días después.</p>
         </section>
         <section>
           <h3>Tu ritmo</h3>
-          <p>Dos medios días por semana, nunca dos días seguidos.</p>
+          <p>Dos veces por semana, nunca dos días seguidos.</p>
         </section>
       </div>
       <p class="chica">Tómale una captura de pantalla para tenerla en tu galería.</p>
@@ -1043,7 +1189,7 @@ h3 {
     return e;
   }
   /* Lo guardado en el teléfono es solo comodidad: si falla, la lección sigue igual. */
-  var CLAVE = 'leccion-modulo-v1';
+  var CLAVE = 'leccion-modulo-v2';
   function leer() {
     try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { return {}; }
   }
@@ -1133,7 +1279,18 @@ h3 {
   $('listo').hidden = !terminada;
   pintar(0);
 
-  /* ---------- El reto: los pasos para el próximo turno se marcan y quedan en el teléfono ---------- */
+  /* ---------- El sorteo de este mes: pasada su fecha (hora de Lima), pide preguntar por el próximo ---------- */
+  function hoyLima() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  var sorteo = $('sorteo-vigente');
+  if (sorteo && sorteo.getAttribute('data-fecha') < hoyLima()) {
+    sorteo.hidden = true;
+    $('sorteo-pasado').hidden = false;
+  }
+
+  /* ---------- El reto: los pasos se marcan y quedan en el teléfono ---------- */
   var casillasReto = Array.prototype.slice.call(document.querySelectorAll('#pasos-reto input'));
   var marcados = casillasReto.map(function (c, k) { return Array.isArray(guardado.pasos) && guardado.pasos[k] === true; });
   function pintarReto() {
@@ -1237,6 +1394,24 @@ h3 {
     $('siguiente').textContent = sig ? 'La siguiente lección de «' + m.titulo + '» es «' + sig.titulo + '».'
       : 'Terminaste las lecciones de «' + m.titulo + '».';
   }
+  /* El libro: el primer material «libro» visible de la lección, para descargarlo. */
+  function ponerLibro(lec, base) {
+    var r = null;
+    ((lec && lec.recursos) || []).forEach(function (x) {
+      if (!r && x.tipo === 'libro' && x.activo !== false && (x.ruta || x.url)) r = x;
+    });
+    var btn = $('libro-btn'), aviso = $('libro-aviso');
+    if (!r) { aviso.textContent = 'Muy pronto podrás descargarlo aquí.'; return; }
+    if (r.ruta) {
+      btn.href = base + r.ruta + '?download=' + encodeURIComponent(r.archivo || 'El-Modulo.pdf');
+    } else {
+      btn.href = r.url;
+      btn.target = '_blank';
+      btn.rel = 'noopener';
+    }
+    btn.hidden = false;
+    aviso.hidden = true;
+  }
   var tokDatos = tokAsesor || tokOficina;
   if (tokDatos) {
     rpc('ent_datos', { p_token: tokDatos }).then(function (d) {
@@ -1245,6 +1420,7 @@ h3 {
         (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) { lec = l; mod = m; } });
       });
       if (mod) ponerSiguiente(mod);
+      if (lec) ponerLibro(lec, (d && d.archivos_base) || SB_URL + '/storage/v1/object/public/entrenamientos/');
       var video = lec && (lec.recursos || []).filter(function (r) {
         return r.tipo === 'video' && r.activo !== false && (r.ruta || r.url);
       })[0];
@@ -1462,7 +1638,7 @@ h3 {
       }
     ],
     cierre: { quien: 'Don Carlos', dice: 'Ya, mañana a las nueve. Hasta luego.' },
-    fin: { titulo: 'Cita en tu agenda', detalle: 'Mañana, 9:00 a. m., con su esposa en casa.' }
+    fin: { titulo: 'Cita en tu agenda', detalle: 'Mañana, 9:00 a. m., con su esposa en casa. En su tarjeta: **.' }
   });
 
   practica({
