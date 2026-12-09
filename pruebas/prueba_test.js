@@ -62,6 +62,7 @@ const llamadas = (S, fn) => S.llamadas.filter(c => c.u === '/rest/v1/rpc/' + fn)
   ok(texto(d).includes('Pregunta 1 de 4') && texto(d).includes('Productos y precios'), 'Primera pregunta con su avance y bloque');
   const sels = d.querySelectorAll('.par select');
   ok(sels.length === 2 && d.querySelectorAll('.par img').length === 2, 'Emparejar: una foto y una lista por producto');
+  ok(!d.querySelector('.ayuda'), 'Las preguntas sin ayuda no llevan «¿Te gustaría aprender…?»');
   const responder = () => boton(d, 'Responder');
   const apagado = () => responder().getAttribute('aria-disabled') === 'true';
   const pares = () => [...d.querySelectorAll('.par')];
@@ -156,6 +157,41 @@ const llamadas = (S, fn) => S.llamadas.filter(c => c.u === '/rest/v1/rpc/' + fn)
     boton(c3.d, 'Responder').click(); await espera(80);
     ok(c3.d.getElementById('toast').textContent.includes('Ese intento se anuló') && boton(c3.d, 'Empezar el test'),
       'Intento anulado por la oficina: avisa y vuelve a su estado para empezar de nuevo');
+  }
+
+  // ---------- 3b2. Cuota con más inicial: «¿Te gustaría aprender cómo sacarla?» al pie ----------
+  {
+    const s9 = servidor();
+    s9.S.intento = {id: 'int-20', origen: 'asesor', plan: s9.S.plan.slice(), idx: 1, intentos: 1, aciertos: 1, q: null, fin: null};
+    s9.S.intento.q = {id: 'q-20', paso: 'cuota_20', tipo: 'single', texto: 'Si el cliente da S/ 900 de inicial (el 20 %), ¿cuánto sería la cuota en 12 cuotas?',
+      opciones: [{id: 'o1', t: 'S/ 400'}, {id: 'o2', t: 'S/ 448'}], clave: ['o1'], bloque: 'credito', bloque_nombre: 'Inicial, saldo y cuotas', logica: 'x'};
+    const c9 = crear({srv: s9, prep: x => x.localStorage.setItem('rw_test_token', JSON.stringify('tok-test'))});
+    await espera(50);
+    boton(c9.d, 'Continuar mi test').click(); await espera(60);
+    const ab = c9.d.querySelector('.ayuda-abrir'), cu = () => c9.d.querySelector('.ayuda-cuerpo');
+    ok(ab && ab.textContent.includes('¿Te gustaría aprender cómo sacarla?') && cu().hidden && ab.getAttribute('aria-expanded') === 'false',
+      'Cuota con más inicial: al pie, «¿Te gustaría aprender cómo sacarla?», cerrada');
+    ab.click(); await espera(20);
+    ok(!cu().hidden && ab.getAttribute('aria-expanded') === 'true' && texto(c9.d).includes('Paso 1 de 4') && texto(c9.d).includes('con la inicial mínima, el 10 %'),
+      'Al tocarla: paso 1, por qué esa cuota la calculamos nosotros');
+    const a1 = cu().querySelector('a.boton');
+    ok(a1 && a1.href.startsWith('https://renaware-peru') && a1.target === '_blank' && texto(c9.d).includes('entras con tu DNI') && cu().querySelector('strong'),
+      'Enlace a Precios y promociones (se abre aparte) y que entra con su DNI');
+    boton(c9.d, 'Siguiente').click(); await espera(10);
+    ok(texto(c9.d).includes('Paso 2 de 4') && cu().querySelector('img').getAttribute('src') === '/test/ayuda/cuota-1.webp' && cu().querySelector('img').alt,
+      'Paso 2: busca el producto, con su imagen');
+    boton(c9.d, 'Siguiente').click(); await espera(10);
+    boton(c9.d, 'Siguiente').click(); await espera(10);
+    ok(texto(c9.d).includes('Paso 4 de 4') && texto(c9.d).includes('baja a S/ 388') && texto(c9.d).includes('el producto de tu pregunta')
+      && boton(c9.d, 'Volver a la pregunta') && boton(c9.d, 'Atrás') && !boton(c9.d, 'Siguiente'), 'Paso 4: cambia la inicial, «Atrás» y «Volver a la pregunta»');
+    boton(c9.d, 'Atrás').click(); await espera(10);
+    ok(texto(c9.d).includes('Paso 3 de 4') && texto(c9.d).includes('S/ 448'), '«Atrás» vuelve al paso anterior');
+    boton(c9.d, 'Siguiente').click(); await espera(10);
+    boton(c9.d, 'Volver a la pregunta').click(); await espera(10);
+    ok(cu().hidden && ab.getAttribute('aria-expanded') === 'false', '«Volver a la pregunta» la cierra');
+    ab.click(); await espera(10);
+    ok(texto(c9.d).includes('Paso 1 de 4'), 'Al abrirla otra vez empieza del paso 1');
+    ok(!llamadas(s9.S, 'ts_responder').length && boton(c9.d, 'Responder'), 'La ayuda no responde nada: la pregunta sigue abierta');
   }
 
   // ---------- 3c. Enlaces de consulta: solo los http(s) ----------

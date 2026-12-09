@@ -149,6 +149,29 @@
   .resultado h3{font-size:19px}
   .resultado p{margin-top:8px}
   .resultado .boton{margin-top:14px}
+  /* «¿Te gustaría aprender cómo sacarla?»: ayuda al pie de una pregunta, con pasos e imágenes */
+  .ayuda{margin-top:28px;border:2px solid var(--medio);border-radius:14px;background:var(--medio-claro)}
+  .ayuda-abrir{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:14px 16px;
+    font:inherit;color:var(--tinta);cursor:pointer;border-radius:12px}
+  .ayuda-abrir .ico{font-size:26px;line-height:1;flex:none}
+  .ayuda-abrir strong{display:block;font-size:17.5px;line-height:1.3}
+  .ayuda-abrir small{display:block;font-size:15px;color:var(--suave);margin-top:3px;line-height:1.35}
+  .ayuda-abrir .flecha{margin-left:auto;flex:none;font-size:20px;color:var(--medio);transition:transform .2s}
+  .ayuda-abrir[aria-expanded="true"] .flecha{transform:rotate(180deg)}
+  .ayuda-cuerpo{padding:0 16px 18px}
+  .ayuda-n{font-size:14.5px;font-weight:700;color:var(--medio)}
+  .ayuda-cuerpo h2{margin:2px 0 8px;font-size:19.5px}
+  .ayuda-cuerpo h2:focus{outline:none}
+  .ayuda-cuerpo img{display:block;width:100%;max-width:400px;height:auto;margin:14px auto 0;border-radius:12px;
+    border:1px solid var(--borde);background:#fff}
+  .ayuda-cuerpo .boton{margin-top:16px}
+  .ayuda-cuerpo .chico{text-align:center;margin-top:6px}
+  .ayuda-nav{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:16px}
+  .ayuda-nav .boton{margin-top:0;padding:13px 10px;font-size:17px}
+  .ayuda-nav .boton.sec{padding:13px 18px}
+  .ayuda-cuerpo .despues{margin-top:14px}
+  .ayuda-cuerpo .boton.sec{background:var(--superficie)}
+  .ayuda-nav .boton:only-child{grid-column:1 / -1}
   .salir-q{margin-top:26px;text-align:center}
   .salir-q button{background:none;border:0;font:inherit;font-size:15.5px;color:var(--suave);text-decoration:underline;cursor:pointer;padding:10px}
 
@@ -651,6 +674,85 @@ function cabeceraTest(it){
       'aria-label': `Llevas ${hechos} de ${it.total} preguntas`}, h('span', {style: `width:${pct}%`})));
 }
 
+/* Ayudas al pie de una pregunta, por paso: «¿Te gustaría aprender cómo sacarla?» (pedido de Nelson, 9/12/2026,
+   tras la consulta de la primera asesora en rendir el test). El ejemplo es otro producto y otra inicial que los
+   de la pregunta: enseña el camino, no da la respuesta. Las imágenes son del portal de Precios y promociones
+   (simulado, con los precios publicados); si cambia el precio del Aqua Nano o los factores de crédito, se rehacen
+   con pruebas/ayuda_capturas.js y se cambian aquí las cifras. */
+const AYUDAS = {
+  cuota_20: {
+    titulo: '¿Te gustaría aprender cómo sacarla?',
+    sub: 'Cuando el cliente da más inicial, la cuota la calculas tú. Te enseñamos en 4 pasos.',
+    pasos: [
+      {t: 'Cuando el cliente da más inicial',
+       p: ['Las listas oficiales de Rena Ware traen las cuotas con la inicial mínima, el 10 %. Si el cliente da más inicial, se financia menos y la cuota baja: esa cuota la calculamos nosotros.',
+           'La sacas en **Precios y promociones**: entras con tu DNI (el mismo de este test) y ahí tienes todos los precios, las promociones y las cuotas.'],
+       enlace: true},
+      {t: 'Busca el producto',
+       p: ['Escribe su nombre en el buscador y toca **«Ver precio»**. En este ejemplo usamos otro producto: el Filtro Aqua Nano CTU-500, de S/ 4,444.'],
+       img: '/test/ayuda/cuota-1.webp', w: 600, h: 613, alt: 'Precios y promociones: el buscador con «aqua nano ctu» y el Filtro Aqua Nano CTU-500 con su botón «Ver precio».'},
+      {t: 'Entra a «Crédito»',
+       p: ['En su ficha toca **«Crédito»**. Arriba está la inicial mínima (S/ 444) y abajo la cuota de cada plazo: a 12 meses, **S/ 448**.'],
+       img: '/test/ayuda/cuota-2.webp', w: 600, h: 739, alt: 'La ficha del filtro en «Crédito»: inicial S/ 444 y la cuota a 12 meses de S/ 448.'},
+      {t: 'Cambia la inicial',
+       p: ['Toca el monto de la inicial, escribe lo que da el cliente y toca **OK**. Con S/ 1,000 de inicial, la cuota a 12 meses baja a **S/ 388**.'],
+       p2: ['**Ahora hazlo con el producto de tu pregunta**: pon la inicial que te dice y lee la cuota del plazo que te pide.'],
+       img: '/test/ayuda/cuota-3.webp', w: 600, h: 739, alt: 'La misma ficha con S/ 1,000 de inicial: la cuota a 12 meses baja a S/ 388.',
+       enlace: true}
+    ]
+  }
+};
+// «texto con **negrita**» → nodos
+function conNegritas(t){ return String(t).split(/\*\*(.+?)\*\*/).map((x, k) => k % 2 ? h('strong', {}, x) : x).filter(x => x !== ''); }
+// El enlace de «Precios y promociones»: el de «Enlaces para consultar» (Ajustes) si está; si no, el de siempre.
+function urlPrecios(){
+  const cfg = Q.modo === 'practica' ? (O.d && O.d.config) : (E && E.config);
+  const r = ((cfg && cfg.recursos) || []).find(x => x && /precio/i.test(x.nombre || '') && /^https?:\/\//i.test(x.url || ''));
+  return r ? r.url : 'https://renaware-peru.nelson1614.workers.dev';
+}
+function ayudaDe(q){
+  const a = AYUDAS[q.paso];
+  if (!a) return null;
+  const id = 'ayuda-' + q.paso;
+  let i = 0;
+  const cuerpo = h('div', {class: 'ayuda-cuerpo', id, hidden: true});
+  const abrir = h('button', {type: 'button', class: 'ayuda-abrir', 'aria-expanded': 'false', 'aria-controls': id},
+    h('span', {class: 'ico', 'aria-hidden': 'true'}, '💡'),
+    h('span', {}, h('strong', {}, a.titulo), h('small', {}, a.sub)),
+    h('span', {class: 'flecha', 'aria-hidden': 'true'}, '▾'));
+  const caja = h('section', {class: 'ayuda'}, abrir, cuerpo);
+  const enlace = () => [
+    h('a', {class: 'boton sec', href: urlPrecios(), target: '_blank', rel: 'noopener'}, 'Abrir Precios y promociones'),
+    h('p', {class: 'apoyo chico'}, 'Se abre aparte: tu test se queda aquí.')];
+  function pintarPaso(foco){
+    const p = a.pasos[i], ult = i === a.pasos.length - 1;
+    const tit = h('h2', {tabindex: '-1'}, p.t);
+    const nav = h('div', {class: 'ayuda-nav'},
+      i > 0 ? h('button', {class: 'boton sec', type: 'button', onclick: () => { i--; pintarPaso(true); }}, 'Atrás') : null,
+      ult ? h('button', {class: 'boton', type: 'button', onclick: cerrar}, 'Volver a la pregunta')
+          : h('button', {class: 'boton', type: 'button', onclick: () => { i++; pintarPaso(true); }}, 'Siguiente'));
+    cuerpo.replaceChildren(...[   // replaceChildren no aplana listas ni salta los null (h sí)
+      h('p', {class: 'ayuda-n'}, `Paso ${i + 1} de ${a.pasos.length}`), tit,
+      p.p.map(x => h('p', {}, conNegritas(x))),
+      p.img ? h('img', {src: p.img, alt: p.alt, width: p.w, height: p.h}) : null,
+      (p.p2 || []).map(x => h('p', {class: 'despues'}, conNegritas(x))),
+      p.enlace ? enlace() : null,
+      nav].flat(Infinity).filter(Boolean));
+    if (foco) { tit.focus({preventScroll: true}); try { caja.scrollIntoView({behavior: 'smooth', block: 'start'}); } catch (e) {} }
+  }
+  function cerrar(){
+    cuerpo.hidden = true; abrir.setAttribute('aria-expanded', 'false'); i = 0;
+    const t = document.getElementById('q-texto');
+    try { (t || caja).scrollIntoView({behavior: 'smooth', block: 'start'}); } catch (e) {}
+  }
+  abrir.addEventListener('click', () => {
+    if (!cuerpo.hidden) return cerrar();
+    cuerpo.hidden = false; abrir.setAttribute('aria-expanded', 'true');
+    pintarPaso(true);
+  });
+  return caja;
+}
+
 function pantallaPregunta(){
   const it = Q.intento;
   if (!it) return salirDelTest();
@@ -852,6 +954,7 @@ function pantallaPregunta(){
       q.tipo === 'emparejar' ? h('p', {class: 'pista'},
         `Elige el nombre de cada uno de los ${items.length} productos: baja hasta el producto ${items.length}. Cada nombre va con un solo producto.`) : null,
       cuerpo, nota, boton, zona,
+      ayudaDe(q),
       h('p', {class: 'salir-q'}, h('button', {type: 'button', onclick: salirDelTest},
         Q.modo === 'practica' ? 'Volver a la oficina' : 'Salir y seguir después'))));
 }
