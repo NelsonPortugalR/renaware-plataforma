@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Taller de cocina · Entrenamientos</title>
+<link rel="preload" href="../fuentes/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fuentes/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Lección en tarjetas de Entrenamientos (plataforma de asesores). La abre el botón «Empezar la lección» de su
+   lección en /asesores/ (un material «enlace» a esta dirección) y comparte su sesión: al abrirla la marca como
+   vista, «Terminé la lección» la marca como completada y la receta (su video y su archivo) es la que la oficina
+   sube a esa lección. Las letras van en ../fuentes/ (licencia SIL OFL, ahí mismo). */
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/montserrat-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fuentes/montserrat-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fuentes/source-sans-3-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fuentes/source-sans-3-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/source-sans-3-latin-700-normal.woff2") format("woff2"); }
+/* Idea: una lección que se pasa como tarjetas en el celular, una idea por pantalla.
+   Se pasan de lado con el dedo o con los dos botones grandes de abajo; arriba, el avance.
+   Azul marino y acero, un solo azul para lo que se toca, ámbar para lo que hay que
+   recordar, verde y rojo solo para acierto y error. */
+:root {
+  --bg: #EDF1F6;
+  --surface: #FFFFFF;
+  --ink: #12243A;
+  --muted: #4E5F76;
+  --line: #D2DBE7;
+  --brand: #0B5AA6;
+  --on-brand: #FFFFFF;
+  --brand-soft: #E1ECF9;
+  --accent: #975000;
+  --accent-soft: #FCEEDA;
+  --ok: #17703F;
+  --on-ok: #FFFFFF;
+  --ok-soft: #E1F2E8;
+  --danger: #B42318;
+  --danger-soft: #FCEBE9;
+  --cover-a: #0C2742;
+  --cover-b: #14406B;
+  --on-cover: #FFFFFF;
+  --cover-soft: #C3D7EC;
+  --cover-accent: #F4B95F;
+  --font-display: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+    --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+    --accent: #F2A94B; --accent-soft: #33240F;
+    --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+    --danger: #F9776C; --danger-soft: #3A1A17;
+    --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+  --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+  --accent: #F2A94B; --accent-soft: #33240F;
+  --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+  --danger: #F9776C; --danger-soft: #3A1A17;
+  --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+p, h1, h2, h3, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+strong, b { font-weight: 700; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* Avance */
+.top {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.top-row { display: flex; align-items: center; gap: 10px; }
+.salir {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -7px 0 -7px -9px;
+  border-radius: 10px;
+  color: var(--brand);
+}
+.salir svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .salir:hover { background: var(--brand-soft); } }
+.top-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-count { flex: none; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 3px; }
+.bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.bar i.on { background: var(--brand); }
+
+/* Tarjetas: una al lado de otra. Se pasan de lado con el dedo; la que es más larga
+   que la pantalla se baja por dentro. */
+.deck {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+.card {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.in {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 22px 20px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.in.centro { align-content: center; }
+/* La portada cabe en una sola pantalla también en el celular más chico */
+.inicio .in { gap: 12px; padding: 16px 20px 18px; }
+
+/* Botones de abajo */
+.nav {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.btn {
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.btn.primary { flex: 1; background: var(--brand); color: var(--on-brand); }
+.btn.ghost { background: transparent; color: var(--brand); border-color: var(--line); }
+.btn.chico { min-height: 48px; padding: 10px 16px; font-size: 16.5px; }
+.btn.is-done, .btn.is-done:disabled { background: var(--ok); color: var(--on-ok); cursor: default; opacity: 1; }
+
+/* Texto */
+.eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.eyebrow.acc { color: var(--accent); }
+h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(25px, 7vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h2.grande { font-size: clamp(31px, 9vw, 42px); line-height: 1.08; }
+h2.grande em { font-style: normal; color: var(--brand); }
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.lead { color: var(--muted); }
+.chica { font-size: 16.5px; color: var(--muted); }
+
+/* Lo que tú dices: va siempre en este recuadro */
+.say {
+  background: var(--brand-soft);
+  border-left: 4px solid var(--brand);
+  border-radius: 4px 14px 14px 4px;
+  padding: 12px 14px;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.say.grande { font-size: clamp(20px, 5.6vw, 25px); line-height: 1.3; padding: 14px 16px; }
+.note {
+  background: var(--accent-soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 17px;
+}
+.note strong { color: var(--accent); }
+.why { font-size: 16.5px; color: var(--muted); }
+
+/* Números en círculo: pasos, escalones y nombres */
+.n {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+/* Portada */
+.cover {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  padding: 20px 20px 18px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, var(--cover-a), var(--cover-b));
+  color: var(--on-cover);
+}
+.cover > * { position: relative; }
+.cover .eyebrow { color: var(--cover-accent); }
+.cover h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(33px, 10vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.cover-sub { font-size: 19px; color: var(--cover-soft); max-width: 22em; }
+.cover-meta { margin-top: 4px; font-size: 15.5px; font-weight: 600; color: var(--cover-soft); }
+.rings { position: absolute; right: -126px; top: -126px; width: 280px; height: 280px; pointer-events: none; }
+.rings i { position: absolute; border: 1.5px solid var(--on-cover); border-radius: 50%; opacity: 0.14; }
+.rings i:nth-child(1) { inset: 0; }
+.rings i:nth-child(2) { inset: 46px; opacity: 0.2; }
+.rings i:nth-child(3) { inset: 92px; opacity: 0.28; }
+.rings b { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--cover-accent); }
+.llevas { display: grid; gap: 8px; }
+.llevas li { position: relative; padding-left: 30px; }
+.llevas li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.32em;
+  width: 7px;
+  height: 13px;
+  border-right: 3px solid var(--ok);
+  border-bottom: 3px solid var(--ok);
+  transform: rotate(40deg);
+}
+.marca { font-size: 14px; color: var(--muted); }
+
+/* Las respuestas */
+.obj { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.obj summary {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 14px 46px 14px 16px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 14px;
+}
+.obj summary::-webkit-details-marker { display: none; }
+.obj summary::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 10px;
+  height: 10px;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+.obj[open] summary::after { top: 25px; transform: rotate(-135deg); }
+.obj-q { font-weight: 700; font-size: 19px; line-height: 1.25; }
+.obj-alt { font-size: 15.5px; color: var(--muted); }
+.obj-a { display: grid; gap: 8px; padding: 0 16px 16px; }
+
+/* Práctica: conversación y opciones */
+.chat { display: grid; gap: 10px; }
+.msg {
+  max-width: 90%;
+  padding: 9px 14px 11px;
+  border-radius: 16px;
+  font-size: 17.5px;
+  line-height: 1.35;
+}
+.msg .who {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.msg.ella { justify-self: start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.msg.ella .who { color: var(--muted); }
+.msg.yo { justify-self: end; background: var(--brand); color: var(--on-brand); border-bottom-right-radius: 4px; }
+.cap { justify-self: end; max-width: 90%; text-align: right; font-size: 15.5px; font-weight: 700; color: var(--ok); }
+.picks { display: grid; gap: 10px; align-content: start; }
+.pick-q { margin-top: 6px; display: grid; gap: 2px; }
+.pick-q b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.pick-q span { font-size: 16px; font-weight: 700; color: var(--accent); }
+.espera { font-size: 16px; color: var(--muted); font-style: italic; }
+/* Cada opción es un botón con su letra: se nota que se elige una */
+.opt {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  min-height: 60px;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: 17.5px;
+  line-height: 1.32;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--brand);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--brand);
+  cursor: pointer;
+}
+.opt .letra {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+}
+.opt .opt-c { display: block; align-self: center; }
+.opt:enabled:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brand); background: var(--brand-soft); }
+@media (hover: hover) { .opt:enabled:hover { background: var(--brand-soft); } }
+.opt:disabled { color: var(--ink); opacity: 1; cursor: default; }
+.opt.is-mal { background: var(--danger-soft); border-color: var(--danger); box-shadow: none; }
+.opt.is-mal .letra { background: var(--danger); color: var(--surface); }
+.opt .opt-t { display: block; }
+.opt .fb { display: block; margin-top: 7px; font-size: 16px; color: var(--danger); }
+.fin {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 16px;
+}
+.fin h3 { font-size: 23px; color: var(--ok); }
+.fin-d { font-weight: 700; }
+.fin .btn { margin-top: 4px; background: var(--surface); }
+
+/* Reto: el video y los pasos del próximo turno */
+.video-paso { display: grid; gap: 10px; }
+.video { overflow: hidden; border-radius: 16px; background: #000; }
+.video video { display: block; width: 100%; max-height: 70vh; background: #000; }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.video.ancho { aspect-ratio: 16 / 9; }
+.video.alto { width: min(100%, calc(70vh * 9 / 16)); aspect-ratio: 9 / 16; margin: 0 auto; }
+.video.enlace {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.video.enlace a.btn { display: inline-grid; place-items: center; min-height: 52px; text-decoration: none; }
+.video.enlace span { font-size: 15.5px; color: var(--muted); }
+
+/* Listas con número: para qué sirve y dónde */
+.pasos { display: grid; gap: 10px; }
+.pasos li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; }
+
+/* Listas con punto */
+.necesita { display: grid; gap: 7px; }
+.necesita li { position: relative; padding-left: 24px; }
+.necesita li::before { content: ""; position: absolute; left: 5px; top: 0.55em; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); }
+
+/* Una tarjeta con más cosas: un poco menos de aire entre ellas */
+.in.apretada { gap: 12px; padding-top: 18px; padding-bottom: 22px; }
+
+/* Cuánto cuesta */
+.cap-costos { font-weight: 700; }
+.costos { display: grid; gap: 6px; }
+.costos p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.costos span { font-weight: 700; }
+.costos b { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--brand); white-space: nowrap; }
+
+/* A quién invitar y dónde: las ideas, como etiquetas */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { padding: 8px 14px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; font-weight: 600; font-size: 17.5px; line-height: 1.25; }
+
+/* Invita a 25, llegan unos 5 */
+.puntos { display: grid; grid-template-columns: repeat(5, 26px); gap: 9px; justify-content: center; padding: 2px 0; }
+.puntos i { width: 26px; height: 26px; border-radius: 50%; background: var(--line); }
+.puntos i.va { background: var(--brand); }
+.puntos-l { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 16px; font-weight: 700; }
+.puntos-l span { display: inline-flex; align-items: center; gap: 7px; }
+.puntos-l span::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.puntos-l span.va::before { background: var(--brand); }
+
+/* El taller, en orden: lo que va mientras se cocina, agrupado */
+.orden { display: grid; gap: 6px; }
+.orden li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; font-weight: 600; line-height: 1.25; }
+.orden .n { width: 30px; height: 30px; font-size: 15px; }
+.orden li.grupo { display: grid; grid-template-columns: none; gap: 6px; padding: 8px 10px; background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 4px 12px 12px 4px; }
+.orden .grupo-t { font-size: 15.5px; font-weight: 700; color: var(--accent); }
+.orden li.grupo ol { display: grid; gap: 6px; }
+.orden li.grupo .n { background: var(--accent); color: var(--surface); }
+
+/* Los videos del taller */
+.videos { display: grid; gap: 8px; }
+.videos a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 10px 16px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; color: var(--ink); font-weight: 700; text-decoration: none; }
+.videos a span { flex: none; color: var(--brand); font-size: 16.5px; }
+@media (hover: hover) { .videos a:hover { background: var(--brand-soft); } }
+
+/* La receta: su video y su archivo, los que la oficina sube a la lección */
+#receta-btn { display: grid; place-items: center; width: 100%; text-align: center; text-decoration: none; }
+
+/* El reto: los pasos que se marcan */
+.reto { display: grid; gap: 8px; }
+.reto label {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.reto input { width: 26px; height: 26px; margin: 0; accent-color: var(--ok); }
+.reto label.on { background: var(--ok-soft); border-color: var(--ok); }
+.reto span { min-width: 0; font-weight: 600; }
+.reto-estado { font-weight: 700; }
+/* Ayuda memoria */
+.hoja { padding: 2px 16px; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 14px; }
+.hoja section { display: grid; gap: 4px; padding: 12px 0; border-top: 1px dashed var(--line); }
+.hoja section:first-child { border-top: 0; }
+.hoja h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.hoja p, .hoja li, .hoja dt, .hoja dd { font-size: 16.5px; line-height: 1.35; }
+.hoja ol { display: grid; gap: 3px; counter-reset: g; }
+.hoja ol li { position: relative; padding-left: 22px; counter-increment: g; }
+.hoja ol li::before { content: counter(g) "."; position: absolute; left: 0; font-weight: 700; color: var(--muted); }
+.hoja dl { display: grid; gap: 6px; }
+.hoja dt { font-weight: 700; }
+.listo {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 14px;
+}
+.listo strong { color: var(--ok); font-size: 19px; }
+.listo a.btn { display: grid; place-items: center; margin-top: 8px; text-decoration: none; }
+
+@media (min-width: 640px) {
+  .top, .nav { padding-left: max(16px, calc(50% - 290px)); padding-right: max(16px, calc(50% - 290px)); }
+}
+@media (max-width: 350px) {
+  body { font-size: 17px; }
+  .in { padding-left: 16px; padding-right: 16px; }
+}
+@media (min-width: 900px) {
+  body { font-size: 20px; }
+  .in { max-width: 700px; padding-top: 36px; }
+  .top, .nav { padding-left: max(16px, calc(50% - 330px)); padding-right: max(16px, calc(50% - 330px)); }
+  .say { font-size: 21px; }
+  .opt, .msg { font-size: 19px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: background-color 0.2s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <a class="salir" href="/asesores/#entrenamientos" data-volver aria-label="Volver a Entrenamientos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <p class="top-name">Taller de cocina</p>
+    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 28</p>
+  </div>
+  <div class="bar" id="barra" aria-hidden="true"></div>
+</header>
+
+<main class="deck" id="deck" aria-label="Tarjetas de la lección">
+
+  <section class="card inicio" aria-labelledby="h-portada">
+    <div class="in">
+      <div class="cover">
+        <div class="rings" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <p class="eyebrow">Módulo 4 · Haz la presentación</p>
+        <h1 id="h-portada">Taller de cocina</h1>
+        <p class="cover-sub">Cómo hacer la presentación en grupo.</p>
+        <p class="cover-meta"><span id="n-tarjetas">28</span> tarjetas · 18 min · con práctica</p>
+      </div>
+      <h3>Lo que te llevas</h3>
+      <ul class="llevas">
+        <li>Dónde y cuándo hacerlo.</li>
+        <li>A quién y cómo invitar.</li>
+        <li>El taller, paso a paso.</li>
+      </ul>
+      <p class="chica">Pasa con el dedo o toca «Empezar».</p>
+      <p class="marca">Nelson Portugal, Representante Independiente de Rena Ware</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-para">
+    <div class="in centro">
+      <p class="eyebrow">La idea</p>
+      <h2 id="h-para">Para qué es el taller</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span>Conseguir clientes.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Conseguir afiliados.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Y sobre todo, practicar la presentación.</b></span></li>
+      </ol>
+      <div class="note"><strong>Es la presentación, en grupo:</strong> a varias personas a la vez, con una receta de por medio.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-siembra">
+    <div class="in centro">
+      <p class="eyebrow">La idea</p>
+      <h2 id="h-siembra">Siempre estás sembrando</h2>
+      <p>Un cliente, tres o ninguno; un afiliado, cinco o ninguno: no importa. <strong>Si lo haces seguido, estás sembrando.</strong></p>
+      <p>La gente ve tu trabajo y sabe que estás en Rena Ware. Cuando haya una oportunidad, te va a buscar a ti.</p>
+      <div class="note"><strong>Mientras más talleres hagas,</strong> más oportunidades.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-meta">
+    <div class="in centro">
+      <p class="eyebrow">La idea</p>
+      <h2 id="h-meta">Tu meta</h2>
+      <div class="costos">
+        <p><span>Por lo menos</span><b>2 talleres al mes</b></p>
+        <p><span>Si puedes</span><b>1 por semana</b></p>
+      </div>
+      <p>Que en tu zona, entre tus conocidos y tus contactos, <strong>seas tú quien hace los talleres de cocina.</strong></p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-casa">
+    <div class="in centro">
+      <p class="eyebrow">Paso 1 de 5 · Dónde</p>
+      <h2 id="h-casa">Tu casa es el mejor lugar</h2>
+      <p>Ahí la gente se siente acogida y en confianza. Acomoda el espacio que tengas:</p>
+      <ul class="chips">
+        <li>La sala</li>
+        <li>La cochera, con sillas</li>
+        <li>La cocina</li>
+      </ul>
+      <p>Donde puedas, está bien.</p>
+      <div class="note"><strong>No te preocupes</strong> de que tu casa esté perfecta.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-lugares">
+    <div class="in centro">
+      <p class="eyebrow">Paso 1 de 5 · Dónde</p>
+      <h2 id="h-lugares">Otros lugares</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>La casa de un cliente:</b> proponle hacerlo ahí y que invite a los suyos.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>La oficina:</b> está disponible cuando la necesites.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Un espacio alquilado</b> en una tienda o un local cercano, una vez por semana.</span></li>
+      </ol>
+      <div class="note"><strong>En lo posible, un lugar y un día fijos:</strong> así la gente sabe dónde y cuándo es tu taller.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-fecha">
+    <div class="in centro">
+      <p class="eyebrow">Paso 2 de 5 · Cuándo</p>
+      <h2 id="h-fecha">Tú pones la fecha</h2>
+      <p>Si esperas ponerte de acuerdo con tus conocidos, nunca se hace: pasa como con el encuentro de promoción.</p>
+      <p class="say">Este día, a esta hora, es mi taller.</p>
+      <div class="costos">
+        <p><span>La hora</span><b>4 o 5 de la tarde</b></p>
+        <p><span>El día</span><b>Sábado o entre semana</b></p>
+      </div>
+      <p class="chica">También puede ser en la mañana.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-fijo">
+    <div class="in centro">
+      <p class="eyebrow">Paso 2 de 5 · Cuándo</p>
+      <h2 id="h-fijo">Tu día fijo</h2>
+      <p>Elige tu día y tu hora, y hazlo siempre igual. Por ejemplo:</p>
+      <p class="say">Todos los viernes a las 5 de la tarde hago mi taller de cocina en mi casa.</p>
+      <p class="say">Todos los sábados en la tarde hago mi taller en la oficina.</p>
+      <div class="note"><strong>Empieza por uno,</strong> sin presión de comprometerte a más.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-momentos">
+    <div class="in centro apretada">
+      <p class="eyebrow">Paso 2 de 5 · Cuándo</p>
+      <h2 id="h-momentos">Dos buenos momentos</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Cuando recibes tus productos:</b> aprendes a usarlos, enseñas a otros y los ven.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>Cuando a un cliente le llega su promoción:</b> llámalo y ofrécele enseñarle a usarla.</span></li>
+      </ol>
+      <p class="say">Quiero visitarte para enseñarte cómo usarlo. Si quieres, invita a tus familiares para que aprendan y lo vean.</p>
+      <div class="note"><strong>Si sus familiares se animan,</strong> tu cliente puede ganar regalos: tú los llevas.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-cuantos">
+    <div class="in centro apretada">
+      <p class="eyebrow">Paso 3 de 5 · A quién invitar</p>
+      <h2 id="h-cuantos">Invita a 20 o 25</h2>
+      <div class="puntos" role="img" aria-label="De 25 invitados, llegan unos 5">
+        <i></i><i></i><i class="va"></i><i></i><i></i>
+        <i></i><i class="va"></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i class="va"></i>
+        <i></i><i class="va"></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i class="va"></i><i></i>
+      </div>
+      <p class="puntos-l" aria-hidden="true"><span>Invitas 25</span><span class="va">Llegan unos 5</span></p>
+      <p>No todos pueden ir: para que lleguen 4 o 5, invita unas 5 veces más. Si llegan más, bien; si llegan menos, no hay problema.</p>
+      <div class="note"><strong>Si no tienes 20,</strong> invita a todos los que puedas.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-quien">
+    <div class="in centro">
+      <p class="eyebrow">Paso 3 de 5 · A quién invitar</p>
+      <h2 id="h-quien">A quién invitar</h2>
+      <ul class="chips" aria-label="A quién invitar">
+        <li>Familiares</li>
+        <li>Amistades</li>
+        <li>Vecinos</li>
+        <li>Compañeros de trabajo</li>
+        <li>Clientes</li>
+        <li>Prospectos</li>
+        <li>Comerciantes de la zona</li>
+        <li>Tu equipo</li>
+      </ul>
+      <div class="note"><strong>Si lo haces con tu equipo,</strong> también los invitados de tu afiliado, que va a estar contigo.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-como">
+    <div class="in centro">
+      <p class="eyebrow">Paso 3 de 5 · Cómo invitar</p>
+      <h2 id="h-como">De 1 a 3 días antes</h2>
+      <p>No con más anticipación: la gente no se programa con tanto tiempo. Invita tú, en persona:</p>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Llama</b> a cada uno: es lo ideal.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>Visita</b> a tus vecinos y a la gente cerca.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Por WhatsApp,</b> manda la invitación.</span></li>
+        <li><span class="n" aria-hidden="true">4</span><span><b>En tus redes,</b> publica tu taller.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-dices">
+    <div class="in centro">
+      <p class="eyebrow">Paso 3 de 5 · Qué decir</p>
+      <h2 id="h-dices">La invitación</h2>
+      <p class="say">Estoy haciendo un taller de cocina en mi casa y quiero que participes. Va a haber regalos para los que vayan. Es gratis y sin compromiso, y va a ser entretenido. Es mañana viernes a las 4 de la tarde. ¡Te espero! Si quieres, trae invitados.</p>
+      <div class="note"><strong>Di tú el día y la hora:</strong> no le preguntes cuándo puede.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pr1">
+    <div class="in">
+      <p class="eyebrow acc">Práctica 1 de 2</p>
+      <h2 id="h-pr1">Invita a tu vecina</h2>
+      <p class="lead">Llamas a tu vecina Gladys para invitarla a tu taller. Elige qué decir en cada momento.</p>
+      <div class="chat" id="chat-1" role="log" aria-label="La llamada"></div>
+      <div class="picks" id="picks-1" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-necesitas">
+    <div class="in centro">
+      <p class="eyebrow">Paso 4 de 5 · Qué necesitas</p>
+      <h2 id="h-necesitas">Qué necesitas</h2>
+      <ul class="necesita">
+        <li>El flyer de la invitación.</li>
+        <li>Los regalitos.</li>
+        <li>La cocina.</li>
+        <li>El utensilio de 1,5 litros.</li>
+        <li>Una laptop, un celular o un televisor para los videos.</li>
+      </ul>
+      <p class="chica">Si tienes más productos, llévalos: siempre es mejor.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-falta">
+    <div class="in centro">
+      <p class="eyebrow">Paso 4 de 5 · Qué necesitas</p>
+      <h2 id="h-falta">¿Te falta algo?</h2>
+      <p>Si no tienes la cocina, el utensilio, el flyer o los regalitos, no te preocupes. Avísanos el día y la hora de tu taller:</p>
+      <ul class="necesita">
+        <li>Te damos el flyer y los regalitos.</li>
+        <li>Te prestamos la cocina y el utensilio de 1,5 litros.</li>
+        <li>Y dónde poner los videos.</li>
+      </ul>
+      <div class="note"><strong>Tú pones la fecha e invitas:</strong> con lo demás te ayudamos.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-receta">
+    <div class="in centro apretada">
+      <p class="eyebrow">Paso 4 de 5 · Qué preparas</p>
+      <h2 id="h-receta">Volteado de piña</h2>
+      <p>Una receta simple, que te deja tiempo para presentar. Se cocina unos 35 minutos.</p>
+      <div class="video-paso" id="receta-video-paso" hidden>
+        <div class="video" id="receta-video"></div>
+      </div>
+      <a class="btn primary" id="receta-btn" href="#" target="_blank" rel="noopener" hidden>Ver la receta</a>
+      <p class="chica" id="receta-aviso">Mira la receta y su video desde Entrenamientos, en la lección «Taller de cocina».</p>
+      <div class="note"><strong>No tiene que salir perfecto:</strong> es para practicar, divertirse y compartir.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-orden">
+    <div class="in centro">
+      <p class="eyebrow">Paso 5 de 5 · El taller</p>
+      <h2 id="h-orden">El taller, en orden</h2>
+      <ol class="orden">
+        <li><span class="n" aria-hidden="true">1</span><span>Bienvenida</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>La cocina</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>El extractor</span></li>
+        <li><span class="n" aria-hidden="true">4</span><span>A cocinar el volteado</span></li>
+        <li class="grupo">
+          <p class="grupo-t">Mientras se cocina, unos 35 minutos:</p>
+          <ol>
+            <li><span class="n" aria-hidden="true">5</span><span>El filtro</span></li>
+            <li><span class="n" aria-hidden="true">6</span><span>Las ollas</span></li>
+            <li><span class="n" aria-hidden="true">7</span><span>Las promociones</span></li>
+          </ol>
+        </li>
+        <li><span class="n" aria-hidden="true">8</span><span>La degustación</span></li>
+        <li><span class="n" aria-hidden="true">9</span><span>El sorteo y los regalos</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-inicio">
+    <div class="in centro">
+      <p class="eyebrow">Paso 5 de 5 · Del 1 al 3</p>
+      <h2 id="h-inicio">Empieza el taller</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Bienvenida:</b> agradece que vinieron, preséntate, cuenta qué es Rena Ware y para qué es el taller.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>La cocina:</b> sus beneficios, con su folleto y su video.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>El extractor:</b> sus beneficios y su video.</span></li>
+      </ol>
+      <div class="note"><strong>Bienvenida y cocina:</strong> unos 5 minutos cada una.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-cocinar">
+    <div class="in centro">
+      <p class="eyebrow">Paso 5 de 5 · Del 4 al 6</p>
+      <h2 id="h-cocinar">A cocinar y presentar</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">4</span><span><b>A cocinar:</b> muestra los ingredientes, explica cómo se prepara y ponlo a cocinar.</span></li>
+        <li><span class="n" aria-hidden="true">5</span><span><b>El filtro:</b> su folleto, su video y el de los microplásticos.</span></li>
+        <li><span class="n" aria-hidden="true">6</span><span><b>Las ollas:</b> su folleto y su video.</span></li>
+      </ol>
+      <div class="note"><strong>Mientras se cocina,</strong> unos 35 minutos, presentas el filtro, las ollas y las promociones.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-videos">
+    <div class="in centro">
+      <p class="eyebrow">Paso 5 de 5 · Los videos</p>
+      <h2 id="h-videos">Los videos del taller</h2>
+      <p>Ábrelos en tu laptop, tu celular o el televisor:</p>
+      <ul class="videos">
+        <li><a href="https://ollasarequipa.com/videos/cocina-de-induccion-ic-450" target="_blank" rel="noopener">La cocina<span>Ver</span></a></li>
+        <li><a href="https://ollasarequipa.com/videos/nutrex-press-elite" target="_blank" rel="noopener">El extractor<span>Ver</span></a></li>
+        <li><a href="https://ollasarequipa.com/videos/filtro-de-agua-aqua-nano-ctu-500" target="_blank" rel="noopener">El filtro<span>Ver</span></a></li>
+        <li><a href="https://ollasarequipa.com/videos/juego-gourmet-17-piezas" target="_blank" rel="noopener">Las ollas<span>Ver</span></a></li>
+      </ul>
+      <p class="chica">El de los microplásticos, pídelo en la oficina.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-promos">
+    <div class="in centro">
+      <p class="eyebrow">Paso 5 de 5 · El 7</p>
+      <h2 id="h-promos">Las promociones</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span>Empieza por el <b>precio regular</b> del juego Gourmet.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Luego, la <b>promoción del Gourmet con filtro.</b></span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>Cuenta qué <b>regalo</b> se lleva quien separe hoy, con la inicial completa o una separación.</span></li>
+        <li><span class="n" aria-hidden="true">4</span><span>Después, <b>las demás promociones:</b> mira qué le interesa a cada uno.</span></li>
+      </ol>
+      <div class="note"><strong>Recalca que la separación es hoy,</strong> para asegurar el regalo.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-degusta">
+    <div class="in centro">
+      <p class="eyebrow">Paso 5 de 5 · El 8</p>
+      <h2 id="h-degusta">La degustación</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span>Sirve el queque y pregunta qué les pareció.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Acércate a quien tenga dudas y resuélvelas.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>Busca la inicial o, por lo menos, una separación.</span></li>
+      </ol>
+      <div class="note"><strong>Todos atentos:</strong> cada duda o señal de interés es una oportunidad.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-final">
+    <div class="in centro">
+      <p class="eyebrow">Paso 5 de 5 · El 9 y el final</p>
+      <h2 id="h-final">El sorteo y el cierre</h2>
+      <p>Si ofreciste un sorteo o regalos, es el momento. Los regalos te los damos nosotros.</p>
+      <p><strong>Después, quédate con quien se interesó y no pudo separar.</strong> Ofrécele unirse a Rena Ware y explícale:</p>
+      <ul class="necesita">
+        <li>Cuánto menos le sale.</li>
+        <li>Cuánto va a ganar: así lo recupera y le sale menos.</li>
+        <li>Los puntos que va a tener y para qué le sirven.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pr2">
+    <div class="in">
+      <p class="eyebrow acc">Práctica 2 de 2</p>
+      <h2 id="h-pr2">En la degustación</h2>
+      <p class="lead">Mientras sirves el queque, cada persona te dice algo distinto.</p>
+      <div class="chat" id="chat-2" role="log" aria-label="La degustación"></div>
+      <div class="picks" id="picks-2" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-acompana">
+    <div class="in centro">
+      <p class="eyebrow">Si es tu primer taller</p>
+      <h2 id="h-acompana">Te acompañamos</h2>
+      <p>Si no sabes cómo hacer la presentación, no te preocupes:</p>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span>Avísanos el día y la hora de tu taller.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Alguien que ya hizo este taller va a estar a tu lado, presentando y cuidando que todo salga bien.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>Tú solo pones la fecha y la hora, e invitas.</span></li>
+      </ol>
+      <div class="note"><strong>Al inicio nos encargamos del resto:</strong> vas a ir aprendiendo poco a poco.</div>
+    </div>
+  </section>
+
+  <section class="card" id="c-reto" aria-labelledby="h-reto">
+    <div class="in">
+      <p class="eyebrow acc">Tu reto</p>
+      <h2 id="h-reto">Pon la fecha de tu taller</h2>
+      <p>Empieza por uno. Marca cada paso que cumplas.</p>
+      <ul class="reto" id="pasos-reto">
+        <li><label><input type="checkbox"><span>Puse día, hora y lugar a mi taller.</span></label></li>
+        <li><label><input type="checkbox"><span>Avisé a la oficina el día y la hora.</span></label></li>
+        <li><label><input type="checkbox"><span>Invité a 20 personas o más, de 1 a 3 días antes.</span></label></li>
+        <li><label><input type="checkbox"><span>Mandé la invitación por WhatsApp.</span></label></li>
+        <li><label><input type="checkbox"><span>Hice mi taller.</span></label></li>
+      </ul>
+      <p class="reto-estado" id="reto-estado" aria-live="polite">Llevas 0 de 5.</p>
+      <div class="note"><strong>Tu meta:</strong> por lo menos 2 talleres al mes.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-hoja">
+    <div class="in">
+      <p class="eyebrow">Para tener a la mano</p>
+      <h2 id="h-hoja">Ayuda memoria</h2>
+      <div class="hoja">
+        <section>
+          <h3>Para qué</h3>
+          <p>Conseguir clientes y afiliados y, sobre todo, practicar la presentación. Siempre estás sembrando.</p>
+        </section>
+        <section>
+          <h3>Tu meta</h3>
+          <p>Por lo menos 2 talleres al mes; si puedes, 1 por semana.</p>
+        </section>
+        <section>
+          <h3>Dónde</h3>
+          <p>Tu casa, el mejor lugar; la casa de un cliente, la oficina o un espacio alquilado.</p>
+        </section>
+        <section>
+          <h3>Cuándo</h3>
+          <p>Tú pones el día y la hora: 4 o 5 de la tarde, sábado o entre semana. Mejor un día fijo. También cuando recibes tus productos o a un cliente le llega su promoción.</p>
+        </section>
+        <section>
+          <h3>Invitar</h3>
+          <p>A 20 o 25 personas, de 1 a 3 días antes: llamada, visita, WhatsApp y redes. «Estoy haciendo un taller de cocina… regalos… gratis y sin compromiso… mañana a las 4… trae invitados.»</p>
+        </section>
+        <section>
+          <h3>Llevas</h3>
+          <p>Flyer, regalitos, cocina, utensilio de 1,5 litros y laptop o celular. Si te falta algo, te lo damos.</p>
+        </section>
+        <section>
+          <h3>El taller</h3>
+          <ol>
+            <li>Bienvenida.</li>
+            <li>La cocina.</li>
+            <li>El extractor.</li>
+            <li>A cocinar el volteado de piña.</li>
+            <li>El filtro.</li>
+            <li>Las ollas.</li>
+            <li>Las promociones: regular, Gourmet con filtro, el regalo por separar hoy.</li>
+            <li>La degustación.</li>
+            <li>El sorteo o los regalos.</li>
+          </ol>
+          <p>Al final, con quien se interesó: unirse a Rena Ware.</p>
+        </section>
+      </div>
+      <p class="chica">Tómale una captura de pantalla para tenerla en tu galería.</p>
+      <div class="listo" id="listo" hidden>
+        <strong>Lección completada</strong>
+        <span id="siguiente">Sigue con la siguiente lección de «Haz la presentación».</span>
+        <a class="btn primary" href="/asesores/#entrenamientos" data-volver>Volver a Entrenamientos</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+
+<footer class="nav">
+  <button type="button" class="btn ghost" id="atras" hidden>Atrás</button>
+  <button type="button" class="btn primary" id="sigue">Empezar</button>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Esta lección en la plataforma: ent_lecciones «Taller de cocina» (módulo «Haz la presentación»). */
+  var LECCION = '821cd176-028c-483b-9b97-1b520e9406d6';
+  var PLATAFORMA = '/asesores/#entrenamientos&leccion=' + LECCION;
+  var SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
+  var SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
+
+  function $(id) { return document.getElementById(id); }
+  function crear(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  /* Lo guardado en el teléfono es solo comodidad: si falla, la lección sigue igual. */
+  var CLAVE = 'leccion-taller-v1';
+  function leer() {
+    try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function guardar(cambio) {
+    try {
+      var d = leer();
+      Object.keys(cambio).forEach(function (k) { d[k] = cambio[k]; });
+      localStorage.setItem(CLAVE, JSON.stringify(d));
+    } catch (e) {}
+  }
+  var guardado = leer();
+  var suave = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- Pasar las tarjetas: de lado con el dedo, o con los botones ---------- */
+  var deck = $('deck');
+  var cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
+  var N = cards.length;
+  var btnAtras = $('atras');
+  var btnSigue = $('sigue');
+  var cuenta = $('cuenta');
+  var barra = $('barra');
+  var idx = 0;
+  var destino = null;
+  var tDestino = 0;
+  var cuadro = 0;
+  var terminada = guardado.terminada === true;
+
+  $('n-tarjetas').textContent = N;
+  var tramos = cards.map(function () { return barra.appendChild(document.createElement('i')); });
+
+  function pintar(i) {
+    idx = i;
+    var ultima = i === N - 1;
+    cuenta.textContent = 'Tarjeta ' + (i + 1) + ' de ' + N;
+    tramos.forEach(function (t, k) { t.className = k <= i ? 'on' : ''; });
+    btnAtras.hidden = i === 0;
+    btnSigue.textContent = i === 0 ? 'Empezar' : !ultima ? 'Siguiente' : terminada ? 'Lección completada' : 'Terminé la lección';
+    btnSigue.classList.toggle('is-done', ultima && terminada);
+    btnSigue.disabled = ultima && terminada;
+  }
+  function ir(i) {
+    i = Math.max(0, Math.min(N - 1, i));
+    /* Mientras la página se desliza hasta la tarjeta pedida, el avance no retrocede ni parpadea. */
+    destino = i;
+    clearTimeout(tDestino);
+    tDestino = setTimeout(function () { destino = null; }, 900);
+    pintar(i);
+    deck.scrollTo({ left: i * deck.clientWidth, behavior: suave ? 'smooth' : 'auto' });
+  }
+  function terminar() {
+    terminada = true;
+    guardar({ terminada: true });
+    marcarEnPlataforma('completado');
+    $('listo').hidden = false;
+    pintar(idx);
+    var ultima = cards[N - 1];
+    ultima.scrollTo({ top: ultima.scrollHeight, behavior: suave ? 'smooth' : 'auto' });
+  }
+  deck.addEventListener('scroll', function () {
+    if (cuadro) return;
+    cuadro = requestAnimationFrame(function () {
+      cuadro = 0;
+      var i = Math.max(0, Math.min(N - 1, Math.round(deck.scrollLeft / deck.clientWidth)));
+      if (destino !== null) {
+        if (i !== destino) return;
+        destino = null;
+        clearTimeout(tDestino);
+      }
+      if (i !== idx) pintar(i);
+    });
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    deck.scrollTo({ left: idx * deck.clientWidth, behavior: 'auto' });
+  });
+  btnAtras.addEventListener('click', function () { ir(idx - 1); });
+  btnSigue.addEventListener('click', function () {
+    if (idx === N - 1) terminar(); else ir(idx + 1);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(idx + 1); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(idx - 1); }
+  });
+
+  $('listo').hidden = !terminada;
+  pintar(0);
+
+  /* ---------- El reto: los pasos se marcan y quedan en el teléfono ---------- */
+  var casillasReto = Array.prototype.slice.call(document.querySelectorAll('#pasos-reto input'));
+  var marcados = casillasReto.map(function (c, k) { return Array.isArray(guardado.pasos) && guardado.pasos[k] === true; });
+  function pintarReto() {
+    var n = 0;
+    casillasReto.forEach(function (c, k) {
+      c.checked = marcados[k];
+      c.parentNode.classList.toggle('on', marcados[k]);
+      if (marcados[k]) n++;
+    });
+    var total = casillasReto.length;
+    $('reto-estado').textContent = n === total ? 'Reto cumplido: ' + n + ' de ' + total + '. Ahora pon la fecha del siguiente.'
+      : 'Llevas ' + n + ' de ' + total + '.';
+  }
+  casillasReto.forEach(function (c, k) {
+    c.addEventListener('change', function () {
+      marcados[k] = c.checked;
+      guardar({ pasos: marcados });
+      pintarReto();
+    });
+  });
+  pintarReto();
+
+  /* ---------- La plataforma: la sesión de /asesores/ (mismo sitio), el avance, la receta y volver ----------
+     Sin sesión o sin internet la lección funciona igual: solo no avisa a la plataforma ni muestra la receta. */
+  function sesion(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  var tokAsesor = sesion('rw_asesor_token');
+  var tokOficina = sesion('rw_ent_admin');
+  function rpc(fn, args) {
+    return fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Error ' + r.status);
+      return r.json();
+    });
+  }
+  /* El avance es de la asesora (por su celular): la sesión de oficina no lo lleva. */
+  function marcarEnPlataforma(estado) {
+    if (!tokAsesor) return Promise.resolve(null);
+    return rpc('ent_progreso_marcar', { p_token: tokAsesor, p_leccion: LECCION, p_estado: estado })
+      .catch(function () { return null; });
+  }
+  marcarEnPlataforma('visto').then(function (r) {
+    if (!r || r.progreso !== 'completado' || terminada) return;
+    terminada = true;                       /* la terminó antes, en este u otro teléfono */
+    guardar({ terminada: true });
+    $('listo').hidden = false;
+    pintar(idx);
+  });
+
+  function youtubeId(u) {
+    var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+  function completa(x, base) { return /^https?:\/\//i.test(x) ? x : base + x; }
+  /* El video de la receta: un archivo se ve aquí mismo, YouTube también; cualquier otro enlace se abre aparte. */
+  function ponerVideo(r, base) {
+    var caja = $('receta-video');
+    caja.textContent = '';
+    caja.className = 'video';
+    var yt = r.ruta ? null : youtubeId(r.url);
+    if (r.ruta) {
+      var v = document.createElement('video');
+      v.controls = true;
+      v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      if (r.portada) v.poster = completa(r.portada, base);
+      v.src = completa(r.ruta, base);
+      caja.appendChild(v);
+    } else if (yt) {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + yt + '?rel=0&playsinline=1';
+      f.title = r.titulo || 'Video de la receta';
+      f.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      caja.classList.add(/\/shorts\//.test(r.url) ? 'alto' : 'ancho');
+      caja.appendChild(f);
+    } else {
+      caja.classList.add('enlace');
+      var a = crear('a', 'btn primary', 'Ver el video');
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      caja.appendChild(a);
+      caja.appendChild(crear('span', null, 'Se abre aparte. Después vuelve aquí.'));
+    }
+    $('receta-video-paso').hidden = false;
+  }
+  /* El primer material de ese tipo visible en la lección. La oficina (sin sesión de asesora) también ve uno oculto,
+     para revisarlo antes de mostrarlo. */
+  function primero(lec, tipo) {
+    var todos = ((lec && lec.recursos) || []).filter(function (x) { return x.tipo === tipo && (x.ruta || x.url); });
+    return todos.filter(function (x) { return x.activo !== false; })[0] || (!tokAsesor && tokOficina ? todos[0] : null) || null;
+  }
+  /* La receta: su video es el primer video de la lección y la receta escrita, su primera guía (PDF o foto). */
+  function ponerReceta(lec, base) {
+    var video = primero(lec, 'video');
+    var guia = primero(lec, 'guia');
+    var aviso = $('receta-aviso');
+    if (video) ponerVideo(video, base);
+    if (guia) {
+      var btn = $('receta-btn');
+      btn.href = guia.ruta ? completa(guia.ruta, base) : guia.url;
+      btn.hidden = false;
+    }
+    if (!video && !guia) aviso.textContent = 'La receta y su video: muy pronto aquí.';
+    else if ((video && video.activo === false) || (guia && guia.activo === false)) aviso.textContent = 'Oculto: las asesoras aún no lo ven.';
+    else aviso.hidden = true;
+  }
+  /* Al terminar: cuál es la siguiente lección de su módulo, en el orden de la plataforma y sin las ocultas. */
+  function ponerSiguiente(m) {
+    var ls = (m.lecciones || []).filter(function (l) { return l.activo !== false || l.id === LECCION; })
+      .sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
+    var i = -1;
+    ls.forEach(function (l, k) { if (l.id === LECCION) i = k; });
+    var sig = ls[i + 1];
+    $('siguiente').textContent = sig ? 'La siguiente lección de «' + m.titulo + '» es «' + sig.titulo + '».'
+      : 'Terminaste las lecciones de «' + m.titulo + '».';
+  }
+  var tokDatos = tokAsesor || tokOficina;
+  if (tokDatos) {
+    rpc('ent_datos', { p_token: tokDatos }).then(function (d) {
+      var lec = null, mod = null;
+      ((d && d.modulos) || []).forEach(function (m) {
+        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) { lec = l; mod = m; } });
+      });
+      if (mod) ponerSiguiente(mod);
+      if (lec) ponerReceta(lec, (d && d.archivos_base) || SB_URL + '/storage/v1/object/public/entrenamientos/');
+    }).catch(function () {});
+  }
+
+  /* Volver: si llegó desde Entrenamientos, «atrás» la deja donde estaba; si no, la abre en esta lección. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-volver]'), function (a) {
+    a.href = PLATAFORMA;
+    a.addEventListener('click', function (ev) {
+      if ((document.referrer || '').indexOf(location.origin + '/asesores/') === 0 && history.length > 1) {
+        ev.preventDefault();
+        history.back();
+      }
+    });
+  });
+
+  /* ---------- Práctica: una conversación donde eliges qué decir ---------- */
+  function barajar(lista) {
+    var b = lista.slice();
+    for (var i = b.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = b[i]; b[i] = b[j]; b[j] = t;
+    }
+    return b;
+  }
+  function practica(cfg) {
+    var chat = $(cfg.chat);
+    var picks = $(cfg.picks);
+    var card = chat.closest('.card');
+    var pasos = cfg.pasos || [];
+    var vuelta = 0;
+    var paso = 0;
+    var tropiezos = 0;
+
+    function burbuja(clase, quien, texto) {
+      var b = crear('div', 'msg ' + clase);
+      b.appendChild(crear('span', 'who', quien));
+      b.appendChild(crear('span', null, texto));
+      chat.appendChild(b);
+      return b;
+    }
+    /* Deja el nodo arriba de la pantalla, bajando dentro de su tarjeta. */
+    function verDesde(nodo) {
+      var tope = nodo.getBoundingClientRect().top - card.getBoundingClientRect().top + card.scrollTop - 12;
+      card.scrollTo({ top: Math.max(0, tope), behavior: suave ? 'smooth' : 'auto' });
+    }
+    function turno(ancla) {
+      var p = pasos[paso];
+      var b = burbuja('ella', p.quien, p.dice);
+      picks.textContent = '';
+      var q = crear('p', 'pick-q');
+      q.appendChild(crear('b', null, p.pregunta));
+      q.appendChild(crear('span', null, 'Toca la frase que dirías:'));
+      picks.appendChild(q);
+      barajar(p.opciones).forEach(function (o, k) {
+        var btn = crear('button', 'opt');
+        btn.type = 'button';
+        btn.appendChild(crear('span', 'letra', 'ABC'.charAt(k))).setAttribute('aria-hidden', 'true');
+        var cuerpo = crear('span', 'opt-c');
+        cuerpo.appendChild(crear('span', 'opt-t', o.t));
+        btn.appendChild(cuerpo);
+        btn.addEventListener('click', function () { elegir(btn, cuerpo, o); });
+        picks.appendChild(btn);
+      });
+      picks.style.minHeight = '';
+      if (ancla) verDesde(ancla === true ? b : ancla);
+    }
+    function elegir(btn, cuerpo, o) {
+      if (btn.disabled) return;
+      if (!o.ok) {
+        tropiezos++;
+        btn.disabled = true;
+        btn.classList.add('is-mal');
+        var fb = crear('span', 'fb');
+        fb.appendChild(crear('strong', null, 'No es por ahí. '));
+        fb.appendChild(document.createTextNode(o.por));
+        cuerpo.appendChild(fb);
+        return;
+      }
+      /* El hueco de las opciones se mantiene para que la pantalla no salte. */
+      picks.style.minHeight = picks.offsetHeight + 'px';
+      picks.textContent = '';
+      var mia = burbuja('yo', 'Tú', o.t);
+      chat.appendChild(crear('p', 'cap', o.por));
+      paso++;
+      var sigue = paso < pasos.length;
+      var espera = '';
+      if (sigue && cfg.ronda) espera = 'Ahora te habla ' + pasos[paso].quien.charAt(0).toLowerCase() + pasos[paso].quien.slice(1) + '…';
+      else if (sigue) espera = pasos[paso].quien + ' responde…';
+      else if (cfg.cierre) espera = cfg.cierre.quien + ' responde…';
+      if (espera) picks.appendChild(crear('p', 'espera', espera));
+      verDesde(mia);
+      setTimeout(function () {
+        if (sigue) turno(mia); else fin(mia);
+      }, suave ? 700 : 0);
+    }
+    function fin(ancla) {
+      if (cfg.cierre) burbuja('ella', cfg.cierre.quien, cfg.cierre.dice);
+      picks.textContent = '';
+      picks.style.minHeight = '';
+      var caja = crear('div', 'fin');
+      caja.appendChild(crear('h3', null, cfg.fin.titulo));
+      caja.appendChild(crear('p', 'fin-d', cfg.fin.detalle));
+      caja.appendChild(crear('p', null, tropiezos === 0
+        ? 'Te salió a la primera.'
+        : (tropiezos === 1 ? 'Tuviste 1 tropiezo.' : 'Tuviste ' + tropiezos + ' tropiezos.') + ' Practica otra vez hasta que te salga de corrido.'));
+      var otra = crear('button', 'btn ghost chico', cfg.otra || 'Practicar otra vez');
+      otra.type = 'button';
+      otra.addEventListener('click', function () { iniciar(true); });
+      caja.appendChild(otra);
+      picks.appendChild(caja);
+      verDesde(ancla);
+    }
+    function iniciar(aLaVista) {
+      /* En la ronda, cada vuelta trae tres casos distintos: van rotando entre todos los que hay. */
+      if (cfg.casos) {
+        pasos = [0, 1, 2].map(function (k) { return cfg.casos[(vuelta * 3 + k) % cfg.casos.length]; });
+        vuelta++;
+      }
+      paso = 0;
+      tropiezos = 0;
+      chat.textContent = '';
+      picks.textContent = '';
+      turno(false);
+      if (aLaVista) verDesde(chat);
+    }
+    iniciar(false);
+  }
+
+  practica({
+    chat: 'chat-1',
+    picks: 'picks-1',
+    pasos: [
+      {
+        quien: 'Gladys', dice: '¡Hola, vecina! ¿Qué tal?', pregunta: '¿Cómo la invitas?',
+        opciones: [
+          { ok: true, t: '¡Hola, Gladys! Te cuento que estoy haciendo un taller de cocina en mi casa y quiero que participes. Va a haber regalos para los que vayan.', por: 'Así es: le cuentas del taller y de los regalos.' },
+          { t: '¡Hola, Gladys! Te llamo para ofrecerte unas ollas que están en promoción este mes.', por: 'Es un taller: la invitas a aprender y pasarla bien, no a comprar.' },
+          { t: '¡Hola, Gladys! Estoy pensando hacer un taller de cocina. ¿Qué día te acomodaría a ti?', por: 'La fecha la pones tú. Si esperas a que todos se pongan de acuerdo, nunca se hace.' }
+        ]
+      },
+      {
+        quien: 'Gladys', dice: '¿Un taller? ¿Y cuánto cuesta?', pregunta: '¿Qué le dices?',
+        opciones: [
+          { ok: true, t: 'Es gratis y sin compromiso, Gladys. Además va a ser entretenido: vamos a preparar un volteado de piña.', por: 'Así es: gratis, sin compromiso y entretenido.' },
+          { t: 'Es gratis, pero la idea es que ese día te animes a llevarte algo.', por: 'Así se echa para atrás. Es sin compromiso.' },
+          { t: 'Eso te lo explico allá, Gladys. Ahorita no te puedo decir.', por: 'Suena a trampa. Dile claro: es gratis y sin compromiso.' }
+        ]
+      },
+      {
+        quien: 'Gladys', dice: 'Ya. ¿Y cuándo es?', pregunta: '¿Qué le dices?',
+        opciones: [
+          { ok: true, t: 'Mañana viernes a las 4 de la tarde, aquí en mi casa. ¡Te espero!', por: 'Así es: día, hora y lugar, claros.' },
+          { t: 'Todavía no sé, Gladys. Te aviso cuando junte a más gente.', por: 'Tú pones la fecha: sin día ni hora no hay taller.' },
+          { t: 'Es en dos semanas, el sábado, para que te organices con tiempo.', por: 'Invita de 1 a 3 días antes: con tanta anticipación, la gente no se programa.' }
+        ]
+      },
+      {
+        quien: 'Gladys', dice: '¿Y puedo llevar a mi hermana?', pregunta: '¿Qué le dices?',
+        opciones: [
+          { ok: true, t: '¡Claro que sí! Trae a quien quieras, Gladys: mientras más, mejor.', por: 'Así es: si quiere, puede traer invitados.' },
+          { t: 'Mejor no, Gladys: tengo poco espacio y los regalos contados.', por: 'Cada invitado más es una oportunidad. Dile que sí.' },
+          { t: 'Solo si tu hermana va a comprar. Si no, mejor otro día.', por: 'El taller es sin compromiso, para todos.' }
+        ]
+      },
+      {
+        quien: 'Gladys', dice: 'Ya, ahí estaremos.', pregunta: '¿Cómo cierras?',
+        opciones: [
+          { ok: true, t: '¡Excelente! Te mando la invitación por WhatsApp. Mañana a las 4 te espero.', por: 'Así es: la invitación por WhatsApp y la hora, otra vez.' },
+          { t: 'Ya. Cualquier cosa te escribo para ver si al final se hace.', por: 'Tu taller se hace, vaya quien vaya. Díselo con seguridad.' },
+          { t: '¿Segura que vas a venir, Gladys? Porque si no, avísame con tiempo.', por: 'Suena a desconfianza. Cierra con alegría y mándale la invitación.' }
+        ]
+      }
+    ],
+    cierre: { quien: 'Gladys', dice: '¡Ya! Nos vemos mañana a las 4.' },
+    fin: { titulo: 'Gladys, invitada', detalle: 'Mañana viernes, 4:00 p. m., en tu casa. Va con su hermana.' }
+  });
+
+  practica({
+    chat: 'chat-2',
+    picks: 'picks-2',
+    ronda: true,
+    otra: 'Practicar con otros casos',
+    casos: [
+      {
+        quien: 'Una señora', dice: 'Me gustó todo, pero hoy no tengo para la inicial.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'No te preocupes: hoy puedes dejar una separación y así aseguras tu regalo.', por: 'Así es: con una separación también asegura el regalo de hoy.' },
+          { t: 'Ya, no hay problema. Cuando tengas la inicial, me avisas y lo vemos.', por: 'Así se queda sin el regalo de hoy. Ofrécele dejar una separación.' },
+          { t: 'Llévate el regalo igual y la inicial me la das cuando puedas.', por: 'El regalo es para quien separa hoy. Ofrécele dejar una separación.' }
+        ]
+      },
+      {
+        quien: 'Un señor', dice: 'Está bueno, pero lo voy a pensar.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Claro. ¿Qué duda tiene? Se la resuelvo ahora. Recuerde que el regalo es para quien separa hoy.', por: 'Así es: resuelves su duda y le recuerdas el regalo de hoy.' },
+          { t: 'Ya, piénselo con calma y cualquier cosa me escribe.', por: 'Se va con la duda y sin el regalo. Pregúntale qué duda tiene.' },
+          { t: 'Pero ya probó el queque: ahora tiene que llevarse algo.', por: 'Es sin compromiso: presionar aleja. Resuelve su duda.' }
+        ]
+      },
+      {
+        quien: 'Una vecina', dice: 'Está lindo, pero para mí es mucho.', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Te entiendo. Quédate un ratito al final: te cuento cómo, uniéndote a Rena Ware, te sale menos y además ganas.', por: 'Así es: a quien se interesa y no puede, le ofreces unirse a Rena Ware.' },
+          { t: 'Sí, pues, no es barato, pero dura toda la vida.', por: 'Se queda con que es caro. Ofrécele unirse a Rena Ware: le sale menos y gana.' },
+          { t: 'No te preocupes, no todos pueden. Llévate tu regalito.', por: 'La dejas ir. Ofrécele unirse a Rena Ware.' }
+        ]
+      },
+      {
+        quien: 'Una amiga', dice: '¿Y tú cómo hiciste para tener todos estos productos?', pregunta: '¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: 'Me uní a Rena Ware: me sale menos, gano y sumo puntos. Quédate al final y te cuento cómo.', por: 'Así es: le cuentas tu experiencia y la invitas a quedarse.' },
+          { t: 'Uy, es una larga historia. Otro día te cuento.', por: 'Era el momento. Invítala a quedarse al final.' },
+          { t: 'Los fui comprando poco a poco, con mucho esfuerzo.', por: 'Cuéntale que te uniste a Rena Ware: le sale menos y gana.' }
+        ]
+      }
+    ],
+    fin: { titulo: 'Tres de tres', detalle: 'Ya sabes qué decir en la degustación.' }
+  });
+})();
+</script>
+</body>
+</html>
