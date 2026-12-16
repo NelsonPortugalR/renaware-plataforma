@@ -1,13 +1,15 @@
 // Lo común de las pruebas de las lecciones en tarjetas (public/lecciones/<clave>/): el sitio servido desde public/,
 // Supabase simulado, un Entrenamientos de mentira en /asesores/ y las ayudas para moverse por las tarjetas como en un
 // celular. Lo usan prueba_leccion.js (Círculo de influencia), prueba_leccion_frase.js (La frase de oro),
-// prueba_leccion_modulo.js (El módulo) y prueba_leccion_taller.js (Taller de cocina).
+// prueba_leccion_modulo.js (El módulo), prueba_leccion_taller.js (Taller de cocina) y prueba_leccion_primero.js
+// (Primero, la cita).
 const {chromium} = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
 
 const SB = 'https://kiexpdaaoegbtesqmaff.supabase.co';
+const PRIMERO = 'bb8d52fd-2367-446c-ab63-7e8709fb71a5';   // «Primero, la cita» en ent_lecciones
 const CIRCULO = '1073598c-ba3f-4ced-a397-8a99ee4e4680';   // «Círculo de influencia» en ent_lecciones
 const FRASE = 'bc7ed0d0-4975-4e6f-bffe-7bd237a29e7e';     // «La frase de oro»
 const MODULO = '685dfe96-8da0-48ee-ace5-5e3cdbd57ccc';    // «El módulo»
@@ -18,7 +20,7 @@ const PLATAFORMA_FALSA = '<!DOCTYPE html><meta charset="utf-8"><title>Entrenamie
 
 // clave: la carpeta de la lección en public/lecciones/; leccion: su id en ent_lecciones.
 function prueba(clave, leccion) {
-  const P = {SB, CIRCULO, FRASE, MODULO, TALLER, LECCION: leccion, SALIDA: process.argv[2] || null, fallas: 0, llamadas: [], errores: [], ESC: {}, SITIO: '', URL_LECCION: ''};
+  const P = {SB, PRIMERO, CIRCULO, FRASE, MODULO, TALLER, LECCION: leccion, SALIDA: process.argv[2] || null, fallas: 0, llamadas: [], errores: [], ESC: {}, SITIO: '', URL_LECCION: ''};
   if (P.SALIDA) fs.mkdirSync(P.SALIDA, {recursive: true});
   P.ok = (c, t, extra) => {
     console.log((c ? '✔ ' : '✗ ') + t + (!c && extra !== undefined ? ' -> ' + JSON.stringify(extra) : ''));
@@ -38,17 +40,18 @@ function prueba(clave, leccion) {
   // ---------- Supabase simulado ----------
   // ESC: lo que responde la base en cada caso. recursos: los materiales de la lección que se prueba; completada: la
   // plataforma ya la tiene completada; falla: ent_datos se cae; fraseOculta: «La frase de oro» oculta a las asesoras;
-  // tallerOculto: lo mismo con «Taller de cocina». Los módulos vienen como los manda ent_datos: a la asesora no le
-  // llegan las lecciones ocultas; a la oficina, sí. «El Facebook» y «La presentación» traen un video: el de otra
-  // lección no debe salir en esta.
+  // tallerOculto y primeroOculto: lo mismo con «Taller de cocina» y con «Primero, la cita». Los módulos vienen como
+  // los manda ent_datos: a la asesora no le llegan las lecciones ocultas; a la oficina, sí. «El Facebook» y «La
+  // presentación» traen un video: el de otra lección no debe salir en esta.
   function datos(tok) {
     const oficina = tok === 'tok-adm';
     const recursos = id => (id === leccion ? P.ESC.recursos || [] : []);
     const lecciones = [
-      {id: CIRCULO, titulo: 'Círculo de influencia', orden: 1, activo: true, recursos: recursos(CIRCULO)},
-      {id: FRASE, titulo: 'La frase de oro', orden: 2, activo: !P.ESC.fraseOculta, recursos: recursos(FRASE)},
-      {id: MODULO, titulo: 'El módulo', orden: 3, activo: true, recursos: recursos(MODULO)},
-      {id: 'facebook', titulo: 'El Facebook', orden: 4, activo: true, recursos: [{id: 'x1', tipo: 'video', ruta: 'otra/video.mp4', activo: true}]}];
+      {id: PRIMERO, titulo: 'Primero, la cita', orden: 1, activo: !P.ESC.primeroOculto, recursos: recursos(PRIMERO)},
+      {id: CIRCULO, titulo: 'Círculo de influencia', orden: 2, activo: true, recursos: recursos(CIRCULO)},
+      {id: FRASE, titulo: 'La frase de oro', orden: 3, activo: !P.ESC.fraseOculta, recursos: recursos(FRASE)},
+      {id: MODULO, titulo: 'El módulo', orden: 4, activo: true, recursos: recursos(MODULO)},
+      {id: 'facebook', titulo: 'El Facebook', orden: 5, activo: true, recursos: [{id: 'x1', tipo: 'video', ruta: 'otra/video.mp4', activo: true}]}];
     const presentacion = [
       {id: 'presentacion', titulo: 'La presentación', orden: 1, activo: true, recursos: [{id: 'x2', tipo: 'video', ruta: 'otra/presentacion.mp4', activo: true}, {id: 'x3', tipo: 'guia', ruta: 'otra/guia.pdf', activo: true}]},
       {id: TALLER, titulo: 'Taller de cocina', orden: 2, activo: !P.ESC.tallerOculto, recursos: recursos(TALLER)},
@@ -168,4 +171,4 @@ function prueba(clave, leccion) {
   return P;
 }
 
-module.exports = {prueba, SB, CIRCULO, FRASE, MODULO, TALLER};
+module.exports = {prueba, SB, PRIMERO, CIRCULO, FRASE, MODULO, TALLER};

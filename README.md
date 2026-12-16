@@ -31,15 +31,16 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   de la plataforma o la clave. Ver más abajo.
 - `public/entrenamientos/index.html` — solo redirige a `/asesores/` (enlaces viejos).
 - `public/lecciones/<clave>/index.html` — las **lecciones en tarjetas** de Entrenamientos
-  (`circulo-de-influencia/` y `frase-de-oro/`, 6/12/2026; `el-modulo/`, 7/12/2026; `taller-de-cocina/`, 9/12/2026),
+  (`circulo-de-influencia/` y `frase-de-oro/`, 6/12/2026; `el-modulo/`, 7/12/2026; `taller-de-cocina/`, 9/12/2026;
+  `primero-la-cita/`, 16/12/2026),
   con sus letras en `public/lecciones/fuentes/`
   (Montserrat y Source Sans 3, licencia SIL OFL al lado). Ver Entrenamientos más abajo.
-- `pruebas/prueba_leccion.js`, `pruebas/prueba_leccion_frase.js`, `pruebas/prueba_leccion_modulo.js` y
-  `pruebas/prueba_leccion_taller.js` —
+- `pruebas/prueba_leccion.js`, `pruebas/prueba_leccion_frase.js`, `pruebas/prueba_leccion_modulo.js`,
+  `pruebas/prueba_leccion_taller.js` y `pruebas/prueba_leccion_primero.js` —
   pruebas de cada lección en tarjetas en un celular con Chromium y un Supabase simulado (lo común en
   `pruebas/leccion_comun.js`): `node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright;
   si está instalado global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js` (111 comprobaciones;
-  la de la frase de oro, 121; la del módulo, 144; la del taller de cocina, 121).
+  la de la frase de oro, 121; la del módulo, 144; la del taller de cocina, 121; la de «Primero, la cita», 114).
 - `pruebas/prueba_asesores.py` — pruebas de la plataforma de asesores y del modo oficina en un
   Chromium real con un Supabase simulado (`python3 pruebas/prueba_asesores.py [carpeta_capturas]`).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
@@ -416,6 +417,17 @@ con traspaso, o con `#oficina` y la clave).
   taller» y la ayuda memoria. Su receta sale de la plataforma: el primer **video** visible de la
   lección se ve en la tarjeta de la receta y su primera **guía** (PDF o foto) abre «Ver la receta»;
   la oficina también ve los ocultos, con el aviso. Esta lección no lleva video en el reto.
+  La quinta, «Primero, la cita» (16/12/2026, la primera de «Consigue citas», antes de «Círculo de
+  influencia», **oculta hasta que Nelson la revise**; 24 tarjetas), es la explicación inicial que dictó
+  Nelson: las cuatro formas de conseguir clientes (mercado caliente y frío), una venta en tres pasos
+  (la cita, la presentación y el cierre), por qué no se vende sin presentación (no es de catálogo; sin
+  presentación le parece caro), la presentación dura de 30 a 60 minutos (en su casa o en la oficina),
+  presentar y no vender, las cuentas (de S/ 700 a 1,000 por venta), la meta (una presentación al día;
+  como mínimo, 4 a la semana), lo que deja cada presentación, citas → presentaciones → ventas, dónde
+  sacar la cita (reunión familiar, combi, módulo y redes), una práctica «¿Precio o cita?» (seis casos,
+  tres por vuelta), las cuatro lecciones que vienen, el reto «Tu semana de presentaciones» (una cuenta
+  que empieza de cero cada lunes, hora de Lima, con la mejor semana) y la ayuda memoria. No lleva
+  materiales: solo su página.
   Para hacer otra: copiar la carpeta más parecida, cambiar `LECCION`, `CLAVE` y el
   contenido, y agregar su prueba. La oficina ve cuántos
   la vieron y completaron, y abajo el progreso del equipo por asesor.
@@ -460,4 +472,4 @@ exige un ticket de la oficina (`ent_subida_crear`) y la ruta `<ticket>/<archivo>
 Registrado en `plataforma_modulos` como `entrenamientos` (Equipo) y `listas`
 (Vender, `#listas`), en Vigencia (`clases-nivel-cero`, `listas-digitales`) y en el
 chat (`horario_semana`, `documentos_listas`, `entrenamientos_lecciones`).
-SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página) `sql/20261207_entrenamientos_12_leccion_modulo.sql` (la página de «El módulo» como material oculto y su descripción) y `sql/20261209_entrenamientos_13_taller_de_cocina.sql` (la lección «Taller de cocina», oculta, y su página).
+SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página) `sql/20261207_entrenamientos_12_leccion_modulo.sql` (la página de «El módulo» como material oculto y su descripción) `sql/20261209_entrenamientos_13_taller_de_cocina.sql` (la lección «Taller de cocina», oculta, y su página) y `sql/20261216_entrenamientos_14_primero_la_cita.sql` (la lección «Primero, la cita», oculta, primera de «Consigue citas», y su página).

@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Primero, la cita · Entrenamientos</title>
+<link rel="preload" href="../fuentes/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fuentes/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Lección en tarjetas de Entrenamientos (plataforma de asesores). La abre el botón «Empezar la lección» de su
+   lección en /asesores/ (un material «enlace» a esta dirección) y comparte su sesión: al abrirla la marca como
+   vista y «Terminé la lección» la marca como completada. Las letras van en ../fuentes/ (licencia SIL OFL,
+   ahí mismo). */
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/montserrat-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fuentes/montserrat-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fuentes/source-sans-3-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fuentes/source-sans-3-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/source-sans-3-latin-700-normal.woff2") format("woff2"); }
+/* Idea: una lección que se pasa como tarjetas en el celular, una idea por pantalla.
+   Se pasan de lado con el dedo o con los dos botones grandes de abajo; arriba, el avance.
+   Azul marino y acero, un solo azul para lo que se toca, ámbar para lo que hay que
+   recordar, verde y rojo solo para acierto y error. */
+:root {
+  --bg: #EDF1F6;
+  --surface: #FFFFFF;
+  --ink: #12243A;
+  --muted: #4E5F76;
+  --line: #D2DBE7;
+  --brand: #0B5AA6;
+  --on-brand: #FFFFFF;
+  --brand-soft: #E1ECF9;
+  --accent: #975000;
+  --accent-soft: #FCEEDA;
+  --ok: #17703F;
+  --on-ok: #FFFFFF;
+  --ok-soft: #E1F2E8;
+  --danger: #B42318;
+  --danger-soft: #FCEBE9;
+  --cover-a: #0C2742;
+  --cover-b: #14406B;
+  --on-cover: #FFFFFF;
+  --cover-soft: #C3D7EC;
+  --cover-accent: #F4B95F;
+  --font-display: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+    --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+    --accent: #F2A94B; --accent-soft: #33240F;
+    --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+    --danger: #F9776C; --danger-soft: #3A1A17;
+    --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B131C; --surface: #14202E; --ink: #E5ECF4; --muted: #9AAABD; --line: #293A4E;
+  --brand: #6AADF0; --on-brand: #081420; --brand-soft: #16304B;
+  --accent: #F2A94B; --accent-soft: #33240F;
+  --ok: #58CB91; --on-ok: #07140D; --ok-soft: #12301F;
+  --danger: #F9776C; --danger-soft: #3A1A17;
+  --cover-a: #0E2B49; --cover-b: #174A7A; --on-cover: #FFFFFF; --cover-soft: #C3D7EC; --cover-accent: #F4B95F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+p, h1, h2, h3, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+strong, b { font-weight: 700; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* Avance */
+.top {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.top-row { display: flex; align-items: center; gap: 10px; }
+.salir {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -7px 0 -7px -9px;
+  border-radius: 10px;
+  color: var(--brand);
+}
+.salir svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .salir:hover { background: var(--brand-soft); } }
+.top-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-count { flex: none; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 3px; }
+.bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.bar i.on { background: var(--brand); }
+
+/* Tarjetas: una al lado de otra. Se pasan de lado con el dedo; la que es más larga
+   que la pantalla se baja por dentro. */
+.deck {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+.card {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.in {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 22px 20px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.in.centro { align-content: center; }
+/* La portada cabe en una sola pantalla también en el celular más chico */
+.inicio .in { gap: 12px; padding: 16px 20px 18px; }
+
+/* Botones de abajo */
+.nav {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.btn {
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.btn.primary { flex: 1; background: var(--brand); color: var(--on-brand); }
+.btn.ghost { background: transparent; color: var(--brand); border-color: var(--line); }
+.btn.chico { min-height: 48px; padding: 10px 16px; font-size: 16.5px; }
+.btn.is-done, .btn.is-done:disabled { background: var(--ok); color: var(--on-ok); cursor: default; opacity: 1; }
+
+/* Texto */
+.eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.eyebrow.acc { color: var(--accent); }
+h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(25px, 7vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h2.grande { font-size: clamp(31px, 9vw, 42px); line-height: 1.08; }
+h2.grande em { font-style: normal; color: var(--brand); }
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.lead { color: var(--muted); }
+.chica { font-size: 16.5px; color: var(--muted); }
+
+/* Lo que tú dices: va siempre en este recuadro */
+.say {
+  background: var(--brand-soft);
+  border-left: 4px solid var(--brand);
+  border-radius: 4px 14px 14px 4px;
+  padding: 12px 14px;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.say.grande { font-size: clamp(20px, 5.6vw, 25px); line-height: 1.3; padding: 14px 16px; }
+.note {
+  background: var(--accent-soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 17px;
+}
+.note strong { color: var(--accent); }
+.why { font-size: 16.5px; color: var(--muted); }
+
+/* Números en círculo: pasos, escalones y nombres */
+.n {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+/* Portada */
+.cover {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  padding: 20px 20px 18px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, var(--cover-a), var(--cover-b));
+  color: var(--on-cover);
+}
+.cover > * { position: relative; }
+.cover .eyebrow { color: var(--cover-accent); }
+.cover h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(33px, 10vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.cover-sub { font-size: 19px; color: var(--cover-soft); max-width: 22em; }
+.cover-meta { margin-top: 4px; font-size: 15.5px; font-weight: 600; color: var(--cover-soft); }
+.rings { position: absolute; right: -126px; top: -126px; width: 280px; height: 280px; pointer-events: none; }
+.rings i { position: absolute; border: 1.5px solid var(--on-cover); border-radius: 50%; opacity: 0.14; }
+.rings i:nth-child(1) { inset: 0; }
+.rings i:nth-child(2) { inset: 46px; opacity: 0.2; }
+.rings i:nth-child(3) { inset: 92px; opacity: 0.28; }
+.rings b { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--cover-accent); }
+.llevas { display: grid; gap: 8px; }
+.llevas li { position: relative; padding-left: 30px; }
+.llevas li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.32em;
+  width: 7px;
+  height: 13px;
+  border-right: 3px solid var(--ok);
+  border-bottom: 3px solid var(--ok);
+  transform: rotate(40deg);
+}
+.marca { font-size: 14px; color: var(--muted); }
+
+/* Las respuestas */
+.obj { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.obj summary {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 14px 46px 14px 16px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 14px;
+}
+.obj summary::-webkit-details-marker { display: none; }
+.obj summary::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 10px;
+  height: 10px;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+.obj[open] summary::after { top: 25px; transform: rotate(-135deg); }
+.obj-q { font-weight: 700; font-size: 19px; line-height: 1.25; }
+.obj-alt { font-size: 15.5px; color: var(--muted); }
+.obj-a { display: grid; gap: 8px; padding: 0 16px 16px; }
+
+/* Práctica: conversación y opciones */
+.chat { display: grid; gap: 10px; }
+.msg {
+  max-width: 90%;
+  padding: 9px 14px 11px;
+  border-radius: 16px;
+  font-size: 17.5px;
+  line-height: 1.35;
+}
+.msg .who {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.msg.ella { justify-self: start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.msg.ella .who { color: var(--muted); }
+.msg.yo { justify-self: end; background: var(--brand); color: var(--on-brand); border-bottom-right-radius: 4px; }
+.cap { justify-self: end; max-width: 90%; text-align: right; font-size: 15.5px; font-weight: 700; color: var(--ok); }
+.picks { display: grid; gap: 10px; align-content: start; }
+.pick-q { margin-top: 6px; display: grid; gap: 2px; }
+.pick-q b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.pick-q span { font-size: 16px; font-weight: 700; color: var(--accent); }
+.espera { font-size: 16px; color: var(--muted); font-style: italic; }
+/* Cada opción es un botón con su letra: se nota que se elige una */
+.opt {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  min-height: 60px;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: 17.5px;
+  line-height: 1.32;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--brand);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--brand);
+  cursor: pointer;
+}
+.opt .letra {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+}
+.opt .opt-c { display: block; align-self: center; }
+.opt:enabled:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brand); background: var(--brand-soft); }
+@media (hover: hover) { .opt:enabled:hover { background: var(--brand-soft); } }
+.opt:disabled { color: var(--ink); opacity: 1; cursor: default; }
+.opt.is-mal { background: var(--danger-soft); border-color: var(--danger); box-shadow: none; }
+.opt.is-mal .letra { background: var(--danger); color: var(--surface); }
+.opt .opt-t { display: block; }
+.opt .fb { display: block; margin-top: 7px; font-size: 16px; color: var(--danger); }
+.fin {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 16px;
+}
+.fin h3 { font-size: 23px; color: var(--ok); }
+.fin-d { font-weight: 700; }
+.fin .btn { margin-top: 4px; background: var(--surface); }
+
+
+/* Listas con número: para qué sirve y dónde */
+.pasos { display: grid; gap: 10px; }
+.pasos li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; }
+
+/* Listas con punto */
+.necesita { display: grid; gap: 7px; }
+.necesita li { position: relative; padding-left: 24px; }
+.necesita li::before { content: ""; position: absolute; left: 5px; top: 0.55em; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); }
+
+/* Una tarjeta con más cosas: un poco menos de aire entre ellas */
+.in.apretada { gap: 12px; padding-top: 18px; padding-bottom: 22px; }
+
+/* Cuánto cuesta */
+.cap-costos { font-weight: 700; }
+.costos { display: grid; gap: 6px; }
+.costos p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.costos span { font-weight: 700; }
+.costos b { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--brand); white-space: nowrap; }
+
+/* Las cuatro formas: mercado caliente y mercado frío */
+.mercados { display: grid; gap: 10px; }
+.mercado { display: grid; gap: 6px; padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--line); border-left: 5px solid var(--accent); border-radius: 6px 14px 14px 6px; }
+.mercado.frio { border-left-color: var(--brand); }
+.mercado h3 { font-size: 17.5px; }
+.mercado ul { display: grid; gap: 4px; }
+.mercado li { position: relative; padding-left: 20px; line-height: 1.3; }
+.mercado li::before { content: ""; position: absolute; left: 3px; top: 0.5em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.mercado.frio li::before { background: var(--brand); }
+
+/* Una venta, tres pasos */
+.tres { display: grid; gap: 8px; }
+.tres li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1.2;
+}
+.tres .n { width: 44px; height: 44px; font-size: 19px; }
+
+/* Con y sin presentación */
+.contraste { display: grid; gap: 8px; }
+.contraste p { display: grid; gap: 2px; padding: 12px 14px; border: 1.5px solid; border-radius: 14px; }
+.contraste b { font-family: var(--font-display); font-weight: 800; font-size: 16.5px; }
+.contraste span { font-size: 19px; font-weight: 600; line-height: 1.3; }
+.contraste .con { background: var(--ok-soft); border-color: var(--ok); }
+.contraste .con b { color: var(--ok); }
+.contraste .sin { background: var(--danger-soft); border-color: var(--danger); }
+.contraste .sin b { color: var(--danger); }
+
+/* Todo es para presentar */
+.flujo { display: grid; gap: 10px; justify-items: center; }
+.flujo ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.flujo li { padding: 8px 14px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; font-weight: 700; font-size: 17.5px; line-height: 1.25; }
+.flecha { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 18px solid var(--accent); }
+.meta-f { padding: 10px 22px; background: var(--accent-soft); border-radius: 14px; font-family: var(--font-display); font-weight: 800; font-size: 23px; color: var(--accent); }
+
+/* Citas, presentaciones y ventas */
+.embudo { display: grid; gap: 6px; justify-items: center; }
+.embudo p {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 6px 12px;
+  background: var(--brand-soft);
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  color: var(--brand);
+}
+.embudo .e1 { width: 100%; }
+.embudo .e2 { width: 80%; }
+.embudo .e3 { width: 58%; }
+
+/* La cuenta de la semana */
+.contador {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 18px 16px;
+  text-align: center;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+}
+.contador.cumplido { background: var(--ok-soft); border-color: var(--ok); }
+.conteo { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--muted); }
+.conteo b { font-size: 56px; line-height: 1; color: var(--brand); font-variant-numeric: tabular-nums; }
+.contador.cumplido .conteo b { color: var(--ok); }
+.conteo-dice { font-weight: 700; }
+.contador .btn.primary { width: 100%; }
+.contador .btn:disabled { opacity: 0.45; cursor: default; }
+.contador-pie { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+
+/* Ayuda memoria */
+.hoja { padding: 2px 16px; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 14px; }
+.hoja section { display: grid; gap: 4px; padding: 12px 0; border-top: 1px dashed var(--line); }
+.hoja section:first-child { border-top: 0; }
+.hoja h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.hoja p, .hoja li, .hoja dt, .hoja dd { font-size: 16.5px; line-height: 1.35; }
+.hoja ol { display: grid; gap: 3px; counter-reset: g; }
+.hoja ol li { position: relative; padding-left: 22px; counter-increment: g; }
+.hoja ol li::before { content: counter(g) "."; position: absolute; left: 0; font-weight: 700; color: var(--muted); }
+.hoja dl { display: grid; gap: 6px; }
+.hoja dt { font-weight: 700; }
+.listo {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--ok-soft);
+  border: 1.5px solid var(--ok);
+  border-radius: 14px;
+}
+.listo strong { color: var(--ok); font-size: 19px; }
+.listo a.btn { display: grid; place-items: center; margin-top: 8px; text-decoration: none; }
+
+@media (min-width: 640px) {
+  .top, .nav { padding-left: max(16px, calc(50% - 290px)); padding-right: max(16px, calc(50% - 290px)); }
+}
+@media (max-width: 350px) {
+  body { font-size: 17px; }
+  .in { padding-left: 16px; padding-right: 16px; }
+}
+@media (min-width: 900px) {
+  body { font-size: 20px; }
+  .in { max-width: 700px; padding-top: 36px; }
+  .top, .nav { padding-left: max(16px, calc(50% - 330px)); padding-right: max(16px, calc(50% - 330px)); }
+  .say { font-size: 21px; }
+  .opt, .msg { font-size: 19px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: background-color 0.2s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <a class="salir" href="/asesores/#entrenamientos" data-volver aria-label="Volver a Entrenamientos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <p class="top-name">Primero, la cita</p>
+    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 24</p>
+  </div>
+  <div class="bar" id="barra" aria-hidden="true"></div>
+</header>
+
+<main class="deck" id="deck" aria-label="Tarjetas de la lección">
+
+  <section class="card inicio" aria-labelledby="h-portada">
+    <div class="in">
+      <div class="cover">
+        <div class="rings" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <p class="eyebrow">Módulo 3 · Consigue citas</p>
+        <h1 id="h-portada">Primero, la cita</h1>
+        <p class="cover-sub">Cómo se consiguen clientes en Rena Ware.</p>
+        <p class="cover-meta"><span id="n-tarjetas">24</span> tarjetas · 12 min · con práctica</p>
+      </div>
+      <h3>Lo que te llevas</h3>
+      <ul class="llevas">
+        <li>Los tres pasos de una venta.</li>
+        <li>Por qué se presenta antes de vender.</li>
+        <li>Dónde sacar la cita.</li>
+      </ul>
+      <p class="chica">Pasa con el dedo o toca «Empezar».</p>
+      <p class="marca">Nelson Portugal, Representante Independiente de Rena Ware</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-formas">
+    <div class="in centro">
+      <p class="eyebrow">Para empezar</p>
+      <h2 id="h-formas">Cuatro formas de conseguir clientes</h2>
+      <div class="mercados">
+        <div class="mercado">
+          <h3>Mercado caliente</h3>
+          <ul>
+            <li>Tu entorno: familia y amistades.</li>
+            <li>La gente con la que te cruzas en el día a día.</li>
+          </ul>
+        </div>
+        <div class="mercado frio">
+          <h3>Mercado frío</h3>
+          <ul>
+            <li>El módulo.</li>
+            <li>Las redes sociales.</li>
+          </ul>
+        </div>
+      </div>
+      <p>Antes de ver cada una, lo más importante: <strong>cómo se hace una venta en Rena Ware.</strong></p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pasos">
+    <div class="in centro">
+      <p class="eyebrow">Cómo se vende</p>
+      <h2 id="h-pasos">Una venta, tres pasos</h2>
+      <ol class="tres">
+        <li><span class="n" aria-hidden="true">1</span><span>La cita</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>La presentación</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>El cierre</span></li>
+      </ol>
+      <div class="note"><strong>El error más grande:</strong> querer vender directo, sin sacar la cita y sin hacer la presentación.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-catalogo">
+    <div class="in centro">
+      <p class="eyebrow">Cómo se vende</p>
+      <h2 id="h-catalogo">No es de catálogo</h2>
+      <p><strong>Rena Ware se vende con presentaciones en el hogar.</strong></p>
+      <p>Si se vendiera por catálogo o en vitrina, estaría en cualquier centro comercial: la gente lo vería y lo compraría directamente.</p>
+      <div class="note"><strong>Necesita explicación:</strong> sus beneficios, sus características y la diferencia.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-valor">
+    <div class="in centro">
+      <p class="eyebrow">Cómo se vende</p>
+      <h2 id="h-valor">La presentación le da valor</h2>
+      <p>Al explicarlo, la persona aprecia y valora el producto. Por eso, cuando llegas al precio:</p>
+      <div class="contraste">
+        <p class="con"><b>Con presentación</b><span>El precio le parece adecuado.</span></p>
+        <p class="sin"><b>Sin presentación</b><span>Le va a parecer caro.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-excepcion">
+    <div class="in centro">
+      <p class="eyebrow">Cómo se vende</p>
+      <h2 id="h-excepcion">La excepción, no la regla</h2>
+      <p>Es cierto: hay personas que ya conocen Rena Ware, ven los productos en las promociones y solo quieren comprar.</p>
+      <p>Prepárate para atenderlas, pero son la excepción, no la regla.</p>
+      <div class="note"><strong>A los clientes los buscas tú:</strong> con la cita y la presentación.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-tiempo">
+    <div class="in centro">
+      <p class="eyebrow">Por qué la cita</p>
+      <h2 id="h-tiempo">La presentación toma tiempo</h2>
+      <div class="costos"><p><span>Dura</span><b>30 a 60 minutos</b></p></div>
+      <p>Si te encuentras a un familiar o a un compañero en la combi y tienen 10 o 15 minutos, ahí no le vas a poder vender.</p>
+      <p><strong>Por eso sacas la cita:</strong></p>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span>De preferencia, en su casa.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Si no, que venga a la oficina.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-caro">
+    <div class="in centro">
+      <p class="eyebrow">Por qué la cita</p>
+      <h2 id="h-caro">«Todos dicen que es caro»</h2>
+      <p>Muchas se frustran porque nadie quiere y todos dicen que es caro. Lo que pasa es esto:</p>
+      <ul class="necesita">
+        <li>En el almuerzo, a una amiga: «¿No te animas? Hay promociones». No compra: no hubo presentación.</li>
+        <li>Caminando o comiendo te pregunta el precio, se lo das y te dice: «Ya te aviso, voy a juntar».</li>
+      </ul>
+      <div class="note"><strong>Pasa cuando pensamos en vender.</strong></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-presenta">
+    <div class="in centro apretada">
+      <p class="eyebrow">La clave</p>
+      <h2 id="h-presenta">Presenta, presenta, presenta</h2>
+      <p>Si conversas con alguien pensando en venderle, no le vendes.</p>
+      <p>Si piensas solo en hacer tu presentación —ese es tu trabajo: presentar el sistema de cocina saludable—, la venta aparece.</p>
+      <p class="say">No pienses en vender, vender, vender: piensa en presentar, presentar, presentar.</p>
+      <div class="note"><strong>Las ventas son la consecuencia</strong> de tus presentaciones.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-cuentas">
+    <div class="in centro">
+      <p class="eyebrow">Haz las cuentas</p>
+      <h2 id="h-cuentas">No necesitas vender todos los días</h2>
+      <p>Por lo que pagan las comisiones y bonificaciones:</p>
+      <div class="costos">
+        <p><span>Cada venta</span><b>S/&nbsp;700 a 1,000</b></p>
+        <p><span>Una por semana</span><b>S/&nbsp;3,000 a 4,000 al mes</b></p>
+        <p><span>Una cada 15 días</span><b>S/&nbsp;1,500 a 2,000 al mes</b></p>
+      </div>
+      <p class="chica">Montos aproximados.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-meta">
+    <div class="in centro">
+      <p class="eyebrow">Tu meta</p>
+      <h2 id="h-meta">Cuenta presentaciones</h2>
+      <div class="costos">
+        <p><span>Lo ideal</span><b>1 al día</b></p>
+        <p><span>Como mínimo</span><b>4 a la semana</b></p>
+      </div>
+      <p>Pueden ser 5 o 10 a la semana: <strong>mientras más presentes, mejor te va.</strong></p>
+      <div class="note"><strong>Cuando pienses en ventas,</strong> piensa en cuántas presentaciones haces a la semana.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-todo">
+    <div class="in centro">
+      <p class="eyebrow">Tu meta</p>
+      <h2 id="h-todo">Todo es para presentar</h2>
+      <p>Todo lo que haces para conseguir clientes tiene un solo objetivo:</p>
+      <div class="flujo">
+        <ul>
+          <li>El módulo</li>
+          <li>Tu entorno</li>
+          <li>Las redes</li>
+        </ul>
+        <i class="flecha" aria-hidden="true"></i>
+        <p class="meta-f">Presentaciones</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-enamora">
+    <div class="in centro">
+      <p class="eyebrow">La clave</p>
+      <h2 id="h-enamora">Enamórate de presentar</h2>
+      <p>En este negocio no salen ventas todos los días. La clave no es motivarte:</p>
+      <p class="say">Enamórate de hacer la presentación, y el resultado vendrá.</p>
+      <p>Mira todo lo que te deja cada presentación.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-deja1">
+    <div class="in centro">
+      <p class="eyebrow">Cada presentación (1 de 2)</p>
+      <h2 id="h-deja1">Lo que te deja</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Aprendes:</b> mientras más presentas, mejor lo haces, y ves qué mejorar.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>Enseñas:</b> llévate a un afiliado, a alguien de tu equipo o a una amistad (invítale un pollito o un café), y aprende contigo.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Puede salir la venta,</b> por supuesto.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-deja2">
+    <div class="in centro">
+      <p class="eyebrow">Cada presentación (2 de 2)</p>
+      <h2 id="h-deja2">Y además</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">4</span><span><b>Un afiliado para tu equipo:</b> no compra, pero se afilia y hace su autocompra.</span></li>
+        <li><span class="n" aria-hidden="true">5</span><span><b>Referidos:</b> te recomienda a un familiar.</span></li>
+        <li><span class="n" aria-hidden="true">6</span><span><b>Un invitado:</b> va a tu próximo evento en la oficina.</span></li>
+        <li><span class="n" aria-hidden="true">7</span><span><b>Conoces gente:</b> cada persona nueva te abre nuevas puertas y oportunidades.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-embudo">
+    <div class="in centro">
+      <p class="eyebrow">Por eso</p>
+      <h2 id="h-embudo">Primero, la cita</h2>
+      <div class="embudo" aria-hidden="true">
+        <p class="e1">Citas</p>
+        <p class="e2">Presentaciones</p>
+        <p class="e3">Ventas</p>
+      </div>
+      <p>Sacas la cita para hacer la presentación: de las citas que saques, en algunas lograrás presentar.</p>
+      <div class="note"><strong>Mientras más citas saques,</strong> más presentaciones harás; y mientras más presentaciones, más ventas.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-familia">
+    <div class="in centro">
+      <p class="eyebrow">Dónde sacar la cita</p>
+      <h2 id="h-familia">En una reunión familiar</h2>
+      <p>Alguien te dice: «¡Estás en Rena Ware! ¿Cuánto cuesta el filtro?».</p>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span>En lugar de darle el precio, <b>saca la cita.</b></span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Cambia de tema y sigue conversando.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>Al despedirte, le recuerdas: «Ya, nos vemos el sábado».</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-combi">
+    <div class="in centro">
+      <p class="eyebrow">Dónde sacar la cita</p>
+      <h2 id="h-combi">En la combi</h2>
+      <p>Te encuentras con alguien y conversan. En lugar de hablarle de los productos o las promociones, o de tratar de venderle:</p>
+      <p class="say">Saca la cita.</p>
+      <div class="note"><strong>La regla:</strong> donde converses con alguien y tengas menos de 30 minutos para hablar con calma, saca la cita.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-lugares">
+    <div class="in centro">
+      <p class="eyebrow">Dónde sacar la cita</p>
+      <h2 id="h-lugares">En el módulo y en redes</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>En el módulo</b> te preguntan precios: saca la cita para visitarle en su casa y hacerle la presentación.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>En redes</b> te escriben por tu publicidad, una foto o un video: concreta su visita a la oficina.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-vende">
+    <div class="in centro">
+      <p class="eyebrow">Recuerda</p>
+      <h2 id="h-vende">Vende la presentación</h2>
+      <p>Cuando conversas con un posible cliente, tu trabajo no es venderle los productos:</p>
+      <p class="say">Tu trabajo es venderle la presentación.</p>
+      <div class="note"><strong>Saca la cita,</strong> y en la cita haces la presentación.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pr1">
+    <div class="in">
+      <p class="eyebrow acc">Práctica</p>
+      <h2 id="h-pr1">¿Precio o cita?</h2>
+      <p class="lead">Te preguntan en distintos lugares. Elige qué decir: tres personas por vuelta.</p>
+      <div class="chat" id="chat-1" role="log" aria-label="Lo que te preguntan"></div>
+      <div class="picks" id="picks-1" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-viene">
+    <div class="in centro">
+      <p class="eyebrow">En este módulo</p>
+      <h2 id="h-viene">Cómo sacar citas</h2>
+      <ol class="pasos">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Círculo de influencia:</b> con tu familia y tus amistades cercanas.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>La frase de oro:</b> en el día a día, donde vayas.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>El módulo:</b> con la gente que pasa por tu módulo.</span></li>
+        <li><span class="n" aria-hidden="true">4</span><span><b>El Facebook:</b> cuando pones publicidad en redes.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card" id="c-reto" aria-labelledby="h-reto">
+    <div class="in">
+      <p class="eyebrow acc">Tu reto</p>
+      <h2 id="h-reto">Tu semana de presentaciones</h2>
+      <p>Tu meta: <strong>por lo menos 4 presentaciones a la semana.</strong> Cada vez que hagas una, anótala aquí.</p>
+      <div class="contador" id="contador">
+        <p class="conteo" aria-live="polite"><b id="pres">0</b> <span>de 4</span></p>
+        <p class="conteo-dice" id="pres-estado">Esta semana todavía no presentas.</p>
+        <button type="button" class="btn primary" id="hice">Hice una presentación</button>
+        <div class="contador-pie">
+          <button type="button" class="btn ghost chico" id="quitar">Quitar una</button>
+          <span class="chica" id="mejor-semana" hidden></span>
+        </div>
+      </div>
+      <div class="note"><strong>Para presentar, primero saca la cita.</strong> La cuenta empieza de cero cada lunes.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-hoja">
+    <div class="in">
+      <p class="eyebrow">Para tener a la mano</p>
+      <h2 id="h-hoja">Ayuda memoria</h2>
+      <div class="hoja">
+        <section>
+          <h3>Cómo se vende</h3>
+          <p>Tres pasos: la cita, la presentación y el cierre. Nunca vendas directo, sin cita y sin presentación.</p>
+        </section>
+        <section>
+          <h3>Por qué presentar</h3>
+          <p>Rena Ware no es de catálogo: necesita explicación. Con presentación, el precio le parece adecuado; sin ella, caro.</p>
+        </section>
+        <section>
+          <h3>La cita</h3>
+          <p>La presentación dura de 30 a 60 minutos: saca la cita, de preferencia en su casa; si no, en la oficina.</p>
+        </section>
+        <section>
+          <h3>Tu meta</h3>
+          <p>Una presentación al día; como mínimo, 4 a la semana. No necesitas vender todos los días: una venta por semana son unos S/&nbsp;3,000 a 4,000 al mes.</p>
+        </section>
+        <section>
+          <h3>Cada presentación</h3>
+          <p>Aprendes, enseñas y puede salir una venta, un afiliado, referidos o un invitado al evento. Y conoces gente.</p>
+        </section>
+        <section>
+          <h3>Dónde</h3>
+          <p>En una reunión familiar, en la combi, en el módulo o en redes: donde tengas menos de 30 minutos, saca la cita.</p>
+        </section>
+        <section>
+          <h3>Recuerda</h3>
+          <p>No vendas los productos: vende la presentación.</p>
+        </section>
+      </div>
+      <p class="chica">Tómale una captura de pantalla para tenerla en tu galería.</p>
+      <div class="listo" id="listo" hidden>
+        <strong>Lección completada</strong>
+        <span id="siguiente">Sigue con la siguiente lección de «Consigue citas».</span>
+        <a class="btn primary" href="/asesores/#entrenamientos" data-volver>Volver a Entrenamientos</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+
+<footer class="nav">
+  <button type="button" class="btn ghost" id="atras" hidden>Atrás</button>
+  <button type="button" class="btn primary" id="sigue">Empezar</button>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Esta lección en la plataforma: ent_lecciones «Primero, la cita» (módulo «Consigue citas»). */
+  var LECCION = 'bb8d52fd-2367-446c-ab63-7e8709fb71a5';
+  var PLATAFORMA = '/asesores/#entrenamientos&leccion=' + LECCION;
+  var SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
+  var SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
+
+  function $(id) { return document.getElementById(id); }
+  function crear(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  /* Lo guardado en el teléfono es solo comodidad: si falla, la lección sigue igual. */
+  var CLAVE = 'leccion-primero-v1';
+  function leer() {
+    try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function guardar(cambio) {
+    try {
+      var d = leer();
+      Object.keys(cambio).forEach(function (k) { d[k] = cambio[k]; });
+      localStorage.setItem(CLAVE, JSON.stringify(d));
+    } catch (e) {}
+  }
+  var guardado = leer();
+  var suave = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- Pasar las tarjetas: de lado con el dedo, o con los botones ---------- */
+  var deck = $('deck');
+  var cards = Array.prototype.slice.call(deck.querySelectorAll('.card'));
+  var N = cards.length;
+  var btnAtras = $('atras');
+  var btnSigue = $('sigue');
+  var cuenta = $('cuenta');
+  var barra = $('barra');
+  var idx = 0;
+  var destino = null;
+  var tDestino = 0;
+  var cuadro = 0;
+  var terminada = guardado.terminada === true;
+
+  $('n-tarjetas').textContent = N;
+  var tramos = cards.map(function () { return barra.appendChild(document.createElement('i')); });
+
+  function pintar(i) {
+    idx = i;
+    var ultima = i === N - 1;
+    cuenta.textContent = 'Tarjeta ' + (i + 1) + ' de ' + N;
+    tramos.forEach(function (t, k) { t.className = k <= i ? 'on' : ''; });
+    btnAtras.hidden = i === 0;
+    btnSigue.textContent = i === 0 ? 'Empezar' : !ultima ? 'Siguiente' : terminada ? 'Lección completada' : 'Terminé la lección';
+    btnSigue.classList.toggle('is-done', ultima && terminada);
+    btnSigue.disabled = ultima && terminada;
+  }
+  function ir(i) {
+    i = Math.max(0, Math.min(N - 1, i));
+    /* Mientras la página se desliza hasta la tarjeta pedida, el avance no retrocede ni parpadea. */
+    destino = i;
+    clearTimeout(tDestino);
+    tDestino = setTimeout(function () { destino = null; }, 900);
+    pintar(i);
+    deck.scrollTo({ left: i * deck.clientWidth, behavior: suave ? 'smooth' : 'auto' });
+  }
+  function terminar() {
+    terminada = true;
+    guardar({ terminada: true });
+    marcarEnPlataforma('completado');
+    $('listo').hidden = false;
+    pintar(idx);
+    var ultima = cards[N - 1];
+    ultima.scrollTo({ top: ultima.scrollHeight, behavior: suave ? 'smooth' : 'auto' });
+  }
+  deck.addEventListener('scroll', function () {
+    if (cuadro) return;
+    cuadro = requestAnimationFrame(function () {
+      cuadro = 0;
+      var i = Math.max(0, Math.min(N - 1, Math.round(deck.scrollLeft / deck.clientWidth)));
+      if (destino !== null) {
+        if (i !== destino) return;
+        destino = null;
+        clearTimeout(tDestino);
+      }
+      if (i !== idx) pintar(i);
+    });
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    deck.scrollTo({ left: idx * deck.clientWidth, behavior: 'auto' });
+  });
+  btnAtras.addEventListener('click', function () { ir(idx - 1); });
+  btnSigue.addEventListener('click', function () {
+    if (idx === N - 1) terminar(); else ir(idx + 1);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(idx + 1); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(idx - 1); }
+  });
+
+  $('listo').hidden = !terminada;
+  pintar(0);
+
+  /* ---------- El reto: cuántas presentaciones hizo esta semana ----------
+     La semana va de lunes a domingo (hora de Lima) y el lunes empieza de cero. «Tu mejor semana» sale de las semanas
+     anteriores, así «Quitar una» no la infla. */
+  var META = 4;
+  function hoyLima() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  /* El lunes de la semana de ese día (AAAA-MM-DD). */
+  function lunesDe(dia) {
+    var p = dia.split('-');
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+    return d.toISOString().slice(0, 10);
+  }
+  var reto = guardado.reto && typeof guardado.reto === 'object' ? guardado.reto : {};
+  var semana = typeof reto.semana === 'string' ? reto.semana : null;
+  var pres = typeof reto.pres === 'number' && reto.pres > 0 ? Math.floor(reto.pres) : 0;
+  var mejorAntes = typeof reto.mejorAntes === 'number' && reto.mejorAntes > 0 ? Math.floor(reto.mejorAntes) : 0;
+  /* Si empezó otra semana, la anterior pasa a la cuenta de las mejores semanas y esta empieza de cero. */
+  function alDia() {
+    var esta = lunesDe(hoyLima());
+    if (semana === esta) return false;
+    if (semana) mejorAntes = Math.max(mejorAntes, pres);
+    semana = esta;
+    pres = 0;
+    return true;
+  }
+  function nPres(n) { return n === 1 ? '1 presentación' : n + ' presentaciones'; }
+  function pintarCuenta() {
+    $('pres').textContent = pres;
+    $('pres-estado').textContent = pres === 0 ? 'Esta semana todavía no presentas.'
+      : pres < META ? 'Llevas ' + nPres(pres) + ' esta semana. ¡Sigue!'
+      : 'Meta cumplida: ' + nPres(pres) + ' esta semana. Cada una más suma.';
+    $('contador').classList.toggle('cumplido', pres >= META);
+    $('quitar').disabled = pres === 0;
+    var caja = $('mejor-semana');
+    caja.hidden = mejorAntes <= 0;
+    caja.textContent = 'Tu mejor semana: ' + nPres(Math.max(mejorAntes, pres)) + '.';
+  }
+  function anotar(cambio) {
+    alDia();
+    pres = Math.max(0, pres + cambio);
+    guardar({ reto: { semana: semana, pres: pres, mejorAntes: mejorAntes } });
+    pintarCuenta();
+  }
+  $('hice').addEventListener('click', function () { anotar(1); });
+  $('quitar').addEventListener('click', function () { anotar(-1); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && alDia()) pintarCuenta();
+  });
+  window.addEventListener('pageshow', function () { if (alDia()) pintarCuenta(); });
+  alDia();
+  pintarCuenta();
+
+  /* ---------- La plataforma: la sesión de /asesores/ (mismo sitio), el avance, la siguiente lección y volver ----------
+     Sin sesión o sin internet la lección funciona igual: solo no avisa a la plataforma. */
+  function sesion(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  var tokAsesor = sesion('rw_asesor_token');
+  var tokOficina = sesion('rw_ent_admin');
+  function rpc(fn, args) {
+    return fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Error ' + r.status);
+      return r.json();
+    });
+  }
+  /* El avance es de la asesora (por su celular): la sesión de oficina no lo lleva. */
+  function marcarEnPlataforma(estado) {
+    if (!tokAsesor) return Promise.resolve(null);
+    return rpc('ent_progreso_marcar', { p_token: tokAsesor, p_leccion: LECCION, p_estado: estado })
+      .catch(function () { return null; });
+  }
+  marcarEnPlataforma('visto').then(function (r) {
+    if (!r || r.progreso !== 'completado' || terminada) return;
+    terminada = true;                       /* la terminó antes, en este u otro teléfono */
+    guardar({ terminada: true });
+    $('listo').hidden = false;
+    pintar(idx);
+  });
+
+  /* Al terminar: cuál es la siguiente lección de su módulo, en el orden de la plataforma y sin las ocultas. */
+  function ponerSiguiente(m) {
+    var ls = (m.lecciones || []).filter(function (l) { return l.activo !== false || l.id === LECCION; })
+      .sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
+    var i = -1;
+    ls.forEach(function (l, k) { if (l.id === LECCION) i = k; });
+    var sig = ls[i + 1];
+    $('siguiente').textContent = sig ? 'La siguiente lección de «' + m.titulo + '» es «' + sig.titulo + '».'
+      : 'Terminaste las lecciones de «' + m.titulo + '».';
+  }
+  var tokDatos = tokAsesor || tokOficina;
+  if (tokDatos) {
+    rpc('ent_datos', { p_token: tokDatos }).then(function (d) {
+      var mod = null;
+      ((d && d.modulos) || []).forEach(function (m) {
+        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) mod = m; });
+      });
+      if (mod) ponerSiguiente(mod);
+    }).catch(function () {});
+  }
+
+  /* Volver: si llegó desde Entrenamientos, «atrás» la deja donde estaba; si no, la abre en esta lección. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-volver]'), function (a) {
+    a.href = PLATAFORMA;
+    a.addEventListener('click', function (ev) {
+      if ((document.referrer || '').indexOf(location.origin + '/asesores/') === 0 && history.length > 1) {
+        ev.preventDefault();
+        history.back();
+      }
+    });
+  });
+
+  /* ---------- Práctica: te preguntan en distintos lugares y eliges qué decir ---------- */
+  function barajar(lista) {
+    var b = lista.slice();
+    for (var i = b.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = b[i]; b[i] = b[j]; b[j] = t;
+    }
+    return b;
+  }
+  function practica(cfg) {
+    var chat = $(cfg.chat);
+    var picks = $(cfg.picks);
+    var card = chat.closest('.card');
+    var pasos = cfg.pasos || [];
+    var vuelta = 0;
+    var paso = 0;
+    var tropiezos = 0;
+
+    function burbuja(clase, quien, texto) {
+      var b = crear('div', 'msg ' + clase);
+      b.appendChild(crear('span', 'who', quien));
+      b.appendChild(crear('span', null, texto));
+      chat.appendChild(b);
+      return b;
+    }
+    /* Deja el nodo arriba de la pantalla, bajando dentro de su tarjeta. */
+    function verDesde(nodo) {
+      var tope = nodo.getBoundingClientRect().top - card.getBoundingClientRect().top + card.scrollTop - 12;
+      card.scrollTo({ top: Math.max(0, tope), behavior: suave ? 'smooth' : 'auto' });
+    }
+    function turno(ancla) {
+      var p = pasos[paso];
+      var b = burbuja('ella', p.quien, p.dice);
+      picks.textContent = '';
+      var q = crear('p', 'pick-q');
+      q.appendChild(crear('b', null, p.pregunta));
+      q.appendChild(crear('span', null, 'Toca la frase que dirías:'));
+      picks.appendChild(q);
+      barajar(p.opciones).forEach(function (o, k) {
+        var btn = crear('button', 'opt');
+        btn.type = 'button';
+        btn.appendChild(crear('span', 'letra', 'ABC'.charAt(k))).setAttribute('aria-hidden', 'true');
+        var cuerpo = crear('span', 'opt-c');
+        cuerpo.appendChild(crear('span', 'opt-t', o.t));
+        btn.appendChild(cuerpo);
+        btn.addEventListener('click', function () { elegir(btn, cuerpo, o); });
+        picks.appendChild(btn);
+      });
+      picks.style.minHeight = '';
+      if (ancla) verDesde(ancla === true ? b : ancla);
+    }
+    function elegir(btn, cuerpo, o) {
+      if (btn.disabled) return;
+      if (!o.ok) {
+        tropiezos++;
+        btn.disabled = true;
+        btn.classList.add('is-mal');
+        var fb = crear('span', 'fb');
+        fb.appendChild(crear('strong', null, 'No es por ahí. '));
+        fb.appendChild(document.createTextNode(o.por));
+        cuerpo.appendChild(fb);
+        return;
+      }
+      /* El hueco de las opciones se mantiene para que la pantalla no salte. */
+      picks.style.minHeight = picks.offsetHeight + 'px';
+      picks.textContent = '';
+      var mia = burbuja('yo', 'Tú', o.t);
+      chat.appendChild(crear('p', 'cap', o.por));
+      paso++;
+      var sigue = paso < pasos.length;
+      var espera = '';
+      if (sigue && cfg.ronda) espera = 'Ahora te habla ' + pasos[paso].quien.charAt(0).toLowerCase() + pasos[paso].quien.slice(1) + '…';
+      else if (sigue) espera = pasos[paso].quien + ' responde…';
+      if (espera) picks.appendChild(crear('p', 'espera', espera));
+      verDesde(mia);
+      setTimeout(function () {
+        if (sigue) turno(mia); else fin(mia);
+      }, suave ? 700 : 0);
+    }
+    function fin(ancla) {
+      picks.textContent = '';
+      picks.style.minHeight = '';
+      var caja = crear('div', 'fin');
+      caja.appendChild(crear('h3', null, cfg.fin.titulo));
+      caja.appendChild(crear('p', 'fin-d', cfg.fin.detalle));
+      caja.appendChild(crear('p', null, tropiezos === 0
+        ? 'Te salió a la primera.'
+        : (tropiezos === 1 ? 'Tuviste 1 tropiezo.' : 'Tuviste ' + tropiezos + ' tropiezos.') + ' Practica otra vez hasta que te salga de corrido.'));
+      var otra = crear('button', 'btn ghost chico', cfg.otra || 'Practicar otra vez');
+      otra.type = 'button';
+      otra.addEventListener('click', function () { iniciar(true); });
+      caja.appendChild(otra);
+      picks.appendChild(caja);
+      verDesde(ancla);
+    }
+    function iniciar(aLaVista) {
+      /* En la ronda, cada vuelta trae tres casos distintos: van rotando entre todos los que hay. */
+      if (cfg.casos) {
+        pasos = [0, 1, 2].map(function (k) { return cfg.casos[(vuelta * 3 + k) % cfg.casos.length]; });
+        vuelta++;
+      }
+      paso = 0;
+      tropiezos = 0;
+      chat.textContent = '';
+      picks.textContent = '';
+      turno(false);
+      if (aLaVista) verDesde(chat);
+    }
+    iniciar(false);
+  }
+
+  practica({
+    chat: 'chat-1',
+    picks: 'picks-1',
+    ronda: true,
+    otra: 'Practicar con otros casos',
+    casos: [
+      {
+        quien: 'Tu cuñada', dice: '¡Así que estás en Rena Ware! ¿Cuánto cuesta el filtro?', pregunta: 'Están en una reunión familiar. ¿Qué le dices?',
+        opciones: [
+          { ok: true, t: 'Hay varias promociones y depende de lo que necesites. Te lo explico con calma en tu casa y te llevo un regalo. ¿Te visito mañana o el sábado?', por: 'Así es: sacas la cita. Después cambias de tema y, al despedirte, le recuerdas el día.' },
+          { t: 'Te paso los precios por WhatsApp para que lo veas con calma.', por: 'Sin presentación, le va a parecer caro. Saca la cita.' },
+          { t: 'Hay buenas promociones este mes. ¿No te animas a llevarte uno?', por: 'En una reunión no hay tiempo para presentar. Saca la cita.' }
+        ]
+      },
+      {
+        quien: 'Un compañero', dice: '¿Rena Ware? ¿Y qué venden? Cuéntame.', pregunta: 'En la combi. Él baja en 10 minutos. ¿Qué le dices?',
+        opciones: [
+          { ok: true, t: 'Es mejor verlo con calma: te visito, te lo muestro y te llevo un regalo. ¿Hoy mismo o mañana?', por: 'Así es: en 10 minutos no se presenta. Sacas la cita.' },
+          { t: 'Tenemos ollas, filtros y una cocina de inducción, y ahorita hay promociones…', por: 'En 10 minutos no alcanza para presentar. Saca la cita.' },
+          { t: 'Toma este folleto y me llamas si te interesa algo.', por: 'Así rara vez llaman. Saca la cita: día y hora.' }
+        ]
+      },
+      {
+        quien: 'Una señora', dice: '¿Cuánto está esa olla?', pregunta: 'En tu módulo. ¿Qué le dices?',
+        opciones: [
+          { ok: true, t: 'Tenemos muy buenas promociones, según cuántos son en casa. Se las muestro con calma en su casa, sin compromiso, y le llevo un regalo. ¿Hoy mismo o mañana?', por: 'Así es: en el módulo sacas la cita para visitarla. En «El módulo» verás cómo, paso a paso.' },
+          { t: 'Aquí tiene la lista de precios: mírela con calma y me avisa.', por: 'Sin presentación, todo le va a parecer caro. Saca la cita para visitarla.' },
+          { t: 'Esa olla sola no conviene: mejor llévese el juego completo, que está en promoción.', por: 'Es querer vender sin presentar. Saca la cita para visitarla.' }
+        ]
+      },
+      {
+        quien: 'Una señora', dice: 'Hola, vi su video del filtro. ¿Precio?', pregunta: 'Te escribe por WhatsApp: vio tu publicidad. ¿Qué le respondes?',
+        opciones: [
+          { ok: true, t: '¡Hola! Gracias por escribir. Hay varias promociones y depende de lo que necesite: venga a la oficina y se lo muestro con calma. ¿Hoy mismo o mañana?', por: 'Así es: con las redes, concretas su visita a la oficina.' },
+          { t: 'Hola. Le paso la lista de precios del filtro y de las promociones.', por: 'Por mensaje, sin presentación, le va a parecer caro. Concreta su visita a la oficina.' },
+          { t: 'Hola. Cuando decida qué quiere, me avisa y lo vemos.', por: 'Así se enfría. Concreta su visita a la oficina: día y hora.' }
+        ]
+      },
+      {
+        quien: 'Tu amiga', dice: 'Oye, ¿y cómo te va en Rena Ware?', pregunta: 'Almuerzan juntas. ¿Qué le dices?',
+        opciones: [
+          { ok: true, t: '¡Muy bien! Me encantaría mostrarte lo que hago, con calma, en tu casa, y te llevo un regalo. ¿Te visito mañana o el sábado?', por: 'Así es: en el almuerzo no se presenta. Sacas la cita.' },
+          { t: 'Bien. Oye, hay promociones este mes. ¿No te animas?', por: 'Es querer vender sin presentar: así te dicen que no. Saca la cita.' },
+          { t: 'Bien, aunque está difícil: todos dicen que es caro.', por: 'Le dices que es caro sin que lo haya visto. Saca la cita: en la presentación lo va a valorar.' }
+        ]
+      },
+      {
+        quien: 'Una vecina', dice: '¿Y cuánto cuesta la olla que llevas ahí?', pregunta: 'Te la cruzas en la calle. ¿Qué le dices?',
+        opciones: [
+          { ok: true, t: 'Hay varias promociones. Te lo muestro con calma en tu casa, sin compromiso, y te llevo un regalo. ¿Te visito hoy mismo o mañana?', por: 'Así es: caminando no se presenta. Sacas la cita.' },
+          { t: 'Está en promoción: si la separas hoy, la pagas en cuotas.', por: 'Sin presentación te va a decir: «Ya te aviso, voy a juntar». Saca la cita.' },
+          { t: 'Uy, es caro, pero dura toda la vida.', por: 'Sin presentación, ya le dijiste que es caro. Saca la cita.' }
+        ]
+      }
+    ],
+    fin: { titulo: 'Tres de tres', detalle: 'Donde tengas menos de 30 minutos: saca la cita.' }
+  });
+})();
+</script>
+</body>
+</html>
