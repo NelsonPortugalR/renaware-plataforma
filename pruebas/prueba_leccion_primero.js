@@ -10,9 +10,9 @@ const {prueba, PRIMERO} = require('./leccion_comun');
 const P = prueba('primero-la-cita', PRIMERO);
 const {ok, abrir, cuenta, siguiente, foto, estado, irA, arribaDe, elegir, dedo, rpcs} = P;
 const LECCION = PRIMERO;
-const N = 24;
-const T = {portada: 1, formas: 2, pasos: 3, catalogo: 4, valor: 5, excepcion: 6, tiempo: 7, caro: 8, presenta: 9, cuentas: 10, meta: 11,
-  todo: 12, enamora: 13, deja1: 14, deja2: 15, embudo: 16, familia: 17, combi: 18, lugares: 19, vende: 20, pr1: 21, viene: 22, reto: 23, hoja: 24};
+const N = 25;
+const T = {portada: 1, formas: 2, pasos: 3, actividades: 4, catalogo: 5, valor: 6, excepcion: 7, tiempo: 8, caro: 9, presenta: 10, cuentas: 11,
+  meta: 12, todo: 13, enamora: 14, deja1: 15, deja2: 16, embudo: 17, familia: 18, combi: 19, lugares: 20, vende: 21, pr1: 22, viene: 23, reto: 24, hoja: 25};
 const SIGUIENTE = 'La siguiente lección de «Consigue citas» es «Círculo de influencia».';
 const SIN_SIGUIENTE = 'Sigue con la siguiente lección de «Consigue citas».';
 
@@ -101,6 +101,10 @@ const ponerReto = (page, reto) => page.evaluate(r => {
   await irA(page, T.formas); await foto(page, 'b02-cuatro-formas');
   ok((await lista(page, T.pasos, '.tres li')).join('|') === '1La cita|2La presentación|3El cierre'
     && (await tarjeta(page, T.pasos)).includes('querer vender directo, sin sacar la cita y sin hacer la presentación'), 'una venta, tres pasos, y el error más grande');
+  ok((await lista(page, T.actividades, '.act-t')).join('|') === 'La venta|El liderazgo'
+    && (await lista(page, T.actividades, '.act .pasos li')).join('|') === '1La prospección: sacar citas.|2Hacer presentaciones.|3Cerrar la venta.|4Enseñar a otros a hacer lo mismo.'
+    && (await texto(page, en(T.actividades, '.note'))).includes('la capacitación es importante, y la práctica también'), 'las cuatro actividades clave: la venta y el liderazgo');
+  await irA(page, T.actividades); await foto(page, 'b04-cuatro-actividades');
   const catalogo = await tarjeta(page, T.catalogo);
   ok(catalogo.includes('Rena Ware se vende con presentaciones en el hogar.') && catalogo.includes('cualquier centro comercial') && catalogo.includes('sus beneficios, sus características y la diferencia'),
     'no es de catálogo: necesita explicación');
@@ -210,7 +214,8 @@ const ponerReto = (page, reto) => page.evaluate(r => {
   ok((await texto(page, '#sigue')) === 'Terminé la lección', 'en la última el botón dice «Terminé la lección»');
   const hoja = plano(await texto(page, '.hoja'));
   ok(hoja.includes('Tres pasos: la cita, la presentación y el cierre.') && hoja.includes('Con presentación, el precio le parece adecuado; sin ella, caro.') && hoja.includes('como mínimo, 4 a la semana')
-    && hoja.includes('No vendas los productos: vende la presentación.') && await page.locator('.hoja section').count() === 7, 'la ayuda memoria lleva los pasos, la cita, la meta y dónde');
+    && hoja.includes('enseñar a otros a hacer lo mismo (el liderazgo)') && hoja.includes('No vendas los productos: vende la presentación.') && await page.locator('.hoja section').count() === 8,
+    'la ayuda memoria lleva los pasos, las cuatro actividades, la cita, la meta y dónde');
   await page.click('#sigue'); await page.waitForTimeout(900);
   ok(await page.isVisible('#listo') && await page.isDisabled('#sigue') && (await texto(page, '#sigue')) === 'Lección completada', 'al terminar aparece «Lección completada» y el botón queda así');
   ok((await texto(page, '#siguiente')) === SIN_SIGUIENTE, 'sin sesión no nombra la siguiente lección', await texto(page, '#siguiente'));
@@ -316,7 +321,7 @@ const ponerReto = (page, reto) => page.evaluate(r => {
 
   ({ctx, page} = await abrir(browser, {viewport: {width: 390, height: 800}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark'}));
   await foto(page, 'h01-oscuro-portada');
-  for (const [n, nombre] of [[T.formas, 'h02-oscuro-formas'], [T.valor, 'h05-oscuro-con-y-sin'], [T.todo, 'h12-oscuro-todo'], [T.embudo, 'h16-oscuro-embudo']]) {
+  for (const [n, nombre] of [[T.formas, 'h02-oscuro-formas'], [T.actividades, 'h04-oscuro-actividades'], [T.valor, 'h06-oscuro-con-y-sin'], [T.todo, 'h13-oscuro-todo'], [T.embudo, 'h17-oscuro-embudo']]) {
     await irA(page, n); await foto(page, nombre);
   }
   await irA(page, T.reto);

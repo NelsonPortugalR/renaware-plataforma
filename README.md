@@ -40,7 +40,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   pruebas de cada lección en tarjetas en un celular con Chromium y un Supabase simulado (lo común en
   `pruebas/leccion_comun.js`): `node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright;
   si está instalado global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js` (111 comprobaciones;
-  la de la frase de oro, 121; la del módulo, 144; la del taller de cocina, 121; la de «Primero, la cita», 114).
+  la de la frase de oro, 121; la del módulo, 144; la del taller de cocina, 121; la de «Primero, la cita», 116).
 - `pruebas/prueba_asesores.py` — pruebas de la plataforma de asesores y del modo oficina en un
   Chromium real con un Supabase simulado (`python3 pruebas/prueba_asesores.py [carpeta_capturas]`).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
@@ -349,13 +349,17 @@ simulador responde por defecto como está la base, sin Empiece Ya, y un escenari
 Para la oficina es la misma página con tres pestañas y el **modo edición** (entra por el hub
 con traspaso, o con `#oficina` y la clave).
 
-- **Entrenamientos**: módulos (3–4 lecciones cada uno) → lecciones → materiales. Son ocho, en
-  el orden del trabajo (nombres y orden de Nelson, 2/12/2026): Empieza bien, **Conoce los
-  productos**, Consigue citas, Haz la presentación, Cierra la venta, **Cobra tus comisiones**
-  (abrir cuentas, facturar, declarar; nació el 13/11 como «Cómo cobrar»), Crece tu negocio y
-  Desarrolla tu liderazgo. El pedido y el crédito van en «Cierra la venta» (lección
-  «Contratos: contado y crédito»); un módulo aparte, «Créditos y pedidos», se creó y se
-  retiró ese mismo día.
+- **Entrenamientos**: módulos (3–4 lecciones cada uno) → lecciones → materiales. Son nueve, en
+  el orden del trabajo (nombres y orden de Nelson, 2/12/2026, ordenados el 16/12/2026 por sus
+  **cuatro actividades clave**: la venta es sacar citas, presentar y cerrar; el liderazgo,
+  enseñar a otros a hacer lo mismo): Empieza bien, **Conoce los productos**, Consigue citas,
+  Haz la presentación (en casa, en la oficina, la grupal —el taller de cocina— y el service),
+  Cierra la venta (sus tres partes: cómo dar el precio —el pre-cierre—, manejo de objeciones y
+  la escalera de los seis «no»), **Después del sí** (16/12: el contrato al contado y al
+  crédito), **Cobra tus comisiones** (abrir cuentas, facturar, declarar; nació el 13/11 como
+  «Cómo cobrar»), Crece tu negocio y **Enseña a otros** (antes «Desarrolla tu liderazgo»).
+  Hasta el 16/12 el pedido y el crédito iban en «Cierra la venta»; un módulo aparte, «Créditos
+  y pedidos», se creó y se retiró el 13/11.
   Un módulo puede tener **submódulos** (`ent_modulos.padre_id`, un solo nivel): «Conoce los
   productos» (uso, cuidados, repuestos y reparaciones) tiene uno por producto: Ollas y
   sartenes, Filtros de agua, Cocina de inducción, Extractor, Olla a presión y Purificador de
@@ -408,7 +412,8 @@ con traspaso, o con `#oficina` y la clave).
   módulo» y «Descarga el libro»: el botón baja el primer material visible de tipo «Libro» de la lección
   (el PDF no va en el repositorio, que es público; la oficina lo sube con + Agregar material → Libro;
   si está oculto, solo la oficina lo puede bajar desde la lección, con el aviso de que está oculto).
-  La cuarta, «Taller de cocina» (9/12/2026, en «Haz la presentación», debajo de «La presentación»,
+  La cuarta, «Taller de cocina» (9/12/2026, en «Haz la presentación»; desde el 16/12 la lección se llama
+  «La presentación grupal (taller de cocina)» y va después de «La presentación en casa» y «en la oficina»,
   **oculta hasta que Nelson la revise**; 28 tarjetas), es la presentación en grupo, con las notas de
   la pizarra de Nelson: para qué (clientes, afiliados y, sobre todo, practicar), la meta (2 al mes),
   dónde, cuándo (tú pones la fecha; un día fijo), a quién y cómo invitar (20 a 25, de 1 a 3 días
@@ -418,9 +423,10 @@ con traspaso, o con `#oficina` y la clave).
   lección se ve en la tarjeta de la receta y su primera **guía** (PDF o foto) abre «Ver la receta»;
   la oficina también ve los ocultos, con el aviso. Esta lección no lleva video en el reto.
   La quinta, «Primero, la cita» (16/12/2026, la primera de «Consigue citas», antes de «Círculo de
-  influencia», **oculta hasta que Nelson la revise**; 24 tarjetas), es la explicación inicial que dictó
+  influencia», **oculta hasta que Nelson la revise**; 25 tarjetas), es la explicación inicial que dictó
   Nelson: las cuatro formas de conseguir clientes (mercado caliente y frío), una venta en tres pasos
-  (la cita, la presentación y el cierre), por qué no se vende sin presentación (no es de catálogo; sin
+  (la cita, la presentación y el cierre), las cuatro actividades clave (la venta y enseñar a otros:
+  capacitación y práctica), por qué no se vende sin presentación (no es de catálogo; sin
   presentación le parece caro), la presentación dura de 30 a 60 minutos (en su casa o en la oficina),
   presentar y no vender, las cuentas (de S/ 700 a 1,000 por venta), la meta (una presentación al día;
   como mínimo, 4 a la semana), lo que deja cada presentación, citas → presentaciones → ventas, dónde
@@ -472,4 +478,4 @@ exige un ticket de la oficina (`ent_subida_crear`) y la ruta `<ticket>/<archivo>
 Registrado en `plataforma_modulos` como `entrenamientos` (Equipo) y `listas`
 (Vender, `#listas`), en Vigencia (`clases-nivel-cero`, `listas-digitales`) y en el
 chat (`horario_semana`, `documentos_listas`, `entrenamientos_lecciones`).
-SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página) `sql/20261207_entrenamientos_12_leccion_modulo.sql` (la página de «El módulo» como material oculto y su descripción) `sql/20261209_entrenamientos_13_taller_de_cocina.sql` (la lección «Taller de cocina», oculta, y su página) y `sql/20261216_entrenamientos_14_primero_la_cita.sql` (la lección «Primero, la cita», oculta, primera de «Consigue citas», y su página).
+SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página) `sql/20261207_entrenamientos_12_leccion_modulo.sql` (la página de «El módulo» como material oculto y su descripción) `sql/20261209_entrenamientos_13_taller_de_cocina.sql` (la lección «Taller de cocina», oculta, y su página) `sql/20261216_entrenamientos_14_primero_la_cita.sql` (la lección «Primero, la cita», oculta, primera de «Consigue citas», y su página) y `sql/20261216_entrenamientos_15_cuatro_actividades.sql` (presentación y cierre ordenados por las cuatro actividades clave, el módulo «Después del sí» y «Enseña a otros»).

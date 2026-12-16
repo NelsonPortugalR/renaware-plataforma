@@ -466,6 +466,17 @@ h3 {
 }
 .tres .n { width: 44px; height: 44px; font-size: 19px; }
 
+/* Las cuatro actividades clave: la venta y el liderazgo */
+.actividades { display: grid; gap: 8px; }
+.act { display: grid; gap: 6px; padding: 8px 14px 10px; background: var(--surface); border: 1.5px solid var(--line); border-left: 5px solid var(--brand); border-radius: 6px 14px 14px 6px; }
+.act.lider { border-left-color: var(--accent); }
+.act-t { font-family: var(--font-display); font-weight: 800; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
+.act.lider .act-t { color: var(--accent); }
+.act .pasos { gap: 6px; }
+.act .pasos li { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; font-weight: 600; line-height: 1.25; }
+.act .n { width: 30px; height: 30px; font-size: 15px; }
+.act.lider .n { background: var(--accent); color: var(--surface); }
+
 /* Con y sin presentación */
 .contraste { display: grid; gap: 8px; }
 .contraste p { display: grid; gap: 2px; padding: 12px 14px; border: 1.5px solid; border-radius: 14px; }
@@ -578,7 +589,7 @@ h3 {
   <div class="top-row">
     <a class="salir" href="/asesores/#entrenamientos" data-volver aria-label="Volver a Entrenamientos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></a>
     <p class="top-name">Primero, la cita</p>
-    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 24</p>
+    <p class="top-count" id="cuenta" aria-live="polite">Tarjeta 1 de 25</p>
   </div>
   <div class="bar" id="barra" aria-hidden="true"></div>
 </header>
@@ -592,7 +603,7 @@ h3 {
         <p class="eyebrow">Módulo 3 · Consigue citas</p>
         <h1 id="h-portada">Primero, la cita</h1>
         <p class="cover-sub">Cómo se consiguen clientes en Rena Ware.</p>
-        <p class="cover-meta"><span id="n-tarjetas">24</span> tarjetas · 12 min · con práctica</p>
+        <p class="cover-meta"><span id="n-tarjetas">25</span> tarjetas · 12 min · con práctica</p>
       </div>
       <h3>Lo que te llevas</h3>
       <ul class="llevas">
@@ -639,6 +650,30 @@ h3 {
         <li><span class="n" aria-hidden="true">3</span><span>El cierre</span></li>
       </ol>
       <div class="note"><strong>El error más grande:</strong> querer vender directo, sin sacar la cita y sin hacer la presentación.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-actividades">
+    <div class="in centro apretada">
+      <p class="eyebrow">Para que te vaya bien</p>
+      <h2 id="h-actividades">Cuatro actividades clave</h2>
+      <div class="actividades">
+        <div class="act">
+          <p class="act-t">La venta</p>
+          <ol class="pasos">
+            <li><span class="n" aria-hidden="true">1</span><span>La prospección: sacar citas.</span></li>
+            <li><span class="n" aria-hidden="true">2</span><span>Hacer presentaciones.</span></li>
+            <li><span class="n" aria-hidden="true">3</span><span>Cerrar la venta.</span></li>
+          </ol>
+        </div>
+        <div class="act lider">
+          <p class="act-t">El liderazgo</p>
+          <ol class="pasos">
+            <li><span class="n" aria-hidden="true">4</span><span>Enseñar a otros a hacer lo mismo.</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="note"><strong>Fortalece cada una:</strong> la capacitación es importante, y la práctica también. Mientras más practiques, mejor.</div>
     </div>
   </section>
 
@@ -898,6 +933,10 @@ h3 {
         <section>
           <h3>Cómo se vende</h3>
           <p>Tres pasos: la cita, la presentación y el cierre. Nunca vendas directo, sin cita y sin presentación.</p>
+        </section>
+        <section>
+          <h3>Cuatro actividades clave</h3>
+          <p>Sacar citas, presentar y cerrar (la venta), y enseñar a otros a hacer lo mismo (el liderazgo). Capacítate y practica.</p>
         </section>
         <section>
           <h3>Por qué presentar</h3>

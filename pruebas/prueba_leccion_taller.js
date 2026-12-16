@@ -15,7 +15,7 @@ const T = {portada: 1, para: 2, siembra: 3, meta: 4, casa: 5, lugares: 6, fecha:
   como: 12, dices: 13, pr1: 14, necesitas: 15, falta: 16, receta: 17, orden: 18, inicio: 19, cocinar: 20, videos: 21, promos: 22,
   degusta: 23, final: 24, pr2: 25, acompana: 26, reto: 27, hoja: 28};
 const BASE = SB + '/storage/v1/object/public/entrenamientos/';
-const SIGUIENTE = 'La siguiente lección de «Haz la presentación» es «Guion para dar el precio».';
+const SIGUIENTE = 'La siguiente lección de «Haz la presentación» es «El service (taller de cocina)».';
 const AVISO_SIN_SESION = 'Mira la receta y su video desde Entrenamientos, en la lección «Taller de cocina».';
 
 const guardado = page => page.evaluate(() => JSON.parse(localStorage.getItem('leccion-taller-v1') || '{}'));
@@ -227,7 +227,7 @@ const lista = (page, n, sel) => page.locator(en(n, sel)).allTextContents();
     'al abrirla, la marca vista en la plataforma', rpcs('ent_progreso_marcar'));
   ok(rpcs('ent_datos').length === 1 && rpcs('ent_datos')[0].b.p_token === 'tok-ase', 'y busca la receta de la lección con su sesión');
   ok(await page.isHidden('#receta-video-paso') && await page.isHidden('#receta-btn') && (await texto(page, '#receta-aviso')) === 'La receta y su video: muy pronto aquí.',
-    'si la lección todavía no tiene la receta, lo dice (el video y la guía de «La presentación» no cuentan)');
+    'si la lección todavía no tiene la receta, lo dice (el video y la guía de «La presentación en casa» no cuentan)');
   ok((await texto(page, '#siguiente')) === SIGUIENTE, 'dice cuál es la siguiente lección, en el orden de la plataforma', await texto(page, '#siguiente'));
   await irA(page, N);
   await page.click('#sigue'); await page.waitForTimeout(800);

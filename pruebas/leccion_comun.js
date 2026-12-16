@@ -42,7 +42,7 @@ function prueba(clave, leccion) {
   // plataforma ya la tiene completada; falla: ent_datos se cae; fraseOculta: «La frase de oro» oculta a las asesoras;
   // tallerOculto y primeroOculto: lo mismo con «Taller de cocina» y con «Primero, la cita». Los módulos vienen como
   // los manda ent_datos: a la asesora no le llegan las lecciones ocultas; a la oficina, sí. «El Facebook» y «La
-  // presentación» traen un video: el de otra lección no debe salir en esta.
+  // presentación en casa» traen un video: el de otra lección no debe salir en esta.
   function datos(tok) {
     const oficina = tok === 'tok-adm';
     const recursos = id => (id === leccion ? P.ESC.recursos || [] : []);
@@ -53,10 +53,11 @@ function prueba(clave, leccion) {
       {id: MODULO, titulo: 'El módulo', orden: 4, activo: true, recursos: recursos(MODULO)},
       {id: 'facebook', titulo: 'El Facebook', orden: 5, activo: true, recursos: [{id: 'x1', tipo: 'video', ruta: 'otra/video.mp4', activo: true}]}];
     const presentacion = [
-      {id: 'presentacion', titulo: 'La presentación', orden: 1, activo: true, recursos: [{id: 'x2', tipo: 'video', ruta: 'otra/presentacion.mp4', activo: true}, {id: 'x3', tipo: 'guia', ruta: 'otra/guia.pdf', activo: true}]},
-      {id: TALLER, titulo: 'Taller de cocina', orden: 2, activo: !P.ESC.tallerOculto, recursos: recursos(TALLER)},
-      {id: 'precio', titulo: 'Guion para dar el precio', orden: 3, activo: true, recursos: []},
-      {id: 'guiones', titulo: 'Guiones de venta de productos', orden: 4, activo: true, recursos: []}];
+      {id: 'presentacion', titulo: 'La presentación en casa', orden: 1, activo: true, recursos: [{id: 'x2', tipo: 'video', ruta: 'otra/presentacion.mp4', activo: true}, {id: 'x3', tipo: 'guia', ruta: 'otra/guia.pdf', activo: true}]},
+      {id: 'oficina', titulo: 'La presentación en la oficina', orden: 2, activo: true, recursos: []},
+      {id: TALLER, titulo: 'La presentación grupal (taller de cocina)', orden: 3, activo: !P.ESC.tallerOculto, recursos: recursos(TALLER)},
+      {id: 'service', titulo: 'El service (taller de cocina)', orden: 4, activo: true, recursos: []},
+      {id: 'guiones', titulo: 'Guiones de venta de productos', orden: 5, activo: true, recursos: []}];
     return {rol: oficina ? 'admin' : 'asesor', archivos_base: SB + '/storage/v1/object/public/entrenamientos/',
       modulos: [{id: 'm2', titulo: 'Consigue citas', lecciones: lecciones.filter(l => oficina || l.activo)},
                 {id: 'm4', titulo: 'Haz la presentación', lecciones: presentacion.filter(l => oficina || l.activo)}]};
