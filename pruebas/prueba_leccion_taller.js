@@ -16,7 +16,7 @@ const T = {portada: 1, para: 2, siembra: 3, meta: 4, casa: 5, lugares: 6, fecha:
   degusta: 23, final: 24, pr2: 25, acompana: 26, reto: 27, hoja: 28};
 const BASE = SB + '/storage/v1/object/public/entrenamientos/';
 const SIGUIENTE = 'La siguiente lección de «Haz la presentación» es «El service (taller de cocina)».';
-const AVISO_SIN_SESION = 'Mira la receta y su video desde Entrenamientos, en la lección «Taller de cocina».';
+const AVISO_SIN_SESION = 'Mira la receta y su video desde Entrenamientos, en la lección «La presentación grupal (taller de cocina)».';
 
 const guardado = page => page.evaluate(() => JSON.parse(localStorage.getItem('leccion-taller-v1') || '{}'));
 const texto = (page, sel) => page.textContent(sel);
