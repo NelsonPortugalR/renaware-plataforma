@@ -40,7 +40,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   pruebas de cada lección en tarjetas en un celular con Chromium y un Supabase simulado (lo común en
   `pruebas/leccion_comun.js`): `node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright;
   si está instalado global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js` (111 comprobaciones;
-  la de la frase de oro, 121; la del módulo, 144; la del taller de cocina, 121; la de «Primero, la cita», 116).
+  la de la frase de oro, 127; la del módulo, 144; la del taller de cocina, 121; la de «Primero, la cita», 116).
 - `pruebas/prueba_asesores.py` — pruebas de la plataforma de asesores y del modo oficina en un
   Chromium real con un Supabase simulado (`python3 pruebas/prueba_asesores.py [carpeta_capturas]`).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
@@ -394,7 +394,9 @@ con traspaso, o con `#oficina` y la clave).
   puntas, la lista de 10, el cierre, cinco respuestas, dos prácticas, «Mantén el contacto», el reto
   de las 10 llamadas y la ayuda memoria. La segunda, «La frase de oro» (6/12/2026, debajo del
   círculo, **oculta hasta que Nelson la revise**), es para el día a día: la frase («Estoy trabajando
-  en Rena Ware. ¿Has escuchado de Rena Ware?»), dónde decirla, por qué funciona (60 años y más de 3
+  en Rena Ware. ¿Has escuchado de Rena Ware?»), dónde decirla, cómo llegar a ella conversando
+  («Primero conversa», 18/12/2026: desde lo que estás haciendo, preguntando primero o con los folletos a
+  la vista, los mismos tres caminos del video de la lección), por qué funciona (60 años y más de 3
   millones de clientes), las 4 respuestas, el mismo cierre, dos prácticas, el mensaje para retomar por
   WhatsApp (se copia con un toque) y el reto «Dila 10 veces hoy» con una cuenta del día que empieza de
   cero cada día (hora de Lima) y guarda el mejor día, solo en el teléfono. La tercera, «El módulo»

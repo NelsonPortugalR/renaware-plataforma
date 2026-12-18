@@ -9,8 +9,8 @@ const {prueba, FRASE} = require('./leccion_comun');
 const P = prueba('frase-de-oro', FRASE);
 const {ok, abrir, cuenta, siguiente, foto, estado, irA, arribaDe, elegir, dedo, rpcs, SB} = P;
 const LECCION = FRASE;
-const N = 16;
-const T = {portada: 1, idea: 2, donde: 3, frase: 4, voz: 5, porque: 6, kit: 7, resp: 8, cierre: 9, final: 10, veces: 11, pr1: 12, pr2: 13, numero: 14, reto: 15, hoja: 16};
+const N = 17;
+const T = {portada: 1, idea: 2, donde: 3, frase: 4, voz: 5, conversa: 6, porque: 7, kit: 8, resp: 9, cierre: 10, final: 11, veces: 12, pr1: 13, pr2: 14, numero: 15, reto: 16, hoja: 17};
 const CON_VIDEO = 'Después de ver el video, sal y dila. Cada vez que la digas, toca «La dije».';
 const MENSAJE = 'Hola, te saluda [tu nombre]. Nos conocimos en [el lugar] y conversamos sobre Rena Ware. Quedamos en coordinar esta semana: ¿cómo está tu tiempo el viernes o de pronto el sábado?';
 
@@ -69,7 +69,7 @@ const texto = (page, sel) => page.textContent(sel);
   ok(await cuenta(page) === 'Tarjeta ' + (N - 1) + ' de ' + N, '«Atrás» vuelve a la anterior', await cuenta(page));
 
   /* Las que enseñan caben en una sola pantalla */
-  for (const n of [T.portada, T.idea, T.donde, T.frase, T.voz, T.porque, T.kit, T.cierre, T.final, T.veces]) {
+  for (const n of [T.portada, T.idea, T.donde, T.frase, T.voz, T.conversa, T.porque, T.kit, T.cierre, T.final, T.veces]) {
     await irA(page, n);
     e = await estado(page);
     ok(e.largo <= e.alto, 'la tarjeta ' + n + ' cabe en una pantalla', e);
@@ -77,7 +77,7 @@ const texto = (page, sel) => page.textContent(sel);
 
   /* La idea y dónde decirla */
   await irA(page, T.idea);
-  ok((await texto(page, '#h-idea')) === 'Donde vayas, dila.' && (await page.textContent('.card:nth-child(2)')).includes('En el círculo de influencia te sientas a llamar.'),
+  ok((await texto(page, '#h-idea')) === 'Donde vayas, dila.' && (await page.textContent('.card:nth-child(' + T.idea + ')')).includes('En el círculo de influencia te sientas a llamar.'),
     'la idea: donde vayas, dila; y la diferencia con el círculo de influencia');
   await irA(page, T.donde);
   await page.waitForTimeout(3000);
@@ -90,20 +90,33 @@ const texto = (page, sel) => page.textContent(sel);
   await irA(page, T.frase); await foto(page, 'c04-frase');
   ok((await page.locator('.frase b').allTextContents()).join('|') === 'Estoy trabajando en Rena Ware.|¿Has escuchado de Rena Ware?', 'la frase de oro es la de Nelson, en sus dos partes');
   await irA(page, T.voz);
-  ok((await texto(page, '.card:nth-child(5) .say')) === 'Estoy trabajando en Rena Ware. ¿Has escuchado de Rena Ware?', 'y de corrido, para decirla en voz alta');
+  ok((await texto(page, '.card:nth-child(' + T.voz + ') .say')) === 'Estoy trabajando en Rena Ware. ¿Has escuchado de Rena Ware?', 'y de corrido, para decirla en voz alta');
   for (let i = 0; i < 3; i++) await page.click('#voz-btn');
   ok((await texto(page, '#voz-estado')).startsWith('Listo: 3 de 3') && await page.isDisabled('#voz-btn'), 'decirla en voz alta llega a 3 de 3', await texto(page, '#voz-estado'));
 
+  /* Primero conversa: los tres caminos para llegar a la frase */
+  await irA(page, T.conversa); await foto(page, 'c06-conversa');
+  ok((await texto(page, '#h-conversa')) === 'Primero conversa' && (await texto(page, '.card:nth-child(' + T.conversa + ') .eyebrow')) === 'Paso 2 de 4 · Antes de la frase',
+    'después de decirla en voz alta viene «Primero conversa», dentro del paso 2');
+  ok((await texto(page, '.card:nth-child(' + T.conversa + ')')).includes('Según con quién hables'), 'el camino depende de con quién hablas');
+  ok((await page.locator('.puentes b').allTextContents()).join('|') === 'Desde lo que estás haciendo|Pregunta primero: te van a preguntar|Que te vean con tus folletos',
+    'los tres caminos, en su orden y con los mismos nombres que en el video');
+  const ejemplos = await page.locator('.puentes small').allTextContents();
+  ok(ejemplos[0].includes('como me enseñaron en mi trabajo') && ejemplos[1].includes('¿Siempre has trabajado de estilista?') && ejemplos[2].includes('¿Estás en Rena Ware?'),
+    'cada camino con su ejemplo: el mercado, la peluquería y los folletos', ejemplos);
+  ok((await texto(page, '.card:nth-child(' + T.conversa + ') .note')) === 'No la sueltes de golpe: dila cuando te pregunten por tu trabajo.' && !(await texto(page, '.puentes')).includes('Estoy trabajando en Rena Ware'),
+    'no la sueltes de golpe: la frase va cuando te preguntan por tu trabajo');
+
   /* Por qué funciona y el kit */
   await irA(page, T.porque); await foto(page, 'c06-porque');
-  const porque = await texto(page, '.card:nth-child(6)');
+  const porque = await texto(page, '.card:nth-child(' + T.porque + ')');
   ok(porque.includes('más de 60 años en el Perú') && porque.includes('más de 3 millones de clientes') && porque.includes('Mientras más personas sepan que estás en Rena Ware, mejor.'),
     'los 60 años, los 3 millones de clientes y «mientras más personas sepan, mejor»');
   const necesita = await page.locator('.necesita li').allTextContents();
   ok(necesita.length === 4 && necesita[0] === 'Repuestos.' && necesita[1] === 'Ayuda para usar sus productos.' && necesita[2].includes('más pequeñas porque los hijos ya tienen su casa')
     && necesita[2].includes('más grandes porque la familia creció') && necesita[3] === 'El filtro de agua.', 'lo que necesitan los clientes, como lo contó Nelson', necesita);
   await irA(page, T.kit);
-  ok((await texto(page, '.card:nth-child(7) .msg.ella')).includes('¿Estás en Rena Ware?'), 'con el kit a la vista, te preguntan «¿Estás en Rena Ware?»');
+  ok((await texto(page, '.card:nth-child(' + T.kit + ') .msg.ella')).includes('¿Estás en Rena Ware?'), 'con el kit a la vista, te preguntan «¿Estás en Rena Ware?»');
 
   /* Las 4 respuestas: llegan cerradas y cada una se abre al tocarla */
   await irA(page, T.resp);
@@ -116,15 +129,15 @@ const texto = (page, sel) => page.textContent(sel);
   ok(resp[1] === 'No te preocupes, el objetivo no es que compres. Mi trabajo es dar a conocer: con solo escuchar la presentación participarás en un sorteo, y te llevo tu regalo, sin compromiso.', '«Son caras» lleva la respuesta de Nelson', resp[1]);
   ok(resp[2] === 'Para eso estamos los asesores: yo te apoyo con eso.', '«Se me quema todo»: para eso estamos los asesores', resp[2]);
   ok(resp[3].startsWith('Mi trabajo es dar a conocer nuestro sistema de cocina saludable.') && resp[3].includes('participarás de un sorteo gratis, sin compromiso'), '«No he escuchado»: qué haces, el regalo y el sorteo', resp[3]);
-  ok((await texto(page, '.card:nth-child(8) .note')).includes('«¿Te visito hoy mismo o mañana?»'), 'después de cada respuesta se pide la cita');
+  ok((await texto(page, '.card:nth-child(' + T.resp + ') .note')).includes('«¿Te visito hoy mismo o mañana?»'), 'después de cada respuesta se pide la cita');
 
   /* El cierre, igual que en el círculo de influencia */
   await irA(page, T.cierre);
   ok(await page.locator('.escalera li').count() === 3 && (await texto(page, '.escalera')).includes('¿A las 4 o a las 5?'), 'la escalera de 3 escalones');
   await irA(page, T.final);
-  ok((await texto(page, '.card:nth-child(10) .say')) === 'Excelente, a las 5 estoy en tu casa. Ah, me olvidaba: ¿estará tu esposo en casa, para que vea también la presentación y llevarle también su regalo?',
+  ok((await texto(page, '.card:nth-child(' + T.final + ') .say')) === 'Excelente, a las 5 estoy en tu casa. Ah, me olvidaba: ¿estará tu esposo en casa, para que vea también la presentación y llevarle también su regalo?',
     'la pregunta final es la misma del círculo de influencia');
-  ok((await texto(page, '.card:nth-child(10) .note')).includes('su nombre, su dirección y su número'), 'y pide anotar sus datos en el momento');
+  ok((await texto(page, '.card:nth-child(' + T.final + ') .note')).includes('su nombre, su dirección y su número'), 'y pide anotar sus datos en el momento');
 
   /* Cuántas veces al día */
   await irA(page, T.veces); await foto(page, 'e11-veces');
@@ -203,7 +216,7 @@ const texto = (page, sel) => page.textContent(sel);
   ok((await texto(page, '#sigue')) === 'Terminé la lección', 'en la última el botón dice «Terminé la lección»');
   const hoja = await texto(page, '.hoja');
   ok(hoja.includes('«Estoy trabajando en Rena Ware. ¿Has escuchado de Rena Ware?»') && hoja.includes('«Se me quema todo»') && hoja.includes('Dila 10 veces al día.')
-    && hoja.includes('tu opinión vale el doble'), 'la ayuda memoria lleva la frase, las respuestas y la meta');
+    && hoja.includes('tu opinión vale el doble') && hoja.includes('Primero conversa') && hoja.includes('con tus folletos a la vista'), 'la ayuda memoria lleva la frase, primero conversar, las respuestas y la meta');
   await page.click('#sigue'); await page.waitForTimeout(900);
   ok(await page.isVisible('#listo') && await page.isDisabled('#sigue') && (await texto(page, '#sigue')) === 'Lección completada', 'al terminar aparece «Lección completada» y el botón queda así');
   ok(await page.getAttribute('#listo a[data-volver]', 'href') === '/asesores/#entrenamientos&leccion=' + LECCION && (await texto(page, '#listo a[data-volver]')) === 'Volver a Entrenamientos',

@@ -485,6 +485,22 @@ h3 {
 .frase b { display: block; font-family: var(--font-display); font-weight: 800; font-size: clamp(21px, 6vw, 25px); line-height: 1.2; }
 .frase small { display: block; margin-top: 4px; font-size: 15.5px; color: var(--muted); }
 
+/* Primero conversa: tres caminos para llegar a la frase */
+.puentes { display: grid; gap: 6px; }
+.puentes li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.puentes .n { width: 30px; height: 30px; font-size: 15px; }
+.puentes b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 16px; line-height: 1.2; }
+.puentes small { display: block; margin-top: 2px; font-size: 15.5px; line-height: 1.3; color: var(--muted); }
+
 /* Por qué funciona */
 .necesita { display: grid; gap: 7px; }
 .necesita li { position: relative; padding-left: 24px; }
@@ -598,7 +614,7 @@ h3 {
         <p class="eyebrow">Módulo 3 · Consigue citas</p>
         <h1 id="h-portada">La frase de oro</h1>
         <p class="cover-sub">Cómo conseguir clientes en el día a día.</p>
-        <p class="cover-meta"><span id="n-tarjetas">16</span> tarjetas · 10 min · con práctica</p>
+        <p class="cover-meta"><span id="n-tarjetas">17</span> tarjetas · 10 min · con práctica</p>
       </div>
       <h3>Lo que te llevas</h3>
       <ul class="llevas">
@@ -663,6 +679,20 @@ h3 {
         <p class="voz-estado" id="voz-estado" aria-live="polite">Llevas 0 de 3.</p>
       </div>
       <div class="note"><strong>Que te salga natural,</strong> como quien cuenta una novedad.</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-conversa">
+    <div class="in">
+      <p class="eyebrow">Paso 2 de 4 · Antes de la frase</p>
+      <h2 id="h-conversa">Primero conversa</h2>
+      <p>Según con quién hables, llega a ella así:</p>
+      <ol class="puentes">
+        <li><span class="n" aria-hidden="true">1</span><span><b>Desde lo que estás haciendo</b><small>«Es para un guiso sano, como me enseñaron en mi trabajo.»</small></span></li>
+        <li><span class="n" aria-hidden="true">2</span><span><b>Pregunta primero: te van a preguntar</b><small>«¿Siempre has trabajado de estilista?»</small></span></li>
+        <li><span class="n" aria-hidden="true">3</span><span><b>Que te vean con tus folletos</b><small>Te preguntan: «¿Estás en Rena Ware?»</small></span></li>
+      </ol>
+      <div class="note"><strong>No la sueltes de golpe:</strong> dila cuando te pregunten por tu trabajo.</div>
     </div>
   </section>
 
@@ -841,6 +871,10 @@ h3 {
         <section>
           <h3>La frase de oro</h3>
           <p>«Estoy trabajando en Rena Ware. ¿Has escuchado de Rena Ware?»</p>
+        </section>
+        <section>
+          <h3>Primero conversa</h3>
+          <p>Llega a la frase desde lo que estás haciendo, preguntando tú primero o con tus folletos a la vista.</p>
         </section>
         <section>
           <h3>Dónde</h3>
