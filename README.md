@@ -40,7 +40,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   pruebas de cada lección en tarjetas en un celular con Chromium y un Supabase simulado (lo común en
   `pruebas/leccion_comun.js`): `node pruebas/prueba_leccion.js [carpeta_capturas]`, necesita playwright;
   si está instalado global: `NODE_PATH=$(npm root -g) node pruebas/prueba_leccion.js` (111 comprobaciones;
-  la de la frase de oro, 127; la del módulo, 144; la del taller de cocina, 121; la de «Primero, la cita», 116).
+  la de la frase de oro, 128; la del módulo, 144; la del taller de cocina, 121; la de «Primero, la cita», 116).
 - `pruebas/prueba_asesores.py` — pruebas de la plataforma de asesores y del modo oficina en un
   Chromium real con un Supabase simulado (`python3 pruebas/prueba_asesores.py [carpeta_capturas]`).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
