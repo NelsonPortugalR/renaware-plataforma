@@ -155,12 +155,15 @@ const texto = (page, sel) => page.textContent(sel);
   e = await estado(page);
   ok(e.tarjeta === T.pr1 && e.desfase === 0, 'la práctica no mueve la tarjeta de lado', e);
   for (const trozo of ['Mi trabajo es dar a conocer nuestro sistema', '¿Te visito hoy mismo o mañana?', '¿En la mañana o en la tarde?', '¿A las 4 o a las 5?',
-                       '¿estará tu esposo en casa, para que vea', 'Dime tu nombre, tu dirección y tu número']) {
+                       '¿estará tu esposo en casa, para que vea', 'Dime tu nombre y tu número']) {
     await elegir(page, 'picks-1', trozo); await page.waitForTimeout(1500);
   }
   ok((await texto(page, '#picks-1 .fin h3')) === 'Cita en tu agenda' && (await texto(page, '#picks-1 .fin')).includes('Tuviste 1 tropiezo.'), 'termina en «Cita en tu agenda» y cuenta 1 tropiezo', await texto(page, '#picks-1 .fin'));
   ok(await page.locator('#chat-1 .msg.yo').count() === 7 && (await page.locator('#chat-1 .msg.ella').last().textContent()).includes('Soy Juana'),
     'la conversación tiene 7 momentos y la casera da sus datos', await page.locator('#chat-1 .msg.yo').count());
+  ok((await texto(page, '#chat-1')).includes('¿es calle o avenida?') && (await texto(page, '#picks-1 .fin')).includes('ahí estaré en tu casa. Ahí nos vemos mañana')
+     && !(await page.content()).includes('para confirmar'),
+     'cierra pidiendo la dirección («¿es calle o avenida?») y despidiéndose con «ahí estaré en tu casa», sin «te escribo para confirmar»');
   await foto(page, 'f12-practica-1');
   await page.click('#picks-1 .fin button'); await page.waitForTimeout(900);
   ok(await page.locator('#chat-1 .msg').count() === 1 && await page.locator('#picks-1 .opt').count() === 3, '«Practicar otra vez» la reinicia');
