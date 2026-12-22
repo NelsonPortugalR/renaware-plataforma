@@ -734,7 +734,9 @@ begin
       v_found := found;
     end if;
     if not v_found then return null; end if;
-    v_desc := round(x.vc * 0.15 * 1.18);
+    -- lo mismo que muestra Precios y promociones en «Menos tu descuento»: desde el 22/12/2026 el precio de autocompra
+    -- va hacia arriba, al sol entero, así que el descuento es lo que queda (antes: round(x.vc * 0.15 * 1.18))
+    v_desc := x.precio - ceil(round(x.precio - x.vc * 0.15 * 1.18, 2));
     o := ts_opc_soles(v_desc, array[x.vc * 0.15, x.precio * 0.15, x.precio * 0.10, x.precio * 0.15 * 1.18, x.vc * 0.30]);
     return ts_q(p_paso,
       format('Te autocompras %s, que cuesta %s. ¿Cuánto te descuentan?',
