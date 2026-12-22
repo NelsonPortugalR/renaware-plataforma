@@ -405,7 +405,7 @@ con traspaso, o con `#oficina` y la clave).
   calle) y sus correcciones del mismo día (27 tarjetas): dónde ponerlo (los dos tipos de mercado, ferias,
   tienda), cuánto cuesta, qué llevar (un dibujo: a la vista y guardado), el sorteo del mes (foto del
   premio, cantidad y fecha en `#sorteo-vigente`, con `data-fecha`: pasada esa fecha, hora de Lima, se
-  oculta solo y pide preguntar en la oficina por el próximo; para cambiarlo, reemplazar `joyita.jpg`,
+  oculta solo y pide preguntar en la oficina por el próximo; para cambiarlo, reemplazar `bowls.jpg`,
   el texto y la fecha), el sorteo en tres partes (inscribir, la transición, la cita), las reglas y la
   postura, la marca de cada tarjeta (** * ? X) al inscribir, el precio (cuatro pasos, con la respuesta a
   «¿cuántos son en casa?» para tocar, y «Solo dígame el precio»), los perfiles,

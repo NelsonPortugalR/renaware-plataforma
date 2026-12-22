@@ -112,7 +112,8 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
     'qué llevas, dibujado: a la vista y guardado', mesa);
   ok((await tarjeta(page, T.llevas)).includes('no los saques en el módulo'), 'y dice que las promociones y listas no se sacan');
   ok(await page.evaluate(() => { const i = document.querySelector('#sorteo-vigente img'); return i.complete && i.naturalWidth > 0; }), 'la foto del premio carga desde el propio sitio');
-  ok((await texto(page, '.premio-n')) === '8 joyitas' && (await texto(page, '.premio-f')) === 'Sorteo: 14 de diciembre de 2026', 'el sorteo del mes: 8 joyitas, el 14 de diciembre de 2026');
+  ok((await texto(page, '.premio-n')) === '8 ganadores' && (await texto(page, '.premio-q')) === 'Un juego de bowls de 3 piezas para cada uno, a nivel nacional'
+    && (await texto(page, '.premio-f')) === 'Sorteo: martes 9 de marzo de 2027', 'el próximo sorteo: 8 juegos de bowls, el martes 9 de marzo de 2027');
   ok((await texto(page, '#tambien-ganas')) === 'Si gana alguien que inscribiste, tú también ganas. Mientras más personas inscribas, más opciones tienes de ganar.',
     'si gana alguien que inscribiste, la asesora también gana: mientras más inscriba, más opciones');
 
@@ -262,7 +263,7 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
   await ctx.close();
 
   /* ---------- El sorteo del mes vence solo: hasta su fecha se ve; después, pide preguntar por el próximo ---------- */
-  for (const [cuando, visto] of [['2026-12-14T15:00:00Z', true], ['2026-12-15T15:00:00Z', false]]) {
+  for (const [cuando, visto] of [['2027-03-09T15:00:00Z', true], ['2027-03-10T15:00:00Z', false]]) {
     ({ctx, page} = await abrir(browser, celular));
     await page.clock.setFixedTime(new Date(cuando));
     await page.reload({waitUntil: 'domcontentloaded'}); await page.waitForTimeout(400);

@@ -561,8 +561,9 @@ h3 {
 
 /* El premio del sorteo */
 .premio { display: grid; justify-items: center; gap: 2px; padding: 12px; background: #FFFFFF; color: #12243A; border: 1.5px solid var(--line); border-radius: 18px; }
-.premio img { display: block; width: min(124px, 36vw); height: auto; }
+.premio img { display: block; width: min(156px, 43vw); height: auto; }
 .premio-n { font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1.1; color: #0B5AA6; }
+.premio-q { font-size: 16.5px; line-height: 1.3; }
 .premio-f { font-weight: 700; font-size: 17px; }
 
 /* Si no contesta: cuándo volver a llamar */
@@ -858,11 +859,12 @@ h3 {
   <section class="card" aria-labelledby="h-premio">
     <div class="in centro apretada">
       <p class="eyebrow">Paso 2 de 4 · El sorteo</p>
-      <h2 id="h-premio">El sorteo de este mes</h2>
-      <div class="premio" id="sorteo-vigente" data-fecha="2026-12-14">
-        <img src="joyita.jpg" width="220" height="220" alt="Una joyita de Rena Ware: olla pequeña de acero con tapa">
-        <p class="premio-n">8 joyitas</p>
-        <p class="premio-f">Sorteo: 14 de diciembre de 2026</p>
+      <h2 id="h-premio">El próximo sorteo</h2>
+      <div class="premio" id="sorteo-vigente" data-fecha="2027-03-09">
+        <img src="bowls.jpg" width="544" height="282" alt="Juego de bowls de Rena Ware: tres tazones de acero de distinto tamaño">
+        <p class="premio-n">8 ganadores</p>
+        <p class="premio-q">Un juego de bowls de 3 piezas para cada uno, a nivel nacional</p>
+        <p class="premio-f">Sorteo: martes 9 de marzo de 2027</p>
       </div>
       <p class="say" id="sorteo-pasado" hidden>Pregunta en la oficina cuál es el próximo sorteo: qué sortean, cuándo y cuántos ganan.</p>
       <p id="tambien-ganas">Si gana alguien que inscribiste, <b>tú también ganas</b>. Mientras más personas inscribas, más opciones tienes de ganar.</p>
@@ -1298,7 +1300,7 @@ h3 {
   $('listo').hidden = !terminada;
   pintar(0);
 
-  /* ---------- El sorteo de este mes: pasada su fecha (hora de Lima), pide preguntar por el próximo ---------- */
+  /* ---------- El próximo sorteo: pasada su fecha (hora de Lima), pide preguntar por el próximo ---------- */
   function hoyLima() {
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date()); }
     catch (e) { return new Date().toISOString().slice(0, 10); }
