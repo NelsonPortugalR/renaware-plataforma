@@ -290,6 +290,22 @@ const ponerReto = (page, reto) => page.evaluate(r => {
   ok(await page.isVisible('#listo') && await page.isDisabled('#sigue') && (await texto(page, '#sigue')) === 'Lección completada', 'si la plataforma ya la tiene completada, la lección también');
   await ctx.close();
 
+  /* El video que la oficina sube a la lección sale en el reto */
+  ({ctx, page} = await abrir(browser, celular, {sesion: 'asesora'}));
+  await irA(page, T.reto);
+  ok(await page.isHidden('#video-paso'), 'la lección sin video: el reto no lo pide');
+  await ctx.close();
+  ({ctx, page} = await abrir(browser, celular, {sesion: 'asesora', esc: {recursos: [
+    {id: 'v0', tipo: 'video', ruta: 'f2/oculto.mp4', activo: false},
+    {id: 'v1', tipo: 'video', titulo: 'Primero, la cita', ruta: 'f2/video-reto.mp4', portada: 'f2/portada.jpg', content_type: 'video/mp4', activo: true}]}}));
+  await irA(page, T.reto);
+  const vid = await page.evaluate(() => { const v = document.querySelector('#video video'); return v && {src: v.getAttribute('src'), poster: v.getAttribute('poster')}; });
+  ok(await page.isVisible('#video-paso') && (await texto(page, '#video-paso h3')) === 'Mira este video ahora' && vid && /\/entrenamientos\/f2\/video-reto\.mp4$/.test(vid.src) && /\/f2\/portada\.jpg$/.test(vid.poster),
+    'con un video visible, el reto lo muestra ahí mismo, con su portada', vid);
+  ok(await page.evaluate(() => { const c = document.getElementById('c-reto'); return c.scrollWidth <= c.clientWidth; }), 'el video no saca nada de lado');
+  await foto(page, 'g24-reto-con-video');
+  await ctx.close();
+
   /* Si la plataforma no responde, la lección funciona igual */
   ({ctx, page} = await abrir(browser, celular, {sesion: 'asesora', esc: {falla: true}}));
   await siguiente(page);

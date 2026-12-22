@@ -10,8 +10,8 @@
 <style>
 /* Lección en tarjetas de Entrenamientos (plataforma de asesores). La abre el botón «Empezar la lección» de su
    lección en /asesores/ (un material «enlace» a esta dirección) y comparte su sesión: al abrirla la marca como
-   vista y «Terminé la lección» la marca como completada. Las letras van en ../fuentes/ (licencia SIL OFL,
-   ahí mismo). */
+   vista, «Terminé la lección» la marca como completada y el video del reto es el video que la oficina sube a esa
+   lección. Las letras van en ../fuentes/ (licencia SIL OFL, ahí mismo). */
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fuentes/montserrat-latin-700-normal.woff2") format("woff2"); }
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fuentes/montserrat-latin-800-normal.woff2") format("woff2"); }
 @font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fuentes/source-sans-3-latin-400-normal.woff2") format("woff2"); }
@@ -408,6 +408,24 @@ h3 {
 .fin-d { font-weight: 700; }
 .fin .btn { margin-top: 4px; background: var(--surface); }
 
+
+/* Reto: el video y la cuenta de la semana */
+.video-paso { display: grid; gap: 10px; }
+.video { overflow: hidden; border-radius: 16px; background: #000; }
+.video video { display: block; width: 100%; max-height: 70vh; background: #000; }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.video.ancho { aspect-ratio: 16 / 9; }
+.video.alto { width: min(100%, calc(70vh * 9 / 16)); aspect-ratio: 9 / 16; margin: 0 auto; }
+.video.enlace {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.video.enlace a.btn { display: inline-grid; place-items: center; min-height: 52px; text-decoration: none; }
+.video.enlace span { font-size: 15.5px; color: var(--muted); }
 
 /* Listas con número: para qué sirve y dónde */
 .pasos { display: grid; gap: 10px; }
@@ -911,6 +929,10 @@ h3 {
     <div class="in">
       <p class="eyebrow acc">Tu reto</p>
       <h2 id="h-reto">Tu semana de presentaciones</h2>
+      <div class="video-paso" id="video-paso" hidden>
+        <h3>Mira este video ahora</h3>
+        <div class="video" id="video"></div>
+      </div>
       <p>Tu meta: <strong>por lo menos 4 presentaciones a la semana.</strong> Cada vez que hagas una, anótala aquí.</p>
       <div class="contador" id="contador">
         <p class="conteo" aria-live="polite"><b id="pres">0</b> <span>de 4</span></p>
@@ -1144,8 +1166,8 @@ h3 {
   alDia();
   pintarCuenta();
 
-  /* ---------- La plataforma: la sesión de /asesores/ (mismo sitio), el avance, la siguiente lección y volver ----------
-     Sin sesión o sin internet la lección funciona igual: solo no avisa a la plataforma. */
+  /* ---------- La plataforma: la sesión de /asesores/ (mismo sitio), el avance, el video, la siguiente lección y volver ----------
+     Sin sesión o sin internet la lección funciona igual: solo no avisa a la plataforma ni muestra el video. */
   function sesion(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   var tokAsesor = sesion('rw_asesor_token');
   var tokOficina = sesion('rw_ent_admin');
@@ -1173,6 +1195,46 @@ h3 {
     pintar(idx);
   });
 
+  function youtubeId(u) {
+    var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+  /* El video del reto es el primer video visible de la lección: un archivo se ve aquí mismo, YouTube también;
+     cualquier otro enlace se abre aparte. */
+  function ponerVideo(r, base) {
+    function completa(x) { return /^https?:\/\//i.test(x) ? x : base + x; }
+    var caja = $('video');
+    caja.textContent = '';
+    caja.className = 'video';
+    var yt = r.ruta ? null : youtubeId(r.url);
+    if (r.ruta) {
+      var v = document.createElement('video');
+      v.controls = true;
+      v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      if (r.portada) v.poster = completa(r.portada);
+      v.src = completa(r.ruta);
+      caja.appendChild(v);
+    } else if (yt) {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + yt + '?rel=0&playsinline=1';
+      f.title = r.titulo || 'Video del reto';
+      f.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      caja.classList.add(/\/shorts\//.test(r.url) ? 'alto' : 'ancho');
+      caja.appendChild(f);
+    } else {
+      caja.classList.add('enlace');
+      var a = crear('a', 'btn primary', 'Ver el video');
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      caja.appendChild(a);
+      caja.appendChild(crear('span', null, 'Se abre aparte. Después vuelve aquí.'));
+    }
+    $('video-paso').hidden = false;
+  }
   /* Al terminar: cuál es la siguiente lección de su módulo, en el orden de la plataforma y sin las ocultas. */
   function ponerSiguiente(m) {
     var ls = (m.lecciones || []).filter(function (l) { return l.activo !== false || l.id === LECCION; })
@@ -1186,11 +1248,15 @@ h3 {
   var tokDatos = tokAsesor || tokOficina;
   if (tokDatos) {
     rpc('ent_datos', { p_token: tokDatos }).then(function (d) {
-      var mod = null;
+      var lec = null, mod = null;
       ((d && d.modulos) || []).forEach(function (m) {
-        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) mod = m; });
+        (m.lecciones || []).forEach(function (l) { if (l.id === LECCION) { lec = l; mod = m; } });
       });
       if (mod) ponerSiguiente(mod);
+      var video = lec && (lec.recursos || []).filter(function (r) {
+        return r.tipo === 'video' && r.activo !== false && (r.ruta || r.url);
+      })[0];
+      if (video) ponerVideo(video, (d && d.archivos_base) || SB_URL + '/storage/v1/object/public/entrenamientos/');
     }).catch(function () {});
   }
 
