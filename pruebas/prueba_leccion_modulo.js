@@ -162,7 +162,7 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
   ok(await page.locator('#picks-1 .opt').count() === 3 && (await page.locator('#picks-1 .opt .letra').allTextContents()).join('') === 'ABC', 'la práctica abre con 3 opciones, cada una con su letra');
   await elegir(page, 'picks-1', 'son ollas de acero');
   ok(await page.locator('#picks-1 .opt.is-mal').count() === 1 && (await texto(page, '#picks-1 .opt.is-mal .fb')).includes('No es por ahí'), 'vender en el módulo queda marcado y dice por qué');
-  for (const trozo of ['inscribiendo gratis para el sorteo', 'Su número de celular es nueve', '¿es calle o avenida…?', 'No le vayan a llevar el premio al vecino',
+  for (const trozo of ['son ocho productos gratis', 'Su número de celular es nueve', '¿es calle o avenida…?', 'No le vayan a llevar el premio al vecino',
                        'Alguna referencia para llegar', 'voy a llevarle un regalo de la compañía', '¿Mañana por la mañana o por la tarde?', '¿Como a las nueve o a las diez?',
                        '¿mañana estará su esposa en casa', 'Mañana le muestro todo con calma']) {
     await elegir(page, 'picks-1', trozo); await page.waitForTimeout(1500);
@@ -186,7 +186,7 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
   await elegir(page, 'picks-2', 'oficina central');
   await elegir(page, 'picks-2', 'con gusto lo reviso y vemos'); await page.waitForTimeout(1500);
   ok((await page.locator('#chat-2 .msg.ella').last().textContent()).includes('¿Cuánto cuesta esa olla?'), 'el tercer caso pregunta el precio');
-  await elegir(page, 'picks-2', 'estamos inscribiendo para un sorteo gratis'); await page.waitForTimeout(1500);
+  await elegir(page, 'picks-2', 'estamos inscribiendo para un sorteo de la empresa'); await page.waitForTimeout(1500);
   ok((await texto(page, '#picks-2 .fin h3')) === 'Tres de tres' && (await texto(page, '#picks-2 .fin')).includes('Tuviste 1 tropiezo.'), 'la ronda termina en «Tres de tres» y cuenta el tropiezo');
   await page.click('#picks-2 .fin button'); await page.waitForTimeout(900);
   ok((await texto(page, '#chat-2 .msg.ella')).includes('Yo quiero trabajar'), 'la segunda vuelta trae los casos que faltaban', await texto(page, '#chat-2 .msg.ella'));
