@@ -343,7 +343,7 @@ demás sigue funcionando. El hub (`/`) ya no le arma un inicio a la asesora: la 
 misma sesión (`rw_asesor_token`, mismo dominio). La dirección vieja `/entrenamientos/` redirige
 conservando la pantalla y el traspaso. SQL en `sql/20261111_asesores.sql` y
 `sql/20261113_asesores_02_empiece_ya_apagado.sql`. Pruebas:
-`python3 pruebas/prueba_asesores.py [carpeta_capturas]` (Chromium real, 275 comprobaciones; el
+`python3 pruebas/prueba_asesores.py [carpeta_capturas]` (Chromium real, 309 comprobaciones; el
 simulador responde por defecto como está la base, sin Empiece Ya, y un escenario aparte lo prende).
 
 ### Entrenamientos, Listas y Horario (dentro de `/asesores/`; la oficina los edita ahí mismo)
@@ -368,16 +368,18 @@ con traspaso, o con `#oficina` y la clave).
      paga su cuota el cliente.
   7. **Cobra tus comisiones**: abrir cuentas, facturar, cuida tu comisión y declarar.
   8. **Crece tu negocio**: tu ascenso (antes «Plan de compensación»), estrategias de afiliación,
-     forma tu equipo, fortalece tu liderazgo y la estructura de reuniones de la oficina.
-  9. **Domina los productos**: los seis submódulos que antes iban en «Conoce los productos».
+     forma tu equipo y fortalece tu liderazgo.
+  9. **Domina los productos**: los seis submódulos que antes iban en «Conoce los productos». Cada
+     uno termina en su lección de **repuestos** o reparaciones (más abajo).
 
   Un décimo, **«Guardado para después»**, está oculto: Royal Prestige vs. Rena Ware y La regla de
   oro. Ese día salieron la presentación en la oficina, el service, los guiones de venta y el módulo
-  «Enseña a otros» (marcados como borrados; no se perdió ninguna fila).
+  «Enseña a otros» (marcados como borrados; no se perdió ninguna fila), y el 31/12, la estructura
+  de reuniones de la oficina.
   Un módulo puede tener **submódulos** (`ent_modulos.padre_id`, un solo nivel): «Domina los
-  productos» (uso, cuidados, repuestos y reparaciones) tiene uno por producto: Ollas y
-  sartenes, Filtros de agua, Cocina de inducción, Extractor, Olla a presión y Purificador de
-  aire (21 lecciones). La lista de entrada muestra solo los módulos principales; al entrar a
+  productos» (uso, cuidados, repuestos y reparaciones) tiene uno por producto: Ollas, Filtros
+  de agua, Cocina de inducción, Extractor, Olla a presión y Purificador de aire (22 lecciones).
+  La lista de entrada muestra solo los módulos principales; al entrar a
   uno con submódulos se ven estos y, dentro de cada uno, sus lecciones. El avance de un módulo
   cuenta también las lecciones de sus submódulos, «Volver» sube un nivel cada vez y, si un
   módulo está oculto, a la asesora tampoco le llegan sus submódulos. En modo edición: «+ Nuevo
@@ -456,15 +458,21 @@ con traspaso, o con `#oficina` y la clave).
   Un **enlace a la misma plataforma** se abre ahí mismo (`enlaceDeCasa`): `…/asesores/#listas` (o `#horario`,
   `#cuentas`, `#zonas`) lleva a esa pantalla y el portal de precios entra con la sesión de la asesora, como desde
   su inicio. Así funciona «Listas de precios y promociones».
-- **Redes sociales** (la quinta lección de «Consigue citas», Nelson, 30/12/2026): las fotos y los videos de cada
-  día para sus estados de WhatsApp y su Facebook, tres por día (8:00, 13:00 y 19:30), con el mensaje breve de
-  Nelson arriba. Sus reglas: **las de hoy** se publican o se descargan (una por una o las tres), **las de los
-  próximos 3 días** se descargan («no más») y **las anteriores salen solo para verlas** (sin botones, sin la
-  opción de descargar del video). «Publicar» abre el menú del teléfono con el archivo y deja copiado su texto
-  (Facebook no lo recibe); si el archivo tardó en bajar, el teléfono pide otro toque y el botón lo dice. En
-  iPhone, «Descargar» pasa por ese mismo menú, para que quede en Fotos; en una computadora no hay «Publicar».
+- **Redes sociales** (la quinta lección de «Consigue citas», Nelson, 30 y 31/12/2026): las fotos y los videos de
+  cada día para sus estados de WhatsApp y su Facebook, tres por día (8:00, 13:00 y 19:30), con el mensaje breve de
+  Nelson arriba. **Un día a la vez**, como una página que gira de lado con las flechas o con el dedo («todo hacia
+  abajo confunde»): las tres salen lado a lado, y a la derecha están **los próximos 3 días**, que se descargan («no
+  más»); a la izquierda, **los anteriores, solo para verlos** (sin botones, sin la opción de descargar del video).
+  **De hoy salen solo las que faltan** (`paginasDeEstados`): cada una se queda media hora después de su hora y la
+  última del día, hasta las 8 de la noche; a las 11 ya no está la de las 8 y a las 8 de la noche lo primero es
+  mañana. La hora es la de Lima según la base (`ahora`), no la del teléfono, y con la página abierta se van solas.
+  «Publicar» abre el menú del teléfono con el archivo y deja copiado su texto (Facebook no lo recibe); si el archivo
+  tardó en bajar, el teléfono pide otro toque y el botón lo dice. Para bajar una sola se toca la foto. En iPhone,
+  «Descargar» pasa por ese mismo menú, para que quede en Fotos; en una computadora (y en Opera de Android, que a
+  WhatsApp le manda solo el texto) no hay «Publicar».
   La lección lo muestra porque tiene como material un enlace a `…/asesores/#estados` (`calendarioDeEstados`); esa
-  misma dirección, mandada por WhatsApp, abre la lección. La oficina ve el calendario entero con el modo edición.
+  misma dirección, mandada por WhatsApp, abre la lección. La oficina, con el modo edición, sigue girando hasta el
+  último día cargado.
   **Datos**: `ent_estados_piezas` (cada foto o video, con su texto y sus rutas) y `ent_estados_dias` (qué va cada
   día y a qué hora), por `ent_estados(p_token)`: a la asesora le manda los últimos 30 días, hoy y los próximos 3;
   lo de más adelante no sale de la base. Vigencia avisa una semana antes de que se acabe (`estados-equipo`).
@@ -472,6 +480,15 @@ con traspaso, o con `#oficina` y la clave).
   una fila nueva en `ent_subidas` (vale 30 minutos) y `python3 herramientas/estados/cargar.py plan.json
   <carpeta del banco> <id de la fila> --cambiadas <piezas del equipo> --desde AAAA-MM-DD --ya <ids ya cargados>
   --subir --sql carga.sql`; después se corre `carga.sql`.
+- **Los repuestos de cada producto** (Nelson, 31/12/2026): la última lección de cada submódulo de «Domina los
+  productos» muestra sus piezas con foto, código y precio al cliente: asas y perillas en Ollas (y aparte, soldadura,
+  pulido y limpieza), cartuchos y piezas en Filtros de agua, revisión y cambios en Cocina de inducción, y las piezas
+  de cada modelo en Extractor, Olla a presión y Purificador de aire. **No se escriben aquí**: salen del catálogo de
+  Precios y promociones por `ent_catalogo(p_token, p_lista, p_secciones)`, así que si allá cambia una pieza, su foto o
+  su precio, cambia aquí. Va plegado por modelo, con la foto del equipo para reconocerlo (uno abierto a la vez); si es
+  un solo equipo, por tipo de pieza. La lección lo muestra porque su material es un enlace a
+  `…/asesores/#repuestos=<familia o grupo>` o `…/asesores/#servicios=<secciones,separadas,por comas>` (`catalogoDe`),
+  con los nombres de `cot_grupos`; esa dirección también abre la lección directamente.
 - **Listas**: la base de documentos por categoría (listas de precios, repuestos
   y servicios, concursos y programas). Cada documento tiene una `clave` estable
   (p. ej. `lista-promo-cliente`) para que otros sistemas jalen el vigente, y
@@ -513,4 +530,4 @@ exige un ticket de la oficina (`ent_subida_crear`) y la ruta `<ticket>/<archivo>
 Registrado en `plataforma_modulos` como `entrenamientos` (Equipo) y `listas`
 (Vender, `#listas`), en Vigencia (`clases-nivel-cero`, `listas-digitales`) y en el
 chat (`horario_semana`, `documentos_listas`, `entrenamientos_lecciones`).
-SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página) `sql/20261207_entrenamientos_12_leccion_modulo.sql` (la página de «El módulo» como material oculto y su descripción) `sql/20261209_entrenamientos_13_taller_de_cocina.sql` (la lección «Taller de cocina», oculta, y su página) `sql/20261216_entrenamientos_14_primero_la_cita.sql` (la lección «Primero, la cita», oculta, primera de «Consigue citas», y su página) `sql/20261216_entrenamientos_15_cuatro_actividades.sql` (presentación y cierre ordenados por las cuatro actividades clave, el módulo «Después del sí» y «Enseña a otros») `sql/20261230_entrenamientos_16_orden_de_modulos.sql` (los módulos y lecciones como los dictó Nelson el 30/12) `sql/20261230_entrenamientos_17_estados.sql` («Redes sociales»: tablas, `ent_estados` y su aviso en Vigencia) y `sql/20261230_entrenamientos_18_estados_enero.sql` (los materiales de las dos lecciones nuevas; el calendario lo carga `herramientas/estados/cargar.py`).
+SQL en `sql/20261104_entrenamientos_01_base.sql`, `_02_datos.sql`, `_03_zoom_sin_asistencia.sql`, `sql/20261106_entrenamientos_04_*.sql`, `sql/20261113_entrenamientos_05_como_cobrar.sql`, `sql/20261119_listas_06_numeros_de_cuenta.sql`, `sql/20261202_entrenamientos_07_domina_los_productos.sql` (los seis módulos de producto), `sql/20261202_entrenamientos_08_secciones.sql` (la sección de cada módulo, ya sin uso), `sql/20261202_entrenamientos_09_submodulos.sql` (submódulos, «Conoce los productos» y los ocho módulos con sus nombres y su orden) `sql/20261206_entrenamientos_10_leccion_circulo.sql` (la lección en tarjetas «Círculo de influencia» como material de su lección) `sql/20261206_entrenamientos_11_frase_de_oro.sql` (la lección «La frase de oro», oculta, y su página) `sql/20261207_entrenamientos_12_leccion_modulo.sql` (la página de «El módulo» como material oculto y su descripción) `sql/20261209_entrenamientos_13_taller_de_cocina.sql` (la lección «Taller de cocina», oculta, y su página) `sql/20261216_entrenamientos_14_primero_la_cita.sql` (la lección «Primero, la cita», oculta, primera de «Consigue citas», y su página) `sql/20261216_entrenamientos_15_cuatro_actividades.sql` (presentación y cierre ordenados por las cuatro actividades clave, el módulo «Después del sí» y «Enseña a otros») `sql/20261230_entrenamientos_16_orden_de_modulos.sql` (los módulos y lecciones como los dictó Nelson el 30/12) `sql/20261230_entrenamientos_17_estados.sql` («Redes sociales»: tablas, `ent_estados` y su aviso en Vigencia) `sql/20261230_entrenamientos_18_estados_enero.sql` (los materiales de las dos lecciones nuevas; el calendario lo carga `herramientas/estados/cargar.py`) y `sql/20261231_entrenamientos_19_repuestos_por_producto.sql` (la hora en `ent_estados`, `ent_catalogo`, las lecciones de repuestos y la salida de la estructura de reuniones).

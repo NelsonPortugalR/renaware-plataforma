@@ -39,8 +39,8 @@ def cat_cuentas():
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000' '1f15c4890000000d49444154789c636000020000050001e2' '26059b0000000049454e44ae426082')
 LECCION_CIRCULO = '1073598c-ba3f-4ced-a397-8a99ee4e4680'     # «Círculo de influencia»: el id que lleva public/lecciones/circulo-de-influencia/
 # «Redes sociales» (30/12/2026): tres piezas por día desde 35 días antes de hoy hasta el 30 de noviembre. Como la función de la
-# base, a la asesora le manda los últimos 30 días, hoy y los próximos 3; a la oficina, todo.
-ESTADOS = {'hay': False, 'modo': 'normal'}      # modo: normal | falla | acabado | demas (la base manda más días de la cuenta)
+# base, a la asesora le manda los últimos 30 días, hoy y los próximos 3; a la oficina, todo. «ahora» es la hora de Lima.
+ESTADOS = {'hay': False, 'modo': 'normal', 'ahora': '07:40'}      # modo: normal | falla | acabado | una (hoy va una sola) | demas (la base manda más días de la cuenta)
 CARPETA_E = '22222222-3333-4444-8555-666666666666'
 def estados(rol):
     import datetime
@@ -54,8 +54,26 @@ def estados(rol):
                     'content_type': 'video/mp4' if formato == 'video' else 'image/jpeg', 'bytes': 1500000 if formato == 'video' else 250000, 'segundos': 45.5 if formato == 'video' else None}
         ps = [pieza(1, '08:00', 'rec', 'Receta', 'video', 'Cerdo con ciruelas', 'Para preparar en casa.'), pieza(2, '13:00', 'promo', 'Promoción · Especial 2', 'foto', 'Juego Gourmet + cocina de inducción', '¿Te interesa? Escríbeme.'),
               pieza(3, '19:30', 'tip', 'Tip', 'foto', '¿Se te quemó la olla?', None)]
-        dias.append({'fecha': (hoy + datetime.timedelta(days=n)).isoformat(), 'piezas': ps[:1] if n == 2 else ps})      # el viernes 6, una sola
-    return {'hoy': '2026-11-04', 'adelante': 3, 'dias': dias}
+        dias.append({'fecha': (hoy + datetime.timedelta(days=n)).isoformat(), 'piezas': ps[:1] if n == 2 or (n == 0 and ESTADOS['modo'] == 'una') else ps})      # el viernes 6, una sola
+    return {'hoy': '2026-11-04', 'ahora': ESTADOS['ahora'], 'adelante': 3, 'dias': dias}
+# Los repuestos de cada producto (31/12/2026), como los manda ent_catalogo. Los precios son inventados.
+FOTOS_R = 'https://renaware-peru.nelson1614.workers.dev/promociones/'
+def catalogo(lista, secciones):
+    pieza = lambda cod, nom, precio, sub=None: {'codigo': cod, 'nombre': nom, 'sub': sub, 'precio': precio, 'foto': FOTOS_R + cod + '.webp'}
+    todo = {'repuestos': {
+        'Filtros de agua': [
+            {'grupo': 'Aqua Nano CTU-500', 'nota': 'Modelo sobre el mostrador.', 'equipos': [{'foto': FOTOS_R + 'eq-ctu.webp', 'nombre': 'Aqua Nano CTU-500'}],
+             'filas': [pieza('000096', 'PRE FILTRO EM PARA AQUA NANO', 100, 'Cartuchos de cambio'), pieza('30311', 'Base superior', 12.5, 'Repuestos del equipo'), pieza('30123', 'Válvula chorro / lluvia', 1250, 'Repuestos del equipo')]},
+            {'grupo': 'Botella filtrante', 'nota': None, 'equipos': [{'foto': FOTOS_R + 'eq-b1.webp', 'nombre': 'Actual'}, {'foto': FOTOS_R + 'eq-b2.webp', 'nombre': '1ra generación'}],
+             'filas': [pieza('31054', 'Piezas de silicona', 13)]}],
+        'Asas y perillas': [{'grupo': 'Asas y perillas', 'nota': 'Para el asa, mira el soporte soldado en la olla.', 'equipos': [],
+             'filas': [pieza('30107', 'Asa pequeña · Soporte moderno, ollas de 1 a 6 L', 24, 'Asas'), pieza('30310', 'Asa mediana · Soporte moderno, ollas de 8 L a más', 25, 'Asas'), pieza('30200', 'Perilla con base', 30, 'Perillas')]}]},
+      'servicios': {
+        'Soldadura': [{'grupo': 'Soldadura', 'nota': 'Se hace en el taller de Lima.', 'equipos': [], 'filas': [{'nombre': 'Soldar el soporte de un asa', 'detalle': 'En la olla.', 'precio': 90, 'texto': None, 'foto': FOTOS_R + 'sv-sol.webp'},
+                       {'nombre': 'Otro trabajo de soldadura', 'detalle': None, 'precio': None, 'texto': 'Según cotización del taller', 'foto': None}]}],
+        'Pulido': [{'grupo': 'Pulido', 'nota': None, 'equipos': [], 'filas': [{'nombre': 'Pulido de olla, sartén o tetera', 'foto': FOTOS_R + 'sv-pul.webp', 'detalle': 'Según el tamaño y la serie', 'texto': 'S/ 110 a 310'}]}]}}
+    aviso = 'Solo al contado. No generan puntos ni valor comisionable.' + (' El pedido de repuestos lo ingresa la oficina.' if lista == 'repuestos' else '')
+    return {'aviso': aviso, 'grupos': [g for x in secciones for g in todo[lista].get(x, [])]}
 def enlace(i, tit, url):
     return {'id': i, 'tipo': 'enlace', 'titulo': tit, 'ruta': None, 'archivo': None, 'bytes': None, 'content_type': None, 'paginas': None, 'portada': None, 'url': url, 'orden': 1, 'activo': True}
 def datos(rol):
@@ -104,6 +122,9 @@ def datos(rol):
         for m in base['modulos']:
             if m['id'] == 'm1': m['lecciones'].append(lec('l8', 'Listas de precios y promociones', None, [enlace('r20', 'Precios y promociones', 'https://renaware-peru.nelson1614.workers.dev'), enlace('r21', 'Listas y fotos', SITIO + '/asesores/#listas')]))
             if m['id'] == 'm2': m['lecciones'].append(lec('l9', 'Redes sociales', 'Fotos y videos listos para tus estados.', [enlace('r22', 'Fotos y videos del día', SITIO + '/asesores/#estados')]))
+            if m['id'] == 'm5': m['lecciones'].append(lec('l10', 'Repuestos: cartuchos y piezas', 'De cada filtro de agua y de la botella filtrante.', [enlace('r23', 'Repuestos con foto y precio', SITIO + '/asesores/#repuestos=Filtros%20de%20agua')]))
+            if m['id'] == 'm3': m['lecciones'] += [lec('l11', 'Repuestos: asas y perillas', 'Cuál le toca a cada olla.', [enlace('r24', 'Repuestos con foto y precio', SITIO + '/asesores/#repuestos=Asas%20y%20perillas')]),
+                                                   lec('l12', 'Reparaciones: soldadura y pulido', None, [enlace('r25', 'Reparaciones con su precio', SITIO + '/asesores/#servicios=Soldadura,Pulido')])]
     if rol != 'admin':   # la función real no manda lo oculto al asesor
         for m in base['modulos']: m['lecciones'] = [l for l in m['lecciones'] if l['activo']]
     return base
@@ -197,6 +218,9 @@ def manejar(route, request):
         if fn == 'ent_estados':
             if ESTADOS['modo'] == 'falla': return route.fulfill(status=500, headers=m, body=json.dumps({'message': 'se cayó algo'}))
             return route.fulfill(status=200, headers=m, body=json.dumps(estados(rol)))
+        if fn == 'ent_catalogo':
+            if ESTADOS['modo'] == 'falla': return route.fulfill(status=500, headers=m, body=json.dumps({'message': 'se cayó algo'}))
+            return route.fulfill(status=200, headers=m, body=json.dumps(catalogo(b['p_lista'], b['p_secciones'])))
         if fn == 'asesor_panel':
             if rol != 'asesor': return route.fulfill(status=400, headers=m, body=json.dumps({'message': 'Sesion invalida'}))
             if PANEL['modo'] == 'falla': return route.fulfill(status=500, headers=m, body=json.dumps({'message': 'se cayó algo'}))
@@ -223,6 +247,7 @@ def manejar(route, request):
         return route.fulfill(status=200, headers={'content-type': 'image/png'}, body=PNG)
     if 'cdnjs' in u or 'fonts.g' in u:
         return route.abort()
+    if u.startswith(FOTOS_R): return route.fulfill(status=200, headers={'content-type': 'image/png'}, body=PNG)
     if 'renaware-peru.nelson1614.workers.dev' in u or 'local-equipo-arequipa' in u:      # los módulos de fuera: basta saber que se llegó
         return route.fulfill(status=200, headers={'content-type': 'text/html'}, body='<title>fuera</title><p id=app>modulo externo</p>')
     return route.continue_()
@@ -559,8 +584,20 @@ with sync_playwright() as pw:
         p = ctx.new_page(); p.on('pageerror', lambda e: errores.append(str(e)))
         p.goto(f'http://127.0.0.1:{PUERTO}/asesores/' + hash); p.wait_for_timeout(600)
         return ctx, p
-    dias_de = lambda p: p.locator('.dia-e h3').all_text_contents()      # también los que están plegados
-    vistas = lambda: len([c for c in llamadas if c[0] == 'ent_progreso_marcar' and c[1].get('p_leccion') == 'l9'])
+    limpio = lambda t: t.replace('\u00a0', ' ').replace('\u2011', '-')
+    cual = lambda p: limpio(p.locator('.dia-nav .cual').inner_text()).split('\n')                      # ['Hoy', 'miércoles 4 de noviembre']
+    horas = lambda p: [limpio(x) for x in p.locator('.tres .hora').all_inner_texts()]
+    botones = lambda p: [x.strip() for x in p.locator('.pagina .mini, .pagina .boton').all_inner_texts()]
+    que_hago = lambda p: p.locator('.que-hago').inner_text()
+    def girar(p, hacia='despues', veces=1):
+        for _ in range(veces): p.click('.gira.' + hacia); p.wait_for_timeout(120)
+    def deslizar(p, dx, dy=0):
+        c = p.context.new_cdp_session(p); m = p.locator('.pagina').bounding_box(); x, y = m['x'] + m['width'] / 2, m['y'] + 160
+        c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+        for k in (1, 2, 3, 4): c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * k / 4, 'y': y + dy * k / 4}]})
+        c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); p.wait_for_timeout(250)
+    pedidos = lambda fn: len([c for c in llamadas if c[0] == fn])
+    vistas = lambda lec='l9': len([c for c in llamadas if c[0] == 'ent_progreso_marcar' and c[1].get('p_leccion') == lec])
     bajadas = lambda n: len([c for c in llamadas if c[0] == 'bajada' and c[1].split('?')[0] == n])
     ESTADOS['hay'] = True
 
@@ -569,93 +606,132 @@ with sync_playwright() as pw:
     ok('Redes sociales' in t and 'Nuevas cada día' in t and 'Enlace' not in t and vistas() == 0, 'En su módulo, «Redes sociales» dice que hay nuevas cada día (no «Enlace»)')
     p.click('text=Redes sociales'); p.wait_for_timeout(500)
     t = texto(p)
-    ok(p.locator('h1').inner_text() == 'Redes sociales' and t.index('Las redes sociales te permiten mostrar que estás en Rena Ware') < t.index('si publicas 3 al día, de manera constante, te conocerán y te buscarán') < t.index('no pienses en el resultado') < t.index('Hoy, miércoles 4 de noviembre'),
+    ok(p.locator('h1').inner_text() == 'Redes sociales' and t.index('publica 3 al día, de manera constante') < t.index('te conocerán y te buscarán') < t.index('No pienses en el resultado') < t.index('Hoy\n'),
        'Primero el mensaje de Nelson, breve, y después las de hoy')
     ok('Fotos y videos listos para tus estados.' not in t and 'Enlaces' not in t and 'en preparación' not in t, 'Sin repetir la descripción ni mostrar el enlace suelto')
     ok(('ent_estados', {'p_token': 'tok-ase'}) in llamadas and vistas() == 1, 'Las pide con su sesión, y al abrirla queda como vista')
-    hoy = [x.replace('\u00a0', ' ') for x in p.locator('.pieza').all_inner_texts()]
-    ok(len(hoy) == 3 and [x.replace('\u00a0', ' ') for x in p.locator('.pieza-h').all_inner_texts()] == ['8:00 a. m.', '1:00 p. m.', '7:30 p. m.'] and 'Cerdo con ciruelas' in hoy[0] and 'Receta · video' in hoy[0] and 'Promoción · Especial 2 · foto' in hoy[1], 'Las tres de hoy, con su hora, su título y qué son')
-    ok(all('Publicar' in x and 'Descargar' in x for x in hoy) and '«Para preparar en casa.»' in hoy[0] and 'Copiar texto' in hoy[0] and 'Copiar texto' not in hoy[2], 'Cada una con «Publicar» y «Descargar», y su texto para copiar (si lleva)')
-    ok(p.locator('h2').all_inner_texts() == ['Hoy, miércoles 4 de noviembre', 'Los próximos 3 días'], 'Dos partes a la vista: hoy y los próximos 3 días')
-    ok(dias_de(p) == ['Mañana, jueves 5 de noviembre', 'Viernes 6 de noviembre', 'Sábado 7 de noviembre', 'Ayer, martes 3 de noviembre', 'Lunes 2 de noviembre', 'Domingo 1 de noviembre', 'Sábado 31 de octubre', 'Viernes 30 de octubre'],
-       'Los próximos 3 días y ni uno más; los anteriores van plegados: ' + str(dias_de(p)))
-    ok(not p.locator('.plegado .dia-e').first.is_visible() and p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Los días anteriores empiezan cerrados, y a 360 px nada desborda')
-    med = p.evaluate("(() => { const a = e => Math.round(e.getBoundingClientRect().height); return {botones: Math.min(...[...document.querySelectorAll('.pieza-b > *, .dia-e-t .mini, .boton')].filter(e => e.offsetParent).map(a)), cortados: [...document.querySelectorAll('.pieza-b > *, .boton, .pieza h3')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)}; })()")
-    ok(med['botones'] >= 44 and not med['cortados'], 'Botones grandes y sin texto cortado: ' + json.dumps(med, ensure_ascii=False))
+    ok(cual(p) == ['Hoy', 'miércoles 4 de noviembre'] and horas(p) == ['8:00 a. m.', '1:00 p. m.', '7:30 p. m.'] and que_hago(p) == 'Publica las 3, cada una a su hora.', 'A las 7:40 salen las tres de hoy, con su hora')
+    cajas = p.eval_on_selector_all('.tres .pieza-m', 'es => es.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })')
+    ok(p.locator('.pagina').count() == 1 and p.locator('#app h2').count() == 0 and len({y for _, y in cajas}) == 1 and len({x for x, _ in cajas}) == 3, 'Las tres lado a lado y un solo día a la vista: nada apilado hacia abajo')
+    ok(botones(p) == ['Publicar', 'Publicar', 'Publicar', 'Descargar las 3'] and 'Descargar los próximos 3 días (5.2 MB)' in limpio(t), 'Con «Publicar» en cada una y un solo botón para bajar las tres: ' + str(botones(p)))
+    ok(p.evaluate("Math.max(...[...document.querySelectorAll('.tres .mini')].map(e => e.getBoundingClientRect().bottom)) <= innerHeight") and p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'En 360 × 640 entra sin bajar: el mensaje, las tres y sus botones; y nada desborda')
+    med = p.evaluate("(() => { const bs = [...document.querySelectorAll('.pagina button, .pagina a')]; return {alto: Math.min(...bs.map(e => Math.round(e.getBoundingClientRect().height))), cortados: bs.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)}; })()")
+    ok(med['alto'] >= 44 and not med['cortados'], 'Botones grandes y sin texto cortado: ' + json.dumps(med, ensure_ascii=False))
     cap(p, '30-redes-hoy')
 
-    # publicar: el menú del teléfono recibe el archivo con su nombre, y el texto queda copiado
-    p.click('.pieza >> nth=0 >> text=Publicar'); p.wait_for_timeout(400)
-    s = p.evaluate('window.__s.hechos')
-    ok(s == [{'texto': 'Para preparar en casa.', 'archivos': ['mie 4 nov - 8 am - Cerdo con ciruelas.mp4 | video/mp4']}], '«Publicar» abre el menú del teléfono con el video y su texto: ' + json.dumps(s, ensure_ascii=False))
-    ok(p.evaluate('navigator.clipboard.readText()') == 'Para preparar en casa.' and p.locator('.pieza >> nth=0 >> .mini >> nth=0').inner_text() == 'Publicar', 'El texto queda copiado (Facebook no lo recibe) y el botón vuelve a su sitio')
-    p.evaluate("window.__s.falla = 'NotAllowedError'"); p.click('.pieza >> nth=1 >> text=Publicar'); p.wait_for_timeout(400)
-    ok(p.locator('.pieza >> nth=1 >> .mini >> nth=0').inner_text() == 'Listo: toca otra vez' and p.locator('#toast.on.mal').count() == 0, 'Si el archivo tardó y el teléfono pide otro toque, lo dice en el botón (no es un error)')
-    p.click('.pieza >> nth=1 >> text=toca otra vez'); p.wait_for_timeout(300)
-    s = p.evaluate('window.__s.hechos')
-    ok(len(s) == 2 and s[1]['archivos'] == ['mie 4 nov - 1 pm - Juego Gourmet y cocina de inducción.jpg | image/jpeg'] and bajadas('promo0.jpg') == 1, 'Al segundo toque sale al instante, sin bajarlo de nuevo')
-    p.evaluate("window.__s.falla = 'AbortError'"); p.click('.pieza >> nth=2 >> text=Publicar'); p.wait_for_timeout(300)
-    ok(p.locator('.pieza >> nth=2 >> .mini >> nth=0').inner_text() == 'Publicar' and p.locator('#toast.on.mal').count() == 0, 'Si cierra el menú sin elegir, no pasa nada')
-    p.evaluate("window.__s.falla = 'DataError'"); p.click('.pieza >> nth=2 >> text=Publicar'); p.wait_for_timeout(300)
-    ok('Toca «Descargar» y súbela desde tu galería' in p.locator('#toast.on.mal').inner_text(), 'Si el teléfono no la deja compartir, dice qué hacer')
-    p.click('.pieza >> nth=1 >> text=Copiar texto'); p.wait_for_timeout(200)
-    ok(p.evaluate('navigator.clipboard.readText()') == '¿Te interesa? Escríbeme.' and 'Copiado: ¿Te interesa? Escríbeme.' in p.locator('#toast').inner_text(), '«Copiar texto» copia el de esa pieza')
+    # la hora: la que ya pasó no sale; cuando ya pasaron todas, lo primero es mañana
+    ctx.close(); ESTADOS['ahora'] = '08:29'; ctx, p = telefono('#estados')
+    antes = pedidos('ent_estados')
+    ok(len(horas(p)) == 3, 'A las 8:29 la de las 8 todavía está: queda media hora para publicarla')
+    p.evaluate('S.estEn -= 60000; S.estRepasa()'); p.wait_for_timeout(200)
+    ok(horas(p) == ['1:00 p. m.', '7:30 p. m.'] and que_hago(p) == 'Te quedan 2 por publicar hoy.' and pedidos('ent_estados') == antes, 'A las 8:30 se va sola, con la página abierta')
+    ctx.close(); ESTADOS['ahora'] = '11:00'; ctx, p = telefono('#estados')
+    ok(cual(p)[0] == 'Hoy' and horas(p) == ['1:00 p. m.', '7:30 p. m.'] and botones(p) == ['Publicar', 'Publicar', 'Descargar las 2'], 'A las 11 ya no sale la de la mañana: quedan solo dos')
+    girar(p, 'antes')
+    ok(cual(p)[0] == 'Ayer' and len(horas(p)) == 3, 'Los días que ya pasaron se ven enteros')
+    ctx.close(); ESTADOS['ahora'] = '15:00'; ctx, p = telefono('#estados')
+    ok(horas(p) == ['7:30 p. m.'] and que_hago(p) == 'Te queda 1 por publicar hoy.' and botones(p) == ['Publicar', 'Descargar'], 'A las 3 de la tarde queda una')
+    p.evaluate('S.estEn -= 5 * 3600000; S.estRepasa()'); p.wait_for_timeout(200)
+    ok(cual(p) == ['Mañana', 'jueves 5 de noviembre'], 'Y a las 8 de la noche pasa sola a las de mañana')
+    ctx.close(); ESTADOS['ahora'] = '20:00'; ctx, p = telefono('#estados')
+    ok(cual(p) == ['Mañana', 'jueves 5 de noviembre'] and horas(p) == ['8:00 a. m.', '1:00 p. m.', '7:30 p. m.'] and que_hago(p) == 'Descárgalas y tenlas listas.' and botones(p) == ['Descargar las 3'], 'A las 8 de la noche ya salen las de mañana, para descargarlas')
+    cap(p, '31-redes-noche')
+    girar(p, 'antes')
+    ok(cual(p)[0] == 'Hoy' and que_hago(p) == 'Las de hoy ya pasaron: son solo para ver.' and len(horas(p)) == 3 and botones(p) == [], 'Las de hoy quedan atrás, solo para ver')
+    n = pedidos('ent_estados'); p.evaluate('S.estEn -= 4 * 3600000; S.estRepasa()'); p.wait_for_timeout(400)
+    ok(pedidos('ent_estados') == n + 1, 'Pasada la medianoche pide el día nuevo')
+    ctx.close(); ESTADOS.update(ahora='11:00', modo='una'); ctx, p = telefono('#estados')
+    ok(cual(p)[0] == 'Hoy' and horas(p) == ['8:00 a. m.'] and que_hago(p) == 'Hoy va una sola.' and botones(p) == ['Publicar', 'Descargar'], 'Un feriado con una sola (un saludo) la deja todo el día')
+    p.evaluate('S.estEn -= 9 * 3600000; S.estRepasa()'); p.wait_for_timeout(200)
+    ok(cual(p)[0] == 'Mañana', 'Hasta las 8 de la noche, como los demás días')
+    ctx.close(); ESTADOS.update(ahora='07:40', modo='normal')
 
-    # descargar: una por una, las tres de hoy o los próximos 3 días
-    a = p.locator('.pieza >> nth=2 >> a.mini')
-    ok(a.inner_text() == 'Descargar' and a.get_attribute('href') == SB + '/storage/v1/object/public/entrenamientos/' + CARPETA_E + '/tip0.jpg?download=mie%204%20nov%20-%207.30%20pm%20-%20Se%20te%20quem%C3%B3%20la%20olla.jpg', 'La descarga suelta lleva el día, la hora y el título en el nombre')
-    guardadas = []
-    p.on('download', lambda d: guardadas.append(d.suggested_filename))
-    p.click('text=Descargar las 3 de hoy'); p.wait_for_timeout(700)
-    ok('Descargando' in p.locator('.boton[aria-busy]').inner_text(), 'Mientras baja varias, el botón va contando')
-    p.wait_for_timeout(2300)
-    ok(guardadas == ['mie 4 nov - 8 am - Cerdo con ciruelas.mp4', 'mie 4 nov - 1 pm - Juego Gourmet y cocina de inducción.jpg', 'mie 4 nov - 7.30 pm - Se te quemó la olla.jpg'], 'Descarga las tres de hoy, una tras otra: ' + str(guardadas))
-    ok('3 archivos, 1.9 MB. Si el teléfono pregunta, toca «Permitir». Quedan en tu galería.' in texto(p) and p.locator('text=Descargar las 3 de hoy').count() == 1, 'Dice cuánto pesan y qué hacer si el teléfono pregunta')
-    guardadas.clear()
-    p.click('.dia-e >> nth=0 >> text=Descargar'); p.wait_for_timeout(2900)
-    ok(len(guardadas) == 3 and all(x.startswith('jue 5 nov - ') for x in guardadas), 'Las de mañana, solas: ' + str(guardadas))
-    ok(p.locator('.dia-e >> nth=1 >> a.mini').get_attribute('download') == 'vie 6 nov - 8 am - Cerdo con ciruelas.mp4' and p.locator('.dia-e >> nth=1 >> .pieza-m').count() == 1, 'El día que lleva una sola, se baja esa')
-    guardadas.clear()
-    p.click('text=Descargar los 3 días'); p.wait_for_timeout(7500)
-    ok(len(guardadas) == 7 and [x.split(' - ')[0] for x in guardadas] == ['jue 5 nov'] * 3 + ['vie 6 nov'] + ['sab 7 nov'] * 3, 'O los 3 días de una vez: ' + str([x[:9] for x in guardadas]))
-    ok('Publicar' not in ' '.join(p.locator('.dia-e').all_inner_texts()), 'Las que vienen se descargan; «Publicar» sale solo en las de hoy')
-
-    # mirarlas en grande
-    p.click('.pieza >> nth=0 >> .pieza-m'); p.wait_for_timeout(300)
-    ok(p.locator('.visor video').get_attribute('src').endswith('/rec0.mp4') and p.locator('.visor .pie').inner_text().split('\n') == ['Publicar', 'Descargar'] and p.url.endswith('&ver'), 'La de hoy se abre en grande con sus dos botones')
-    p.go_back(); p.wait_for_timeout(300)
-    ok(p.locator('.visor').count() == 0 and p.locator('h1').inner_text() == 'Redes sociales', '«Atrás» la cierra y sigue en la lección')
-    p.click('.dia-e >> nth=0 >> .pieza-m >> nth=1'); p.wait_for_timeout(300)
-    ok(p.locator('.visor img').get_attribute('src').endswith('/promo1.jpg') and p.locator('.visor .pie').inner_text() == 'Descargar', 'La de mañana, solo con «Descargar»')
-    p.click('.visor .x'); p.wait_for_timeout(300)
-    p.click('summary:has-text("Días anteriores")'); p.wait_for_timeout(200)
-    ok(p.locator('.plegado .dia-e').first.is_visible() and 'Estos salen solo para verlos.' in texto(p) and p.locator('.plegado .dia-e .mini, .plegado .dia-e a').count() == 0, 'Los días anteriores salen solo para verlos: sin ningún botón')
-    p.click('.plegado .pieza-m >> nth=0'); p.wait_for_timeout(300)
+    # girar: a la derecha, los próximos 3 días y ni uno más; a la izquierda, los anteriores, solo para verlos
+    ctx, p = telefono('#estados')
+    vistos = [cual(p)]
+    for _ in range(3): girar(p); vistos.append(cual(p))
+    ok(vistos == [['Hoy', 'miércoles 4 de noviembre'], ['Mañana', 'jueves 5 de noviembre'], ['Viernes', '6 de noviembre'], ['Sábado', '7 de noviembre']] and p.locator('.gira.despues').is_disabled(), 'La flecha gira a la derecha un día cada vez, hasta 3 días: ' + str([x[0] for x in vistos]))
+    ok(p.locator('.pagina.der').count() == 1 and botones(p) == ['Descargar las 3'] and 'próximos' not in texto(p), 'Los que vienen se descargan; «Publicar» sale solo en el de hoy')
+    girar(p, 'antes')
+    ok(horas(p) == ['8:00 a. m.'] and que_hago(p) == 'Descárgala y tenla lista.' and p.locator('.pagina a.boton').get_attribute('download') == 'vie 6 nov - 8 am - Cerdo con ciruelas.mp4', 'El día que lleva una sola, se baja esa')
+    girar(p, 'antes', 3)
+    ok(cual(p) == ['Ayer', 'martes 3 de noviembre'] and que_hago(p) == 'Solo para ver.' and botones(p) == [] and p.locator('.pagina.izq').count() == 1 and 'Permitir' not in texto(p), 'A la izquierda, los anteriores: solo para ver, sin ningún botón')
+    girar(p, 'antes', 4)
+    ok(cual(p) == ['Viernes', '30 de octubre'], 'Y se puede seguir hacia atrás: ' + str(cual(p)))
+    cap(p, '32-redes-anteriores')
+    p.click('.pieza-m >> nth=0'); p.wait_for_timeout(300)
     ok(p.locator('.visor .pie').count() == 0 and p.locator('.visor a').count() == 0 and p.get_attribute('.visor video', 'controlslist') == 'nodownload'
        and p.evaluate("document.querySelector('.visor video').dispatchEvent(new Event('contextmenu', {cancelable: true}))") is False, 'En grande tampoco se descargan: sin botones, sin la opción del video y sin el menú de mantener apretado')
     p.click('.visor .x'); p.wait_for_timeout(300)
-    ok(p.locator('.plegado[open] summary').inner_text().startswith('Días anteriores'), 'Al cerrarla sigue donde estaba')
-    p.click('text=Ver más días'); p.wait_for_timeout(200)
-    ok(p.locator('.plegado .dia-e').count() == 15, '«Ver más días» trae diez más')
-    cap(p, '31-redes-anteriores')
+    ok(cual(p) == ['Viernes', '30 de octubre'], 'Al cerrarla sigue en el mismo día')
+    girar(p, 'antes', 25)
+    ok(p.locator('.gira.antes').is_disabled(), 'Hasta un mes atrás')
+    girar(p, 'despues', 30)
+    ok(cual(p)[0] == 'Hoy' and 'Descargar los próximos 3 días' in texto(p), 'Y vuelve a hoy con la otra flecha')
+    deslizar(p, -140); a1 = cual(p)[0]; deslizar(p, 140); a2 = cual(p)[0]; deslizar(p, 20); a3 = cual(p)[0]; deslizar(p, 60, -160); a4 = cual(p)[0]
+    ok([a1, a2, a3, a4] == ['Mañana', 'Hoy', 'Hoy', 'Hoy'], 'También gira con el dedo; un roce o bajar la página no lo mueve: ' + str([a1, a2, a3, a4]))
+    p.evaluate('scrollTo(0, 0)')
+
+    # publicar: el menú del teléfono recibe el archivo con su nombre, y el texto queda copiado
+    una = lambda i: f'.tres > div >> nth={i} >> .mini'
+    p.click(una(0)); p.wait_for_timeout(400)
+    s = p.evaluate('window.__s.hechos')
+    ok(s == [{'texto': 'Para preparar en casa.', 'archivos': ['mie 4 nov - 8 am - Cerdo con ciruelas.mp4 | video/mp4']}], '«Publicar» abre el menú del teléfono con el video y su texto: ' + json.dumps(s, ensure_ascii=False))
+    ok(p.evaluate('navigator.clipboard.readText()') == 'Para preparar en casa.' and p.locator(una(0)).inner_text() == 'Publicar', 'El texto queda copiado (Facebook no lo recibe) y el botón vuelve a su sitio')
+    p.evaluate("window.__s.falla = 'NotAllowedError'"); p.click(una(1)); p.wait_for_timeout(400)
+    ok(p.locator(una(1)).inner_text() == 'Toca otra vez' and p.locator('#toast.on').inner_text() == 'Ya está lista: toca otra vez' and p.locator('#toast.on.mal').count() == 0, 'Si el archivo tardó y el teléfono pide otro toque, lo dice en el botón (no es un error)')
+    p.click(una(1)); p.wait_for_timeout(300)
+    s = p.evaluate('window.__s.hechos')
+    ok(len(s) == 2 and s[1]['archivos'] == ['mie 4 nov - 1 pm - Juego Gourmet y cocina de inducción.jpg | image/jpeg'] and bajadas('promo0.jpg') == 1, 'Al segundo toque sale al instante, sin bajarlo de nuevo')
+    p.evaluate("window.__s.falla = 'AbortError'"); p.click(una(2)); p.wait_for_timeout(300)
+    ok(p.locator(una(2)).inner_text() == 'Publicar' and p.locator('#toast.on.mal').count() == 0, 'Si cierra el menú sin elegir, no pasa nada')
+    p.evaluate("window.__s.falla = 'DataError'"); p.click(una(2)); p.wait_for_timeout(300)
+    ok('Toca «Descargar» y súbela desde tu galería' in p.locator('#toast.on.mal').inner_text(), 'Si el teléfono no la deja compartir, dice qué hacer')
+
+    # mirarlas en grande, y bajar una sola
+    p.click('.pieza-m >> nth=0'); p.wait_for_timeout(300)
+    ok(p.locator('.visor video').get_attribute('src').endswith('/rec0.mp4') and limpio(p.locator('.visor .pie').inner_text()).split() == '«Para preparar en casa.» Copiar texto Publicar Descargar'.split() and p.url.endswith('&ver'), 'La de hoy se abre en grande, con su texto y sus dos botones')
+    p.click('.visor >> text=Copiar texto'); p.wait_for_timeout(200)
+    ok(p.evaluate('navigator.clipboard.readText()') == 'Para preparar en casa.' and 'Copiado: Para preparar en casa.' in p.locator('#toast').inner_text(), '«Copiar texto» copia el de esa pieza')
+    p.go_back(); p.wait_for_timeout(300)
+    ok(p.locator('.visor').count() == 0 and p.locator('h1').inner_text() == 'Redes sociales', '«Atrás» la cierra y sigue en la lección')
+    p.click('.pieza-m >> nth=2'); p.wait_for_timeout(300)
+    a = p.locator('.visor .pie a')
+    ok(p.locator('.visor .pie').inner_text().split('\n') == ['Publicar', 'Descargar'] and a.get_attribute('href') == SB + '/storage/v1/object/public/entrenamientos/' + CARPETA_E + '/tip0.jpg?download=mie%204%20nov%20-%207.30%20pm%20-%20Se%20te%20quem%C3%B3%20la%20olla.jpg', 'La que no lleva texto, sin él; y el archivo se guarda con el día, la hora y el título')
+    p.click('.visor .x'); p.wait_for_timeout(300); girar(p); p.click('.pieza-m >> nth=1'); p.wait_for_timeout(300)
+    ok(p.locator('.visor img').get_attribute('src').endswith('/promo1.jpg') and 'Publicar' not in p.locator('.visor .pie').inner_text() and 'Descargar' in p.locator('.visor .pie').inner_text(), 'La de mañana, solo con «Descargar»')
+    p.click('.visor .x'); p.wait_for_timeout(300)
+
+    # descargar: las de un día juntas, o los próximos 3 días de una vez
+    guardadas = []
+    p.on('download', lambda d: guardadas.append(d.suggested_filename))
+    p.click('text=Descargar las 3'); p.wait_for_timeout(700)
+    ok('Descargando' in p.locator('.boton[aria-busy]').inner_text(), 'Mientras baja varias, el botón va contando')
+    p.wait_for_timeout(2300)
+    ok(guardadas == ['jue 5 nov - 8 am - Cerdo con ciruelas.mp4', 'jue 5 nov - 1 pm - Juego Gourmet y cocina de inducción.jpg', 'jue 5 nov - 7.30 pm - Se te quemó la olla.jpg'], 'Descarga las tres de ese día, una tras otra: ' + str(guardadas))
+    ok('Si el teléfono pregunta, toca «Permitir». Quedan en tu galería.' in texto(p) and botones(p) == ['Descargar las 3'], 'Dice qué hacer si el teléfono pregunta')
+    guardadas.clear(); girar(p, 'antes')
+    p.click('text=Descargar los próximos 3 días'); p.wait_for_timeout(7500)
+    ok(len(guardadas) == 7 and [x.split(' - ')[0] for x in guardadas] == ['jue 5 nov'] * 3 + ['vie 6 nov'] + ['sab 7 nov'] * 3, 'O los 3 días de una vez: ' + str([x[:9] for x in guardadas]))
 
     # cómo se publica
     p.click('summary:has-text("Cómo se publica")'); p.wait_for_timeout(200)
     t = texto(p)
     ok('Elige «Mi estado», arriba de tus contactos, y toca la flecha verde.' in t and 'El texto ya está copiado: mantén apretado donde se escribe y toca «Pegar».' in t and 'entra a «Novedades», toca «Mi estado» y elígela.' in t, 'Explica cómo se publica en WhatsApp y en Facebook, y qué hacer si la descargó')
-    cap(p, '32-redes-como')
-    antes = len([c for c in llamadas if c[0] == 'ent_estados'])
+    cap(p, '33-redes-como')
+    antes = pedidos('ent_estados'); girar(p, veces=2)
     p.click('.tope .atras >> nth=0'); p.wait_for_timeout(250); p.click('text=Redes sociales'); p.wait_for_timeout(250)
-    ok(p.locator('.pieza').count() == 3 and len([c for c in llamadas if c[0] == 'ent_estados']) == antes and p.locator('.plegado[open]').count() == 2 and vistas() == 1, 'Al volver a entrar sale al instante, como la dejó')
+    ok(cual(p)[0] == 'Hoy' and pedidos('ent_estados') == antes, 'Al volver a entrar sale al instante, otra vez en el día que toca')
     p.click('text=Marcar como completada'); p.wait_for_timeout(300)
-    ok('Completada · desmarcar' in texto(p) and p.locator('.pieza').count() == 3, 'También se marca como completada')
+    ok('Completada · desmarcar' in texto(p) and p.locator('.pieza-m').count() == 3, 'También se marca como completada')
     ctx.close()
 
     # el enlace corto para el grupo, y cuando la base manda días de más
     ESTADOS['modo'] = 'demas'
     ctx, p = telefono('#estados')
     ok(p.locator('h1').inner_text() == 'Redes sociales' and p.url.endswith('#entrenamientos&leccion=l9'), 'El enlace …/asesores/#estados abre directo «Redes sociales»: ' + p.url.split('#')[-1])
-    ok(dias_de(p)[:4] == ['Mañana, jueves 5 de noviembre', 'Viernes 6 de noviembre', 'Sábado 7 de noviembre', 'Ayer, martes 3 de noviembre'] and 'Más adelante' not in texto(p), 'Aunque llegaran más días, la asesora ve solo los próximos 3')
+    girar(p, veces=3)
+    ok(cual(p) == ['Sábado', '7 de noviembre'] and p.locator('.gira.despues').is_disabled(), 'Aunque llegaran más días, la asesora ve solo los próximos 3')
     p.click('.tope .atras >> nth=0'); p.wait_for_timeout(250)
     ok(p.locator('h1').inner_text() == 'Consigue citas', '«Volver» desde ahí: a su módulo')
     ctx.close()
@@ -663,32 +739,80 @@ with sync_playwright() as pw:
     # en iPhone, «Descargar» pasa por el menú (para que queden en Fotos)
     ESTADOS['modo'] = 'normal'
     ctx, p = telefono('#estados', ua=IPHONE)
-    p.click('.pieza >> nth=0 >> text=Descargar'); p.wait_for_timeout(400); p.click('text=Descargar las 3 de hoy'); p.wait_for_timeout(500); p.click('.pieza >> nth=0 >> text=Publicar'); p.wait_for_timeout(400)
+    p.click('text=Descargar las 3'); p.wait_for_timeout(500); p.click(una(0)); p.wait_for_timeout(400); p.click('.pieza-m >> nth=0'); p.wait_for_timeout(300); p.click('.visor .pie >> text=Descargar'); p.wait_for_timeout(400)
     s = p.evaluate('window.__s.hechos')
-    ok(len(s) == 3 and [len(x['archivos']) for x in s] == [1, 3, 1] and all(x['texto'] is None for x in s) and 'elige «Guardar».' in texto(p) and 'Permitir' not in texto(p), 'En iPhone se guardan desde el menú (una o las tres juntas), con su explicación: ' + str([len(x['archivos']) for x in s]))
+    ok(len(s) == 3 and [len(x['archivos']) for x in s] == [3, 1, 1] and all(x['texto'] is None for x in s) and 'elige «Guardar».' in texto(p) and 'Permitir' not in texto(p), 'En iPhone se guardan desde el menú (una o las tres juntas), con su explicación: ' + str([len(x['archivos']) for x in s]))
     ctx.close()
 
-    # sin menú para compartir (una computadora): se descarga
+    # sin menú para compartir (una computadora, u Opera en Android, donde a WhatsApp le llega solo el texto): se descarga
     ctx, p = telefono('#estados', ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', ancho=1000, alto=800)
-    ok('Publicar' not in ' '.join(p.locator('.pieza').all_inner_texts()) and p.locator('.pieza a.mini:not(.sec)').count() == 3, 'En la computadora no sale «Publicar»: el botón principal es «Descargar»')
+    ok(botones(p) == ['Descargar las 3'] and p.locator('.pagina .boton:not(.sec)').count() == 1, 'En la computadora no sale «Publicar»: el botón principal es «Descargar las 3»')
     p.click('summary:has-text("Cómo se publica")'); p.wait_for_timeout(200)
     ok('Desde la computadora' in texto(p) and 'en WhatsApp Web entra a «Estados»' in texto(p) and 'flecha verde' not in texto(p), 'Y la explicación es la de la computadora')
     ctx.close()
-    ctx, p = telefono('#estados', compartir=False)
-    ok('Publicar' not in ' '.join(p.locator('.pieza').all_inner_texts()) and 'Descargar las 3 de hoy' in texto(p), 'Un teléfono que no comparte archivos muestra solo «Descargar»')
-    ctx.close()
+    for nom, op in [('Un teléfono que no comparte archivos', {'compartir': False}), ('Opera en Android', {'ua': ANDROID + ' OPR/86.0.0.0'})]:
+        ctx, p = telefono('#estados', **op)
+        ok(botones(p) == ['Descargar las 3'], nom + ' muestra solo «Descargar»')
+        ctx.close()
 
     # se acabó el calendario, y cuando la base no contesta
     ESTADOS['modo'] = 'acabado'
     ctx, p = telefono('#estados')
-    t = texto(p)
-    ok('Las fotos y los videos de hoy vienen en camino. Vuelve más tarde.' in t and 'Los próximos' not in t and p.locator('.pieza').count() == 0 and 'Días anteriores' in t, 'Si se acabó el calendario lo dice, y deja ver los anteriores')
+    ok('Las próximas fotos y videos vienen en camino. Vuelve más tarde.' in texto(p) and cual(p)[0] == 'Ayer' and botones(p) == [], 'Si se acabó el calendario lo dice, y deja ver los anteriores')
     ctx.close()
     ESTADOS['modo'] = 'falla'
     ctx, p = telefono('#estados')
-    ok('se cayó algo' in texto(p) and p.locator('text=Reintentar').count() == 1 and 'Las redes sociales te permiten' in texto(p), 'Si la base falla lo dice, sin tapar el mensaje')
+    ok('se cayó algo' in texto(p) and p.locator('text=Reintentar').count() == 1 and 'Muestra que estás en Rena Ware' in texto(p), 'Si la base falla lo dice, sin tapar el mensaje')
     ESTADOS['modo'] = 'normal'; p.click('text=Reintentar'); p.wait_for_timeout(400)
-    ok(p.locator('.pieza').count() == 3, 'Y «Reintentar» las trae')
+    ok(p.locator('.pieza-m').count() == 3, 'Y «Reintentar» las trae')
+    ctx.close()
+
+    # ---------- los repuestos de cada producto: salen del catálogo de Precios y promociones ----------
+    ctx, p = telefono('#entrenamientos&modulo=m5')
+    t = texto(p)
+    ok('Repuestos: cartuchos y piezas' in t and 'Con fotos y precios' in t and 'Enlace' not in t, 'En «Filtros de agua», la lección de repuestos dice «Con fotos y precios»')
+    p.click('text=Repuestos: cartuchos'); p.wait_for_timeout(500)
+    ok(('ent_catalogo', {'p_token': 'tok-ase', 'p_lista': 'repuestos', 'p_secciones': ['Filtros de agua']}) in llamadas and vistas('l10') == 1, 'Pide esa parte del catálogo con su sesión, y queda como vista')
+    t = limpio(texto(p))
+    ok(p.locator('details.equipo').count() == 2 and p.locator('details.equipo[open]').count() == 0 and 'Aqua Nano CTU-500\n3 piezas' in t and 'Botella filtrante\n1 pieza' in t and 'S/ ' not in t and 'en preparación' not in t, 'Primero los modelos, cerrados, con su foto y cuántas piezas tienen')
+    ok('Son precios al cliente. Solo al contado. No generan puntos ni valor comisionable. El pedido de repuestos lo ingresa la oficina.' in t and 'Es lo que se ve arriba' not in t, 'Dice las reglas del catálogo: al contado, sin puntos, y el pedido lo ingresa la oficina')
+    p.click('summary:has-text("CTU")'); p.wait_for_timeout(300)
+    t = limpio(p.locator('details.equipo[open]').inner_text())
+    ok('Modelo sobre el mostrador.' in t and t.index('Cartuchos de cambio') < t.index('Pre-filtro EM para Aqua Nano') < t.index('Repuestos del equipo') < t.index('Base superior') and 'S/ 100 · cód. 000096' in t and 'S/ 12.50 · cód. 30311' in t and ('S/ 1,250' in t or 'S/ 1250' in t), 'Al tocar el modelo salen sus piezas por tipo, con nombre sin gritos, precio y código')
+    cap(p, '34-repuestos-filtros')
+    p.click('.rep >> nth=1'); p.wait_for_timeout(300)
+    ok(p.locator('.visor img').get_attribute('src').endswith('/promociones/30311.webp') and p.locator('.visor .pie').count() == 0, 'Tocar una pieza agranda su foto')
+    p.go_back(); p.wait_for_timeout(300)
+    ok(p.locator('.visor').count() == 0 and p.locator('details.equipo[open]').count() == 1, '«Atrás» la cierra y sigue en su lista')
+    p.click('summary:has-text("Botella")'); p.wait_for_timeout(300)
+    ok(p.locator('details.equipo[open]').count() == 1 and p.locator('details.equipo[open] .equipos figure').all_inner_texts() == ['Actual', '1ra generación'] and p.evaluate("(() => { const y = document.querySelector('details.equipo[open]').getBoundingClientRect().top; return y >= 0 && y < innerHeight - 100; })()"), 'Al abrir otro se cierra el anterior, y el que abrió queda a la vista, con las fotos para reconocer la generación')
+    ok(p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'A 360 px nada desborda')
+    n = len([c for c in llamadas if c == ('traspaso_crear_asesor', {'p_token': 'tok-ase', 'p_modulo': 'cotizador'})])
+    p.click('text=Abrir Precios y promociones'); p.wait_for_timeout(700)
+    ok(len([c for c in llamadas if c == ('traspaso_crear_asesor', {'p_token': 'tok-ase', 'p_modulo': 'cotizador'})]) == n + 1 and p.url.startswith('https://renaware-peru.nelson1614.workers.dev/#traspaso='), '«Abrir Precios y promociones» entra ya con su sesión')
+    ctx.close()
+    ctx, p = telefono('#repuestos=Asas%20y%20perillas')
+    t = limpio(texto(p))
+    ok(p.locator('h1').inner_text() == 'Repuestos: asas y perillas' and p.url.endswith('leccion=l11') and p.locator('.aviso').inner_text() == 'Para el asa, mira el soporte soldado en la olla.' and 'Asas\n2 piezas' in t and 'Perillas\n1 pieza' in t, 'Un solo equipo se ordena por tipo de pieza, con cómo reconocerla; y …/asesores/#repuestos=… abre esa lección')
+    p.click('summary:has-text("Asas")'); p.wait_for_timeout(300)
+    ok('Asa pequeña\nSoporte moderno, ollas de 1 a 6 L\nS/ 24 · cód. 30107' in limpio(texto(p)), 'El detalle de cada pieza va en su propia línea')
+    ctx.close()
+    ctx, p = telefono('#servicios=Soldadura,Pulido')
+    p.click('summary:has-text("Soldadura")'); p.wait_for_timeout(300)
+    t = limpio(texto(p))
+    ok('Soldadura\n2 opciones' in t and 'Soldar el soporte de un asa\nEn la olla.\nS/ 90' in t and 'Otro trabajo de soldadura\nSegún cotización del taller' in t and p.locator('div.rep.sin').count() == 1 and 'cód.' not in t and 'lo ingresa la oficina' not in t, 'Las reparaciones, con lo que incluyen y su precio; la que se cotiza lo dice')
+    p.click('summary:has-text("Pulido")'); p.wait_for_timeout(300)
+    ok('Según el tamaño y la serie\nS/ 110 a 310' in limpio(texto(p)), 'El pulido, con su rango')
+    cap(p, '35-reparaciones')
+    ctx.close()
+    ESTADOS['modo'] = 'falla'
+    ctx, p = telefono('#repuestos=Asas%20y%20perillas')
+    ok('se cayó algo' in texto(p) and p.locator('text=Reintentar').count() == 1, 'Si el catálogo no contesta, lo dice')
+    ESTADOS['modo'] = 'normal'; p.click('text=Reintentar'); p.wait_for_timeout(400)
+    ok(p.locator('details.equipo').count() == 2, 'Y «Reintentar» lo trae')
+    ctx.close()
+    ctx, p = telefono('#repuestos=Filtros%20de%20agua', tok='tok-adm', clave='rw_ent_admin', ancho=1000, alto=800, edicion='true')
+    ok(p.locator('details.equipo').count() == 2 and 'Es lo que se ve arriba, en esta lección' in texto(p) and p.locator('text=Quitar').count() == 1 and vistas('l10') == 1, 'La oficina ve lo mismo y puede editar o quitar el material')
     ctx.close()
 
     # una lección que manda a otras pantallas de la plataforma: entra con su sesión, sin pedir el DNI otra vez
@@ -706,17 +830,19 @@ with sync_playwright() as pw:
     ok(p.locator('h1').inner_text() == 'Listas de precios y promociones' and p.locator('[aria-busy]').count() == 0, 'Y con «atrás» vuelve a la lección')
     ctx.close()
 
-    # la oficina: con el modo edición ve el calendario entero; apagado, lo mismo que una asesora
+    # la oficina: con el modo edición sigue girando hasta el último día cargado; apagado, lo mismo que una asesora
     antes = vistas()
     ctx, p = telefono('#estados', compartir=False, tok='tok-adm', clave='rw_ent_admin', ancho=1000, alto=800, edicion='true')
-    t = texto(p)
-    ok(p.locator('h2').all_inner_texts() == ['Hoy, miércoles 4 de noviembre', 'Los próximos 3 días', 'Más adelante', 'El material de esta lección'] and 'El calendario está cargado hasta el lunes 30 de noviembre.' in t and 'Los asesores todavía no ven estos días' in t, 'Oficina, en modo edición: también lo de más adelante, y hasta cuándo está cargado')
-    ok(dias_de(p)[-1] == 'Lunes 30 de noviembre' and 'El calendario que se ve arriba' in t and p.locator('text=Quitar').count() == 1, 'Con todos los días, y el material se puede editar o quitar')
+    girar(p, veces=4)
+    ok(cual(p) == ['Domingo', '8 de noviembre'] and que_hago(p) == 'Los asesores todavía no ven este día.' and botones(p) == [] and 'El calendario está cargado hasta el lunes 30 de noviembre.' in texto(p), 'Oficina, en modo edición: también lo de más adelante, y hasta cuándo está cargado')
+    girar(p, veces=22)
+    ok(cual(p) == ['Lunes', '30 de noviembre'] and p.locator('.gira.despues').is_disabled() and 'Es lo que se ve arriba, en esta lección' in texto(p) and p.locator('text=Quitar').count() == 1, 'Hasta el último día, y el material se puede editar o quitar')
     ok(vistas() == antes, 'La oficina no cuenta como vista de nadie')
-    cap(p, '33-redes-oficina')
+    cap(p, '36-redes-oficina')
     ctx.close()
     ctx, p = telefono('#estados', compartir=False, tok='tok-adm', clave='rw_ent_admin', ancho=1000, alto=800, edicion='false')
-    ok(p.locator('h2').all_inner_texts() == ['Hoy, miércoles 4 de noviembre', 'Los próximos 3 días'] and p.locator('.pieza').count() == 3, 'Con el modo edición apagado, lo mismo que una asesora')
+    girar(p, veces=3)
+    ok(cual(p) == ['Sábado', '7 de noviembre'] and p.locator('.gira.despues').is_disabled(), 'Con el modo edición apagado, lo mismo que una asesora')
     ctx.close()
     ESTADOS['hay'] = False
 
