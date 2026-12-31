@@ -423,7 +423,8 @@
    Asesor: entra con su DNI (o llega ya con sesión desde la plataforma).
    Ve los módulos con sus lecciones (guía PDF, video, libro: solo lo que hay;
    una lección en tarjetas de /lecciones/ sale arriba, como «Empezar la lección»),
-   y un módulo puede tener submódulos («Domina los productos» → cada producto),
+   y un módulo puede tener otros dentro («Entrenamiento avanzado» → «Domina los productos»
+   → cada producto),
    las listas por categoría (ver, descargar, enviar) y el horario de la semana.
    En «Redes sociales», las fotos y los videos del día para sus estados y su Facebook;
    en «Domina los productos», los repuestos de cada uno, con su foto y su precio.
@@ -770,20 +771,28 @@ async function cargarSemana(lunes){
 }
 function modulos(){ return S.d.modulos || []; }
 function moduloDe(id){ return modulos().find(m => m.id === id) || null; }
-// Un módulo puede ir dentro de otro (padre_id): «Conoce los productos» → cada producto. Es un solo nivel.
-// Si el de arriba no llegó, el submódulo se trata como principal: así no se pierde.
+// Un módulo puede ir dentro de otro (padre_id), hasta tres niveles: «Entrenamiento avanzado» → «Domina los productos» → cada
+// producto. Si el de arriba no llegó, el submódulo se trata como principal: así no se pierde.
+const NIVELES = 3;
 function padreDe(m){ return m && m.padre_id ? moduloDe(m.padre_id) : null; }
 function principales(){ return modulos().filter(m => !padreDe(m)); }
 function submodulos(m){ return modulos().filter(x => x.padre_id === m.id); }
-function enArbol(){ return principales().flatMap(m => [m].concat(submodulos(m))); }
-function rutaDe(m){ const arriba = padreDe(m); return (arriba ? arriba.titulo + ' › ' : '') + m.titulo; }
+function arribaDe(m){ const a = padreDe(m); return a ? arribaDe(a).concat(a) : []; }                 // en cuáles va, desde el principal
+function conLosDeAdentro(m){ return [m].concat(submodulos(m).flatMap(conLosDeAdentro)); }          // el módulo y todo lo que lleva dentro
+function pisosDe(m){ return 1 + Math.max(0, ...submodulos(m).map(pisosDe)); }                       // cuántos niveles ocupa
+function enArbol(){ return principales().flatMap(conLosDeAdentro); }
+function rutaDe(m){ return arribaDe(m).concat(m).map(x => x.titulo).join(' › '); }
+// Lo que lleva un módulo, en un solo orden: sus lecciones y sus submódulos («Conoce los productos» va justo después de «Bienvenida»).
+function contenidoDe(m){
+  return (m.lecciones || []).map(x => ({x, leccion: true})).concat(submodulos(m).map(x => ({x, leccion: false}))).sort((a, b) => a.x.orden - b.x.orden);
+}
 function leccionDe(id){
   for (const m of modulos()) { const l = (m.lecciones || []).find(x => x.id === id); if (l) return Object.assign({}, l, {modulo: m}); }
   return null;
 }
-function progresoLecciones(m){     // las lecciones del módulo y las de sus submódulos
-  const activas = x => (x.lecciones || []).filter(l => l.activo);
-  const ls = activas(m).concat(submodulos(m).filter(x => x.activo).flatMap(activas));
+function progresoLecciones(m){     // las lecciones del módulo y las de todo lo que lleva dentro
+  const activas = x => (x.lecciones || []).filter(l => l.activo).concat(submodulos(x).filter(y => y.activo).flatMap(activas));
+  const ls = activas(m);
   return {total: ls.length, hechas: ls.filter(l => l.progreso === 'completado').length, vistas: ls.filter(l => l.progreso).length};
 }
 async function accion(fn, exito){
@@ -839,9 +848,9 @@ function vistaEntrenamientos(){
   const out = [modoEdicion()];
   if (!oficina()) {
     const tot = ms.reduce((a, m) => a + progresoLecciones(m).total, 0), hechas = ms.reduce((a, m) => a + progresoLecciones(m).hechas, 0);
-    out.push(h('p', {class: 'apoyo', style: 'margin-bottom:12px'}, tot ? `Llevas ${hechas} de ${plural(tot, 'lección completada', 'lecciones completadas')}.` : 'Pronto habrá lecciones aquí.'));
+    out.push(h('p', {class: 'apoyo', style: 'margin-bottom:12px'}, tot ? `Llevas ${hechas} de ${plural(tot, 'lección', 'lecciones')}.` : 'Pronto habrá lecciones aquí.'));
   }
-  out.push(listaModulos(ms));
+  out.push(h('ul', {class: 'lista'}, ms.map((m, i) => filaModulo(m, i + 1, true))));
   if (edita()) {
     out.push(h('div', {class: 'acciones'},
       h('button', {class: 'mini', type: 'button', onclick: () => formModulo(null)}, '+ Nuevo módulo'),
@@ -850,19 +859,31 @@ function vistaEntrenamientos(){
   }
   return out;
 }
-// Los módulos de un nivel: los principales, o los submódulos de uno. Cada lista numera desde el 1.
-function listaModulos(lista, estilo){
-  return h('ul', {class: 'lista', style: estilo || null}, lista.map((m, i) => {
-    const p = progresoLecciones(m), subs = submodulos(m);
-    const sub = oficina()
-      ? `${subs.length ? plural(subs.length, 'submódulo', 'submódulos') + ' · ' : ''}${plural(p.total, 'lección', 'lecciones')}${m.activo ? '' : ' · oculto a los asesores'}`
-      : p.total ? (p.hechas === p.total ? 'Completado' : `${p.hechas} de ${p.total} completadas`) : 'Sin lecciones aún';
-    return h('li', {class: 'item' + (m.activo ? '' : ' apagado')},
-      h('button', {class: 'abrir', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id})},
-        h('span', {class: 'num' + (p.total && p.hechas === p.total && !oficina() ? ' hecho' : '')}, i + 1),
-        h('span', {class: 'crece'}, h('span', {class: 'nombre'}, m.titulo), h('span', {class: 'linea', style: 'display:block'}, sub)),
-        h('span', {class: 'flecha', 'aria-hidden': 'true'}, '›')));
-  }));
+// Cada lista numera desde el 1. La descripción sale en los principales (son los tres niveles del entrenamiento) y cuando el
+// submódulo va entre lecciones, que también la llevan.
+function filaModulo(m, n, conDescripcion){
+  const p = progresoLecciones(m), subs = submodulos(m), hecho = !oficina() && p.total && p.hechas === p.total;
+  const sub = oficina()
+    ? `${subs.length ? plural(subs.length, 'submódulo', 'submódulos') + ' · ' : ''}${plural(p.total, 'lección', 'lecciones')}${m.activo ? '' : ' · oculto a los asesores'}`
+    : p.total ? (hecho ? 'Completado' : `${p.hechas} de ${p.total} completadas`) : 'Sin lecciones aún';
+  return h('li', {class: 'item' + (m.activo ? '' : ' apagado')},
+    h('button', {class: 'abrir', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id})},
+      h('span', {class: 'num' + (hecho ? ' hecho' : '')}, n),
+      h('span', {class: 'crece'}, h('span', {class: 'nombre'}, m.titulo), conDescripcion && m.descripcion ? h('span', {class: 'linea'}, m.descripcion) : null, h('span', {class: 'linea'}, sub)),
+      h('span', {class: 'flecha', 'aria-hidden': 'true'}, '›')));
+}
+function filaLeccion(m, l, n){
+  const chips = recursosChips(l);
+  const est = l.progreso === 'completado' ? 'hecho' : l.progreso === 'visto' ? 'visto' : '';
+  const sub = oficina()
+    ? [chips.length ? h('span', {class: 'chips'}, chips) : h('span', {class: 'linea'}, 'Sin materiales todavía'),
+       h('span', {class: 'linea'}, `${l.n_vistos || 0} la vieron · ${l.n_completados || 0} la completaron${l.activo ? '' : ' · oculta'}`)]
+    : (chips.length ? h('span', {class: 'chips'}, chips) : h('span', {class: 'linea'}, 'Material en preparación'));
+  return h('li', {class: 'item' + (l.activo ? '' : ' apagado')},
+    h('button', {class: 'abrir', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id, leccion: l.id})},
+      h('span', {class: 'num ' + est}, est === 'hecho' ? '✓' : n),
+      h('span', {class: 'crece'}, h('span', {class: 'nombre'}, l.titulo), l.descripcion ? h('span', {class: 'linea'}, l.descripcion) : null, sub),
+      h('span', {class: 'flecha', 'aria-hidden': 'true'}, '›')));
 }
 function seccionProgreso(){
   const pr = S.d.progreso || [];
@@ -879,35 +900,21 @@ function seccionProgreso(){
   return box;
 }
 function vistaModulo(m){
-  const arriba = padreDe(m), subs = submodulos(m), ls = m.lecciones || [];
+  const arriba = padreDe(m), oculto = arribaDe(m).find(x => !x.activo), todo = contenidoDe(m), ls = m.lecciones || [];
   const out = [oficina() ? h('button', {class: 'volver', type: 'button', onclick: () => ir('entrenamientos', arriba ? {modulo: arriba.id} : null)}, arriba ? '← ' + arriba.titulo : '← Módulos') : null,
     h('h1', {}, m.titulo), m.descripcion ? h('p', {class: 'apoyo', style: 'margin-top:6px'}, m.descripcion) : null];
   if (!m.activo && oficina()) out.push(h('p', {class: 'aviso'}, 'Este módulo está oculto: los asesores no lo ven.'));
-  else if (arriba && !arriba.activo && oficina()) out.push(h('p', {class: 'aviso'}, `«${arriba.titulo}» está oculto: los asesores tampoco ven este módulo.`));
-  if (subs.length) {
-    out.push(listaModulos(subs, 'margin-top:14px'));
-    if (ls.length) out.push(h('h2', {}, 'Lecciones'));
+  else if (oculto && oficina()) out.push(h('p', {class: 'aviso'}, `«${oculto.titulo}» está oculto: los asesores tampoco ven este módulo.`));
+  if (todo.length) out.push(h('ul', {class: 'lista', style: 'margin-top:14px'}, todo.map((c, i) => c.leccion ? filaLeccion(m, c.x, i + 1) : filaModulo(c.x, i + 1, ls.length > 0))));
+  else out.push(h('p', {class: 'apoyo', style: 'margin-top:12px'}, oficina() ? 'Agrega la primera lección.' : 'Pronto habrá lecciones en este módulo.'));
+  if (edita()) {
+    const deModulos = todo.some(c => !c.leccion) && !ls.length;      // un módulo que solo lleva submódulos: lo primero es agregar otro
+    out.push(h('div', {class: 'acciones'},
+      h('button', {class: 'mini' + (deModulos ? ' sec' : ''), type: 'button', onclick: () => formLeccion(null, m)}, '+ Nueva lección'),
+      arribaDe(m).length < NIVELES - 1 ? h('button', {class: 'mini' + (deModulos ? '' : ' sec'), type: 'button', onclick: () => formModulo(null, m)}, '+ Nuevo submódulo') : null,
+      h('button', {class: 'mini sec', type: 'button', onclick: () => formModulo(m)}, 'Editar módulo'),
+      todo.length > 1 ? h('button', {class: 'mini sec', type: 'button', onclick: () => ordenar('contenido', todo.map(c => c.x), x => x.titulo)}, 'Ordenar') : null));
   }
-  if (ls.length || !subs.length) out.push(h('ul', {class: 'lista', style: subs.length ? null : 'margin-top:14px'}, ls.map((l, i) => {
-    const chips = recursosChips(l);
-    const est = l.progreso === 'completado' ? 'hecho' : l.progreso === 'visto' ? 'visto' : '';
-    const sub = oficina()
-      ? [chips.length ? h('span', {class: 'chips'}, chips) : h('span', {class: 'linea'}, 'Sin materiales todavía'),
-         h('span', {class: 'linea'}, `${l.n_vistos || 0} la vieron · ${l.n_completados || 0} la completaron${l.activo ? '' : ' · oculta'}`)]
-      : (chips.length ? h('span', {class: 'chips'}, chips) : h('span', {class: 'linea'}, 'Material en preparación'));
-    return h('li', {class: 'item' + (l.activo ? '' : ' apagado')},
-      h('button', {class: 'abrir', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id, leccion: l.id})},
-        h('span', {class: 'num ' + est}, est === 'hecho' ? '✓' : i + 1),
-        h('span', {class: 'crece'}, h('span', {class: 'nombre'}, l.titulo), l.descripcion ? h('span', {class: 'linea', style: 'display:block'}, l.descripcion) : null, sub),
-        h('span', {class: 'flecha', 'aria-hidden': 'true'}, '›')));
-  })));
-  if (!ls.length && !subs.length) out.push(h('p', {class: 'apoyo', style: 'margin-top:12px'}, oficina() ? 'Agrega la primera lección.' : 'Pronto habrá lecciones en este módulo.'));
-  if (edita()) out.push(h('div', {class: 'acciones'},
-    h('button', {class: 'mini' + (subs.length ? ' sec' : ''), type: 'button', onclick: () => formLeccion(null, m)}, '+ Nueva lección'),
-    arriba ? null : h('button', {class: 'mini' + (subs.length ? '' : ' sec'), type: 'button', onclick: () => formModulo(null, m)}, '+ Nuevo submódulo'),
-    h('button', {class: 'mini sec', type: 'button', onclick: () => formModulo(m)}, 'Editar módulo'),
-    subs.length > 1 ? h('button', {class: 'mini sec', type: 'button', onclick: () => ordenar('modulo', subs, x => x.titulo)}, 'Ordenar submódulos') : null,
-    ls.length > 1 ? h('button', {class: 'mini sec', type: 'button', onclick: () => ordenar('leccion', ls, l => l.titulo)}, 'Ordenar') : null));
   return out;
 }
 // Un material «enlace» puede llevar a esta misma plataforma. Se acepta también con la dirección de workers.dev, por si estrena dominio.
@@ -1322,13 +1329,14 @@ function irAPrecios(b){
 
 /* ---------- formularios de entrenamientos ---------- */
 function formModulo(m, dentroDe){
-  // Un solo nivel: se elige entre los principales, y un módulo que ya tiene submódulos no puede ir dentro de otro.
-  const subs = m ? submodulos(m) : [], arriba = m ? padreDe(m) : dentroDe || null;
+  // Se ofrecen los módulos donde cabe, con lo que lleva dentro (hasta tres niveles), y nunca él mismo ni los suyos. Lo mismo valida la base.
+  const subs = m ? submodulos(m) : [], arriba = m ? padreDe(m) : dentroDe || null, suyos = m ? conLosDeAdentro(m) : [];
+  const caben = enArbol().filter(x => !suyos.includes(x) && arribaDe(x).length + 1 + (m ? pisosDe(m) : 1) <= NIVELES);
   const campos = [
     {k: 'titulo', t: 'Nombre del módulo', v: m ? m.titulo : '', req: true},
     {k: 'descripcion', t: 'Descripción (opcional)', v: m ? m.descripcion || '' : '', tipo: 'textarea'}];
-  if (!subs.length) campos.push({k: 'padre_id', t: 'Va dentro de', v: arriba ? arriba.id : '', tipo: 'select',
-    opciones: [['', 'Ninguno: es un módulo principal']].concat(principales().filter(x => !m || x.id !== m.id).map(x => [x.id, x.titulo])),
+  if (caben.length) campos.push({k: 'padre_id', t: 'Va dentro de', v: arriba ? arriba.id : '', tipo: 'select',
+    opciones: [['', 'Ninguno: es un módulo principal']].concat(caben.map(x => [x.id, rutaDe(x)])),
     ayuda: 'Elige un módulo para que este sea uno de sus submódulos.'});
   campos.push({k: 'activo', t: 'Visible para los asesores', v: m ? m.activo : true, tipo: 'check'});
   hoja((m ? 'Editar ' : 'Nuevo ') + (arriba ? 'submódulo' : 'módulo'), campos, async v => {
@@ -2074,8 +2082,13 @@ function indiceBusqueda(){
   if (S.p && S.p.nivel) sec('Mi Nivel Cero', 'nivel cero asistencia clases test botella', () => ir('nivel'));
   (S.d.categorias || []).filter(c => c.id !== 'cuentas').forEach(c => (c.documentos || []).filter(d => d.vigente).forEach(d =>
     e.push({tipo: 'Lista', t: d.titulo, s: c.nombre, n: llano(d.titulo + ' ' + (d.descripcion || '') + ' ' + c.nombre), ir: () => { ir('listas'); abrirDocumento(d, d.vigente); }})));
-  modulos().filter(m => m.activo).forEach(m => (m.lecciones || []).filter(l => l.activo).forEach(l =>
-    e.push({tipo: 'Guía', t: l.titulo, s: m.titulo, n: llano(l.titulo + ' ' + (l.descripcion || '') + ' ' + rutaDe(m)), ir: () => ir('entrenamientos', {modulo: m.id, leccion: l.id})})));
+  // Cada módulo y cada lección. La lección se encuentra también por los módulos en que va, menos por el nivel («avanzado» las traería todas).
+  modulos().filter(m => m.activo).forEach(m => {
+    const arriba = arribaDe(m), donde = arriba.slice(1).concat(m).map(x => x.titulo).join(' ');
+    e.push({tipo: 'Entrenamiento', t: m.titulo, s: arriba.length ? arriba[arriba.length - 1].titulo : m.descripcion, n: llano(m.titulo), ir: () => ir('entrenamientos', {modulo: m.id})});
+    (m.lecciones || []).filter(l => l.activo).forEach(l =>
+      e.push({tipo: 'Guía', t: l.titulo, s: m.titulo, n: llano(l.titulo + ' ' + (l.descripcion || '') + ' ' + donde), ir: () => ir('entrenamientos', {modulo: m.id, leccion: l.id})}));
+  });
   return e;
 }
 function buscarTodo(q){

@@ -32,7 +32,7 @@ const texto = (page, sel) => page.textContent(sel);
   ok(await page.locator('.card').count() === N && (await texto(page, '#n-tarjetas')) === String(N), 'son ' + N + ' tarjetas y la portada lo dice');
   ok(await page.isHidden('#atras') && (await texto(page, '#sigue')) === 'Empezar', 'en la portada no hay «Atrás» y el botón dice «Empezar»');
   const portada = await texto(page, '.card.inicio');
-  ok(portada.includes('Módulo 3 · Consigue citas') && portada.includes('Cómo conseguir clientes en el día a día.') && portada.includes('Pasa con el dedo o toca «Empezar».')
+  ok(portada.includes('Consigue citas') && !portada.includes('Módulo 3') && portada.includes('Cómo conseguir clientes en el día a día.') && portada.includes('Pasa con el dedo o toca «Empezar».')
     && portada.includes('Nelson Portugal, Representante Independiente de Rena Ware'), 'la portada dice el módulo, de qué trata, cómo se pasa y la marca de Nelson');
   ok(P.llamadas.length === 0, 'sin sesión no le habla a la plataforma', P.llamadas);
   ok(await page.getAttribute('.salir', 'href') === '/asesores/#entrenamientos&leccion=' + LECCION && await page.getAttribute('.salir', 'aria-label') === 'Volver a Entrenamientos',

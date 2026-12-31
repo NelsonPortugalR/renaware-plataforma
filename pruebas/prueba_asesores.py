@@ -74,6 +74,22 @@ def catalogo(lista, secciones):
         'Pulido': [{'grupo': 'Pulido', 'nota': None, 'equipos': [], 'filas': [{'nombre': 'Pulido de olla, sartén o tetera', 'foto': FOTOS_R + 'sv-pul.webp', 'detalle': 'Según el tamaño y la serie', 'texto': 'S/ 110 a 310'}]}]}}
     aviso = 'Solo al contado. No generan puntos ni valor comisionable.' + (' El pedido de repuestos lo ingresa la oficina.' if lista == 'repuestos' else '')
     return {'aviso': aviso, 'grupos': [g for x in secciones for g in todo[lista].get(x, [])]}
+# Los tres niveles (31/12/2026): básico, con «Conoce los productos» entre sus lecciones; intermedio; y avanzado, con «Domina los
+# productos» y, dentro de él, cada producto. Como la base, van todos en una sola lista, por su orden y mezclados.
+TRES = {'hay': False, 'oculto': False}      # oculto: «Entrenamiento avanzado», a los asesores
+def en_niveles(ms):
+    de = {m['id']: m for m in ms}
+    lec = lambda i, tit, o: {'id': i, 'titulo': tit, 'descripcion': 'Qué es y cómo ofrecerlo.', 'orden': o, 'activo': True, 'progreso': None, 'n_vistos': 0, 'n_completados': 0, 'recursos': []}
+    mod = lambda i, tit, desc, padre, o, ls=(): {'id': i, 'titulo': tit, 'descripcion': desc, 'padre_id': padre, 'orden': o, 'activo': True, 'lecciones': list(ls)}
+    for l, o in zip(de['m1']['lecciones'], (1, 3, 4)): l['orden'] = o
+    de['m1'].update(titulo='Entrenamiento básico', descripcion='Para arrancar: los productos, los precios y el Empiece Ya.')
+    de['mp'].update(titulo='Domina los productos', padre_id='na', orden=1)
+    de['m2'].update(padre_id='ni', orden=1); de['m4'].update(padre_id='na', orden=2)
+    ms = ms + [mod('mc', 'Conoce los productos', 'Una lección por producto.', 'm1', 2, [lec('c1', 'Cocina de inducción', 1), lec('c2', 'Ollas', 2)]),
+               mod('ni', 'Entrenamiento intermedio', 'La cita, la presentación, el cierre y después del sí.', None, 2),
+               mod('na', 'Entrenamiento avanzado', 'Domina los productos, cobra y haz crecer tu negocio.', None, 3)]
+    if TRES['oculto']: ms[-1]['activo'] = False
+    return sorted(ms, key=lambda m: m['orden'])
 def enlace(i, tit, url):
     return {'id': i, 'tipo': 'enlace', 'titulo': tit, 'ruta': None, 'archivo': None, 'bytes': None, 'content_type': None, 'paginas': None, 'portada': None, 'url': url, 'orden': 1, 'activo': True}
 def datos(rol):
@@ -125,6 +141,7 @@ def datos(rol):
             if m['id'] == 'm5': m['lecciones'].append(lec('l10', 'Repuestos: cartuchos y piezas', 'De cada filtro de agua y de la botella filtrante.', [enlace('r23', 'Repuestos con foto y precio', SITIO + '/asesores/#repuestos=Filtros%20de%20agua')]))
             if m['id'] == 'm3': m['lecciones'] += [lec('l11', 'Repuestos: asas y perillas', 'Cuál le toca a cada olla.', [enlace('r24', 'Repuestos con foto y precio', SITIO + '/asesores/#repuestos=Asas%20y%20perillas')]),
                                                    lec('l12', 'Reparaciones: soldadura y pulido', None, [enlace('r25', 'Reparaciones con su precio', SITIO + '/asesores/#servicios=Soldadura,Pulido')])]
+    if TRES['hay']: base['modulos'] = en_niveles(base['modulos'])
     if rol != 'admin':   # la función real no manda lo oculto al asesor
         for m in base['modulos']: m['lecciones'] = [l for l in m['lecciones'] if l['activo']]
     return base
@@ -313,9 +330,10 @@ with sync_playwright() as pw:
     cap(p, '03-buscar')
     p.fill('#buscar', 'bienvenida'); p.wait_for_timeout(150)
     ok('GUÍA' in p.locator('.resultados .fila').first.inner_text().upper() and 'Sesión de bienvenida' in p.locator('.resultados').inner_text(), 'Buscar una guía por su nombre')
-    p.fill('#buscar', 'conoce ollas'); p.wait_for_timeout(150)
+    p.fill('#buscar', 'ollas'); p.wait_for_timeout(150)
     r = p.locator('.resultados .fila').all_inner_texts()
-    ok(len(r) == 1 and 'GUÍA' in r[0].upper() and 'Lavado inicial' in r[0] and 'Ollas y sartenes' in r[0], 'Una lección de un submódulo se encuentra también por el nombre de su módulo: ' + ' | '.join(r).replace('\n', ' '))
+    ok(len(r) == 2 and 'ENTRENAMIENTO' in r[0].upper() and 'Ollas y sartenes' in r[0] and 'Conoce los productos' in r[0] and 'GUÍA' in r[1].upper() and 'Lavado inicial' in r[1] and 'Ollas y sartenes' in r[1],
+       'Un módulo se encuentra por su nombre, y sus lecciones también por él: ' + ' | '.join(r).replace('\n', ' '))
     p.fill('#buscar', 'cayma'); p.wait_for_timeout(500)
     r = p.locator('.resultados .fila').all_inner_texts()
     ok(len(r) == 1 and 'DISTRITO' in r[0].upper() and 'Cayma' in r[0] and 'Sí hay crédito' in r[0], 'Buscar un distrito: trae la zona de crédito sin entrar a otra pantalla: ' + ' | '.join(r).replace('\n', ' '))
@@ -429,7 +447,7 @@ with sync_playwright() as pw:
     # --- entrenamientos: módulo, lección, visor, y volver paso a paso ---
     p.click('.losa:has-text("Entrenamientos")'); p.wait_for_timeout(200)
     t = texto(p)
-    ok(p.locator('h1').inner_text() == 'Entrenamientos' and 'Empieza bien' in t and 'Llevas 1 de 4 lecciones completadas' in t, 'Entrenamientos: los módulos con su progreso')
+    ok(p.locator('h1').inner_text() == 'Entrenamientos' and 'Empieza bien' in t and 'Llevas 1 de 4 lecciones.' in t, 'Entrenamientos: los módulos con su progreso')
     ok('Lección oculta' not in t and 'Modo edición' not in t and 'Progreso del equipo' not in t, 'Asesor no ve lo oculto ni lo de la oficina')
     en_orden = p.eval_on_selector_all('#app .item .nombre', 'els => els.map(e => e.textContent)')
     ok(en_orden == ['Empieza bien', 'Conoce los productos', 'Consigue citas', 'Crece tu negocio'] and p.locator('#app h2').count() == 0, 'La lista trae solo los módulos principales, en su orden (los submódulos van dentro del suyo): ' + str(en_orden))
@@ -533,6 +551,47 @@ with sync_playwright() as pw:
     p.click('.tope .atras >> nth=0'); p.wait_for_timeout(250)
     ok(p.locator('h1').inner_text() == 'Entrenamientos' and p.url.endswith('#entrenamientos'), 'Y del módulo, a la lista de módulos')
     ctx.close()
+
+    # --- los tres niveles del entrenamiento: básico, intermedio y avanzado ---
+    TRES['hay'] = True
+    titulos_de = lambda p: p.eval_on_selector_all('#app .item .nombre', 'els => els.map(e => e.textContent)')
+    numeros = lambda p: p.eval_on_selector_all('#app .item .num', 'els => els.map(e => e.textContent)')
+    ctx, p = nuevo('#entrenamientos')
+    p.evaluate("localStorage.setItem('rw_asesor_token', JSON.stringify('tok-ase'))"); p.set_viewport_size({'width': 360, 'height': 640}); p.reload(); p.wait_for_timeout(500)
+    t = texto(p)
+    ok(titulos_de(p) == ['Entrenamiento básico', 'Entrenamiento intermedio', 'Entrenamiento avanzado'] and 'Llevas 1 de 6 lecciones.' in t, 'Entrenamientos abre con los tres niveles, nada más')
+    ok('La cita, la presentación, el cierre y después del sí.' in t and '1 de 4 completadas' in t and t.count('0 de 1 completadas') == 2, 'Cada nivel dice qué trae y cuenta las lecciones de todo lo que lleva dentro')
+    ok(p.evaluate("[...document.querySelectorAll('#app .item')].pop().getBoundingClientRect().bottom <= innerHeight") and p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'En 360 × 640 los tres entran sin bajar')
+    cap(p, '16-tres-niveles')
+    p.click('text=Entrenamiento básico'); p.wait_for_timeout(150)
+    ok(titulos_de(p) == ['Sesión de bienvenida', 'Conoce los productos', 'Programa Empiece Ya'] and numeros(p) == ['✓', '2', '3'] and p.locator('#app h2').count() == 0 and 'Una lección por producto.' in texto(p) and '0 de 2 completadas' in texto(p),
+       'Básico: «Conoce los productos» va entre las lecciones, justo después de la bienvenida: ' + str(titulos_de(p)))
+    cap(p, '17-basico')
+    p.click('text=Conoce los productos'); p.wait_for_timeout(150)
+    ok(titulos_de(p) == ['Cocina de inducción', 'Ollas'] and p.url.endswith('&modulo=mc'), 'Adentro, una lección por producto')
+    p.click('text=Ollas'); p.wait_for_timeout(150); p.click('.tope .atras >> nth=0'); p.wait_for_timeout(200); p.click('.tope .atras >> nth=0'); p.wait_for_timeout(200)
+    ok(p.locator('h1').inner_text() == 'Entrenamiento básico', '«Volver» sube de a uno: la lección, el módulo y el nivel')
+    p.click('.tope .atras >> nth=0'); p.wait_for_timeout(200)
+    p.click('text=Entrenamiento avanzado'); p.wait_for_timeout(150)
+    ok(titulos_de(p) == ['Domina los productos', 'Crece tu negocio'], 'Avanzado: sus módulos')
+    p.click('.nombre:has-text("Domina los productos")'); p.wait_for_timeout(150)
+    ok(titulos_de(p) == ['Ollas y sartenes', 'Filtros de agua'], '«Domina los productos», con sus productos adentro (tercer nivel)')
+    ctx.close()
+    ctx, p = nuevo('#entrenamientos&leccion=l4')
+    p.evaluate("localStorage.setItem('rw_asesor_token', JSON.stringify('tok-ase'))"); p.reload(); p.wait_for_timeout(500)
+    pasos = [p.locator('h1').inner_text()]
+    for _ in range(4): p.click('.tope .atras >> nth=0'); p.wait_for_timeout(200); pasos.append(p.locator('h1').inner_text())
+    ok(pasos == ['Lavado inicial', 'Ollas y sartenes', 'Domina los productos', 'Entrenamiento avanzado', 'Entrenamientos'], 'Con un enlace directo a una lección, «Volver» sube nivel por nivel: ' + ' → '.join(pasos))
+    p.click('.tope .atras >> nth=0'); p.wait_for_timeout(300)
+    p.fill('#buscar', 'domina ollas'); p.wait_for_timeout(300)
+    ok('Lavado inicial' in texto(p), 'El buscador encuentra la lección por el módulo en que va')
+    p.fill('#buscar', 'avanzado'); p.wait_for_timeout(300)
+    r = p.locator('.resultados .fila').all_inner_texts()
+    ok(len(r) == 1 and 'Entrenamiento avanzado' in r[0], 'Y el nombre del nivel lleva al nivel, no trae todas sus lecciones: ' + ' | '.join(r).replace('\n', ' '))
+    p.locator('.resultados .fila').first.click(); p.wait_for_timeout(200)
+    ok(p.locator('h1').inner_text() == 'Entrenamiento avanzado', 'Al tocarlo, lo abre')
+    ctx.close()
+    TRES['hay'] = False
 
     # --- una lección en tarjetas: arriba, como botón principal; se abre en esta pestaña y la flecha vuelve con el avance ---
     ctx, p = nuevo('#entrenamientos&modulo=m2')
@@ -940,8 +999,8 @@ with sync_playwright() as pw:
     p.click('text=+ Nuevo módulo'); p.wait_for_timeout(150)
     ok(p.locator('.hoja').count() == 1 and 'Nuevo módulo' in p.locator('.hoja').inner_text(), 'Abre la hoja de nuevo módulo')
     opciones = p.eval_on_selector_all('#f_padre_id option', 'els => els.map(e => e.value + "=" + e.textContent)')
-    ok(p.input_value('#f_padre_id') == '' and opciones == ['=Ninguno: es un módulo principal', 'm1=Empieza bien', 'mp=Conoce los productos', 'm2=Consigue citas', 'm4=Crece tu negocio'] and p.locator('#f_seccion').count() == 0,
-       'El módulo nuevo nace principal y puede ir dentro de uno de los principales (los submódulos no se ofrecen): ' + str(opciones))
+    ok(p.input_value('#f_padre_id') == '' and opciones == ['=Ninguno: es un módulo principal', 'm1=Empieza bien', 'mp=Conoce los productos', 'm3=Conoce los productos › Ollas y sartenes', 'm5=Conoce los productos › Filtros de agua', 'm2=Consigue citas', 'm4=Crece tu negocio'] and p.locator('#f_seccion').count() == 0,
+       'El módulo nuevo nace principal, y puede ir dentro de otro o de uno de sus submódulos: ' + str(opciones))
     p.click('.hoja button.boton[type=submit]'); p.wait_for_timeout(150)
     ok('Falta: Nombre del módulo' in p.locator('.hoja').inner_text(), 'Valida el nombre')
     p.fill('#f_titulo', 'Desarrolla tu liderazgo'); p.fill('#f_descripcion', 'Liderazgo'); p.click('.hoja button.boton[type=submit]'); p.wait_for_timeout(400)
@@ -952,13 +1011,13 @@ with sync_playwright() as pw:
     t = texto(p)
     ok(p.locator('h1').inner_text() == 'Conoce los productos' and p.eval_on_selector_all('#app .item .nombre', 'els => els.map(e => e.textContent)') == ['Ollas y sartenes', 'Filtros de agua'] and '1 lección' in t and '0 lecciones' in t,
        'Oficina, dentro del módulo: sus submódulos con sus lecciones')
-    ok('← Módulos' in t and '+ Nuevo submódulo' in t and 'Ordenar submódulos' in t and '+ Nueva lección' in t and 'Agrega la primera lección' not in t, 'Y las acciones para agregar un submódulo y ordenarlos')
+    ok('← Módulos' in t and '+ Nuevo submódulo' in t and 'Ordenar' in t and '+ Nueva lección' in t and 'Agrega la primera lección' not in t, 'Y las acciones para agregar un submódulo y ordenarlos')
     cap(p, '11-oficina-submodulos')
-    p.click('text=Ordenar submódulos'); p.wait_for_timeout(150)
+    p.click('text=Ordenar'); p.wait_for_timeout(150)
     p.click('.hoja button[aria-label="Bajar"] >> nth=0'); p.click('.hoja >> text=Guardar orden'); p.wait_for_timeout(300)
-    ok(('ent_ordenar', {'p_token': 'tok-adm', 'p_que': 'modulo', 'p_ids': ['m5', 'm3']}) in llamadas, 'Ordenar los submódulos manda solo los de ese módulo')
+    ok(('ent_ordenar', {'p_token': 'tok-adm', 'p_que': 'contenido', 'p_ids': ['m5', 'm3']}) in llamadas, 'Ordenar los submódulos manda solo los de ese módulo')
     p.click('text=Editar módulo'); p.wait_for_timeout(150)
-    ok('Editar módulo' in p.locator('.hoja').inner_text() and p.input_value('#f_titulo') == 'Conoce los productos' and p.locator('#f_padre_id').count() == 0, 'Un módulo que tiene submódulos no puede ir dentro de otro: no se ofrece')
+    ok('Editar módulo' in p.locator('.hoja').inner_text() and p.input_value('#f_titulo') == 'Conoce los productos' and p.eval_on_selector_all('#f_padre_id option', 'els => els.map(e => e.value)') == ['', 'm1', 'm2', 'm4'], 'Un módulo que tiene submódulos puede ir dentro de otro principal, nunca de los suyos')
     p.click('.hoja >> text=Borrar'); p.wait_for_timeout(150)
     ok('¿Borrar el módulo «Conoce los productos» con sus submódulos y sus lecciones?' in p.locator('.hoja').inner_text(), 'Antes de borrarlo avisa que se van también sus submódulos')
     p.click('.hoja >> text=Cancelar'); p.wait_for_timeout(150)
@@ -971,15 +1030,15 @@ with sync_playwright() as pw:
     p.click('text=Conoce los productos'); p.wait_for_timeout(150)
     p.click('text=Ollas y sartenes'); p.wait_for_timeout(150)
     t = texto(p)
-    ok(p.locator('h1').inner_text() == 'Ollas y sartenes' and '← Conoce los productos' in t and 'Lavado inicial' in t and 'Nuevo submódulo' not in t and 'Ordenar submódulos' not in t,
-       'Oficina, dentro del submódulo: sus lecciones, vuelve a su módulo y no ofrece otro nivel')
+    ok(p.locator('h1').inner_text() == 'Ollas y sartenes' and '← Conoce los productos' in t and 'Lavado inicial' in t and '+ Nuevo submódulo' in t and 'Ordenar' not in t,
+       'Oficina, dentro del submódulo: sus lecciones, vuelve a su módulo y todavía admite un nivel más')
     p.click('text=+ Nueva lección'); p.wait_for_timeout(150)
     opciones = p.eval_on_selector_all('#f_modulo_id option', 'els => els.map(e => e.textContent)')
     ok(p.input_value('#f_modulo_id') == 'm3' and opciones == ['Empieza bien', 'Conoce los productos', 'Conoce los productos › Ollas y sartenes', 'Conoce los productos › Filtros de agua', 'Consigue citas', 'Crece tu negocio'],
        'La lección elige su módulo viendo dentro de cuál está cada uno: ' + str(opciones))
     p.click('.hoja >> text=Cancelar'); p.wait_for_timeout(150)
     p.click('text=Editar módulo'); p.wait_for_timeout(150)
-    ok('Editar submódulo' in p.locator('.hoja').inner_text() and p.input_value('#f_padre_id') == 'mp' and p.eval_on_selector_all('#f_padre_id option', 'els => els.map(e => e.value + "=" + e.textContent)') == ['=Ninguno: es un módulo principal', 'm1=Empieza bien', 'mp=Conoce los productos', 'm2=Consigue citas', 'm4=Crece tu negocio'],
+    ok('Editar submódulo' in p.locator('.hoja').inner_text() and p.input_value('#f_padre_id') == 'mp' and p.eval_on_selector_all('#f_padre_id option', 'els => els.map(e => e.value + "=" + e.textContent)') == ['=Ninguno: es un módulo principal', 'm1=Empieza bien', 'mp=Conoce los productos', 'm5=Conoce los productos › Filtros de agua', 'm2=Consigue citas', 'm4=Crece tu negocio'],
        'Al editar un submódulo se ve dentro de cuál va, y se puede mover a otro o sacarlo')
     p.select_option('#f_padre_id', 'm1'); p.click('.hoja button.boton[type=submit]'); p.wait_for_timeout(400)
     ok(('ent_modulo_guardar', {'p_token': 'tok-adm', 'p_id': 'm3', 'p_datos': {'titulo': 'Ollas y sartenes', 'descripcion': 'Del primer lavado al repuesto.', 'padre_id': 'm1', 'activo': True}}) in llamadas, 'Mover un submódulo a otro módulo lo manda al guardar')
@@ -992,7 +1051,7 @@ with sync_playwright() as pw:
     cap(p, '11-oficina-modulo')
     p.click('text=Ordenar'); p.wait_for_timeout(150)
     p.click('.hoja button[aria-label="Bajar"] >> nth=0'); p.click('.hoja >> text=Guardar orden'); p.wait_for_timeout(300)
-    ok(('ent_ordenar', {'p_token': 'tok-adm', 'p_que': 'leccion', 'p_ids': ['l2', 'l1', 'l3']}) in llamadas, 'Ordenar manda el nuevo orden')
+    ok(('ent_ordenar', {'p_token': 'tok-adm', 'p_que': 'contenido', 'p_ids': ['l2', 'l1', 'l3']}) in llamadas, 'Ordenar manda el nuevo orden')
     p.click('text=Sesión de bienvenida'); p.wait_for_timeout(150)
     ok('Agregar material' in texto(p) and 'Marcar como completada' not in texto(p), 'Lección de oficina: agrega material, sin progreso propio')
     p.click('text=+ Agregar material'); p.wait_for_timeout(150)
@@ -1062,6 +1121,34 @@ with sync_playwright() as pw:
     p.click('.modo-ed button.interruptor'); p.wait_for_timeout(150)
     ok('Esta semana no hay' not in texto(p) and 'Desayuno de líderes' in texto(p), 'Con edición apagada no hay botones de editar')
     ctx.close()
+
+    # --- la oficina, con los tres niveles ---
+    TRES.update(hay=True, oculto=True)
+    ctx, p = nuevo('#entrenamientos')
+    p.evaluate("localStorage.setItem('rw_ent_admin', JSON.stringify('tok-adm')); localStorage.setItem('rw_ent_edicion', 'true')"); p.reload(); p.wait_for_timeout(500)
+    t = texto(p)
+    ok(titulos_de(p) == ['Entrenamiento básico', 'Entrenamiento intermedio', 'Entrenamiento avanzado'] and '1 submódulo · 4 lecciones' in t and '2 submódulos · 1 lección · oculto a los asesores' in t, 'Oficina: los tres niveles, con sus submódulos y todas sus lecciones contadas')
+    p.click('text=Entrenamiento básico'); p.wait_for_timeout(150)
+    ok(titulos_de(p) == ['Sesión de bienvenida', 'Conoce los productos', 'Programa Empiece Ya', 'Lección oculta'] and 'Editar módulo' in texto(p), 'Básico: lecciones y submódulo en un solo orden')
+    cap(p, '18-oficina-basico')
+    p.click('text=Ordenar'); p.wait_for_timeout(150)
+    ok(p.eval_on_selector_all('.hoja .nombre', 'els => els.map(e => e.textContent)') == ['Sesión de bienvenida', 'Conoce los productos', 'Programa Empiece Ya', 'Lección oculta'], '«Ordenar» los mueve juntos')
+    p.click('.hoja button[aria-label="Bajar"] >> nth=1'); p.click('.hoja >> text=Guardar orden'); p.wait_for_timeout(300)
+    ok(('ent_ordenar', {'p_token': 'tok-adm', 'p_que': 'contenido', 'p_ids': ['l1', 'l2', 'mc', 'l3']}) in llamadas, 'Y guarda el orden de los dos a la vez')
+    p.click('text=← Módulos'); p.wait_for_timeout(150); p.click('text=Entrenamiento avanzado'); p.wait_for_timeout(150)
+    ok('Este módulo está oculto: los asesores no lo ven.' in texto(p) and '+ Nuevo submódulo' in texto(p), 'Avisa si el nivel está oculto')
+    p.click('text=Editar módulo'); p.wait_for_timeout(150)
+    ok(p.locator('#f_titulo').count() == 1 and p.locator('#f_padre_id').count() == 0, 'Un módulo que ya ocupa los tres niveles no puede ir dentro de otro: no se ofrece')
+    p.click('.hoja >> text=Cancelar'); p.wait_for_timeout(150)
+    p.click('.nombre:has-text("Domina los productos")'); p.wait_for_timeout(150); p.click('text=Editar módulo'); p.wait_for_timeout(150)
+    ok(p.eval_on_selector_all('#f_padre_id option', 'els => els.map(e => e.textContent)') == ['Ninguno: es un módulo principal', 'Entrenamiento básico', 'Entrenamiento intermedio', 'Entrenamiento avanzado'] and p.input_value('#f_padre_id') == 'na', 'El que lleva otros adentro solo puede ir en un nivel principal')
+    p.click('.hoja >> text=Cancelar'); p.wait_for_timeout(150); p.click('text=Ollas y sartenes'); p.wait_for_timeout(150)
+    t = texto(p)
+    ok('«Entrenamiento avanzado» está oculto: los asesores tampoco ven este módulo.' in t and '← Domina los productos' in t and '+ Nuevo submódulo' not in t and '+ Nueva lección' in t, 'En el tercer nivel: dice que el de más arriba está oculto, y ya no ofrece otro nivel')
+    p.click('text=+ Nueva lección'); p.wait_for_timeout(150)
+    ok('Entrenamiento avanzado › Domina los productos › Ollas y sartenes' in p.eval_on_selector_all('#f_modulo_id option', 'els => els.map(e => e.textContent)') and p.input_value('#f_modulo_id') == 'm3', 'La lección elige su módulo viendo la ruta completa')
+    ctx.close()
+    TRES.update(hay=False, oculto=False)
 
     # ---------- 4. Oficina desde la plataforma (sesión de correo) ----------
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True)
