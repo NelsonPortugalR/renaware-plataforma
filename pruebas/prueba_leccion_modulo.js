@@ -282,7 +282,7 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
   ok(rpcs('ent_datos').length === 1 && rpcs('ent_datos')[0].b.p_token === 'tok-ase', 'y busca el video y el libro de la lección con su sesión');
   ok(await page.isHidden('#video-paso'), 'la lección sin video: el reto no lo pide (el video de otra lección no cuenta)');
   ok(await page.isHidden('#libro-btn') && (await texto(page, '#libro-aviso')) === 'Muy pronto podrás descargarlo aquí.', 'si la lección todavía no tiene el libro, lo dice');
-  ok((await texto(page, '#siguiente')) === 'La siguiente lección de «Consigue citas» es «El Facebook».', 'dice cuál es la siguiente lección, en el orden de la plataforma', await texto(page, '#siguiente'));
+  ok((await texto(page, '#siguiente')) === 'La siguiente lección de «Consigue citas» es «Redes sociales».', 'dice cuál es la siguiente lección, en el orden de la plataforma', await texto(page, '#siguiente'));
   await irA(page, N);
   await page.click('#sigue'); await page.waitForTimeout(800);
   const fin = rpcs('ent_progreso_marcar').map(c => c.b.p_estado);
@@ -291,7 +291,7 @@ const en = (n, sel) => '#deck > .card:nth-of-type(' + n + ') ' + sel;
 
   /* La oficina la ve igual, sin llevar avance */
   ({ctx, page} = await abrir(browser, celular, {sesion: 'oficina'}));
-  ok((await texto(page, '#siguiente')) === 'La siguiente lección de «Consigue citas» es «El Facebook».' && rpcs('ent_progreso_marcar').length === 0,
+  ok((await texto(page, '#siguiente')) === 'La siguiente lección de «Consigue citas» es «Redes sociales».' && rpcs('ent_progreso_marcar').length === 0,
     'la oficina la ve con la siguiente lección y no lleva avance', await texto(page, '#siguiente'));
   await ctx.close();
 

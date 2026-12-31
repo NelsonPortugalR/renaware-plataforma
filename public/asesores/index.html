@@ -165,7 +165,43 @@
   .recurso.principal .s{color:var(--sobre-acero);opacity:.88}
   .recurso.principal .ico-r{background:var(--sobre-acero);color:var(--acero);font-size:17px}
   .recurso.principal .flecha{color:var(--sobre-acero)}
+  .recurso .ico-r svg{width:26px;height:26px}
+  .recurso[aria-busy]{opacity:.6}
   .progreso-l{display:flex;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)}
+
+  /* ---------- redes sociales: las fotos y los videos del día ---------- */
+  .pieza{display:grid;grid-template-columns:104px minmax(0, 1fr);column-gap:14px;background:var(--superficie);border:1px solid var(--borde);
+    border-radius:16px;padding:12px;margin-top:12px}
+  .pieza-m{position:relative;display:block;width:100%;aspect-ratio:9 / 16;padding:0;border:0;border-radius:10px;overflow:hidden;
+    background:var(--acero-claro);cursor:pointer}
+  .pieza-m img{display:block;width:100%;height:100%;object-fit:cover;-webkit-touch-callout:none;user-select:none}
+  .pieza-m .play{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;padding-left:4px;border-radius:50%;
+    background:rgba(15, 23, 30, .62);color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+  .pieza-h{color:var(--acero);font-weight:700}
+  .pieza h3{margin-top:2px;line-height:1.25}
+  .pieza .cuerpo > p + p, .pieza h3 + p{margin-top:2px}
+  .pieza-b{display:grid;gap:8px;margin-top:10px}
+  .pieza-b .mini, body.asesor .pieza-b .mini{justify-content:center;text-align:center;padding-left:8px;padding-right:8px}
+  .pieza-t{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--borde);
+    margin-top:12px;padding-top:4px}
+  .pieza-t .enlace{flex:none;min-height:44px}
+  .mini[aria-busy], .boton[aria-busy]{opacity:.75;cursor:default}
+  .dia-e{margin-top:20px}
+  .dia-e-t{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .dia-e-t .mini{flex:none}
+  .tira{display:grid;grid-template-columns:repeat(3, minmax(0, 120px));gap:10px;margin-top:8px}
+  .tira p{text-align:center;margin-top:4px}
+  .plegado{background:var(--superficie);border:2px solid var(--borde);border-radius:14px;margin-top:22px}
+  .plegado > summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;font-weight:700;cursor:pointer;list-style:none}
+  .plegado > summary::-webkit-details-marker{display:none}
+  .plegado > summary .flecha{transition:transform .15s}
+  .plegado[open] > summary .flecha{transform:rotate(90deg)}
+  .plegado-c{padding:0 16px 18px}
+  .plegado-c h3{margin-top:16px}
+  .plegado-c > h3:first-child{margin-top:0}
+  .plegado-c ol{margin:6px 0 0;padding-left:26px}
+  .plegado-c li{margin-top:6px}
+  @media (prefers-reduced-motion: reduce){ .plegado > summary .flecha{transition:none} }
 
   /* ---------- documentos ---------- */
   .doc{display:grid;grid-template-columns:92px 1fr;gap:12px;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;
@@ -237,6 +273,8 @@
   .visor canvas, .visor img{max-width:100%;height:auto;display:block;margin:0 auto 10px;background:#fff;border-radius:4px}
   .visor img{background:transparent}
   .visor video{max-width:100%;max-height:70vh;display:block;margin:0 auto}
+  .visor .entera{width:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);border-radius:8px}
+  .visor .quieta{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   .visor .pie{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 12px calc(12px + env(safe-area-inset-bottom, 0px));background:#0f171e}
   .visor .estado{color:#C9D6E0;font-size:14px;padding:16px}
   .barra-av{height:8px;border-radius:99px;background:var(--acero-claro);overflow:hidden;margin-top:10px}
@@ -352,8 +390,9 @@
    Asesor: entra con su DNI (o llega ya con sesión desde la plataforma).
    Ve los módulos con sus lecciones (guía PDF, video, libro: solo lo que hay;
    una lección en tarjetas de /lecciones/ sale arriba, como «Empezar la lección»),
-   y un módulo puede tener submódulos («Conoce los productos» → cada producto),
+   y un módulo puede tener submódulos («Domina los productos» → cada producto),
    las listas por categoría (ver, descargar, enviar) y el horario de la semana.
+   En «Redes sociales», las fotos y los videos del día para sus estados y su Facebook.
    Oficina: lo mismo, más la edición: módulos, lecciones y materiales; subir
    listas y nuevas versiones; horario habitual y la semana (apagar, editar,
    agregar). Lo que lleva asistencia aparece solo en Nivel Cero.
@@ -538,7 +577,9 @@ const S = {
   modo: null, d: null, tab: 'entrenamientos', modulo: null, leccion: null,
   semana: null, semanaD: null, edicion: leer(K_EDICION) !== false, vistas: {}, ocupado: false,
   // la asesora: su panel (asesor_panel), el historial de pantallas y lo que escribió en cada buscador
-  p: null, pEn: 0, pila: 0, q: '', zona: null, zq: '', zf: '', zonasD: null, zonasP: null, zonasError: null, eq: '', er: null
+  p: null, pEn: 0, pila: 0, q: '', zona: null, zq: '', zf: '', zonasD: null, zonasP: null, zonasError: null, eq: '', er: null,
+  // «Redes sociales»: el calendario (ent_estados), la llamada en camino y lo que dejó abierto en la pantalla
+  est: null, estP: null, estVe: {como: false, antes: false, cuantos: 5}
 };
 function token(){ return S.modo === 'oficina' ? tokenAdmin() : tokenAsesor(); }
 function oficina(){ return S.modo === 'oficina'; }
@@ -565,10 +606,12 @@ function escribirHash(){
 function aplicarHash(){
   const o = leerHash();
   const tabs = oficina() ? ['entrenamientos', 'listas', 'horario'] : PANTALLAS.filter(t => t !== 'empiece' || conEmpiece());
-  S.tab = tabs.find(t => o[t]) || (o.leccion || o.modulo ? 'entrenamientos' : tabs[0]);
+  const est = o.estados ? leccionDeEstados() : null;      // #estados abre la lección que tiene las fotos y los videos del día
+  S.tab = est ? 'entrenamientos' : tabs.find(t => o[t]) || (o.leccion || o.modulo ? 'entrenamientos' : tabs[0]);
   S.leccion = null; S.modulo = null; S.zona = null;
   if (S.tab === 'entrenamientos') {
-    if (o.leccion) { S.leccion = o.leccion; const l = leccionDe(o.leccion); S.modulo = l ? l.modulo.id : null; }
+    if (est) { S.leccion = est.id; S.modulo = est.modulo.id; }
+    else if (o.leccion) { S.leccion = o.leccion; const l = leccionDe(o.leccion); S.modulo = l ? l.modulo.id : null; }
     else if (o.modulo) S.modulo = o.modulo;
   }
   if (S.tab === 'zonas' && typeof o.d === 'string') S.zona = o.d;
@@ -657,7 +700,7 @@ function cerrarSesion(){
    Datos
    ===================================================================== */
 async function iniciar(modo){
-  S.modo = modo;
+  S.modo = modo; S.est = null; S.estP = null;
   document.body.classList.toggle('asesor', modo === 'asesor');
   pintar(cargando());
   try {
@@ -832,38 +875,66 @@ function vistaModulo(m){
     ls.length > 1 ? h('button', {class: 'mini sec', type: 'button', onclick: () => ordenar('leccion', ls, l => l.titulo)}, 'Ordenar') : null));
   return out;
 }
-// Una lección en tarjetas vive en este mismo sitio (public/lecciones/<clave>/) y se guarda como material «enlace» de su
-// lección. Sale arriba, como el botón principal, y se abre en esta misma pestaña: comparte la sesión (avance y video)
-// y «atrás» vuelve aquí. Se acepta también con la dirección de workers.dev, por si la plataforma estrena dominio.
-function leccionEnTarjetas(r){
+// Un material «enlace» puede llevar a esta misma plataforma. Se acepta también con la dirección de workers.dev, por si estrena dominio.
+function dirDeCasa(r){
   if (!r || r.tipo !== 'enlace' || r.ruta || !r.url) return null;
   try {
     const u = new URL(r.url, location.href);
-    if (!/^\/lecciones\/[a-z0-9-]+\/?$/.test(u.pathname)) return null;
-    if (u.origin !== location.origin && u.hostname !== 'renaware-plataforma.nelson1614.workers.dev') return null;
-    return u.pathname + u.search;
+    return u.origin === location.origin || u.hostname === 'renaware-plataforma.nelson1614.workers.dev' ? u : null;
   } catch (e) { return null; }
+}
+// Una lección en tarjetas vive en este mismo sitio (public/lecciones/<clave>/) y se guarda como material «enlace» de su
+// lección. Sale arriba, como el botón principal, y se abre en esta misma pestaña: comparte la sesión (avance y video)
+// y «atrás» vuelve aquí.
+function leccionEnTarjetas(r){
+  const u = dirDeCasa(r);
+  return u && /^\/lecciones\/[a-z0-9-]+\/?$/.test(u.pathname) ? u.pathname + u.search : null;
+}
+// El enlace a …/asesores/#estados no es una página aparte: la lección que lo tiene («Redes sociales») muestra ahí mismo las
+// fotos y los videos de cada día.
+function calendarioDeEstados(r){ const u = dirDeCasa(r); return !!u && /^\/asesores\/?$/.test(u.pathname) && u.hash === '#estados'; }
+function leccionDeEstados(){
+  for (const m of modulos()) for (const l of m.lecciones || [])
+    if ((l.recursos || []).some(r => (r.activo || oficina()) && calendarioDeEstados(r))) return leccionDe(l.id);
+  return null;
+}
+// El enlace a otra pantalla de la plataforma (…/asesores/#listas) la abre aquí mismo, y el de Precios y promociones entra con la
+// sesión de la asesora, igual que desde su inicio: una lección puede mandarla a las listas sin pedirle el DNI otra vez.
+function enlaceDeCasa(r){
+  if (!r || r.tipo !== 'enlace' || r.ruta || !r.url) return null;
+  if (r.url.replace(/\/+$/, '') === PRECIOS) return {ico: ICO.precios, detalle: 'Listas, especiales, repuestos y servicios',
+    abrir: b => oficina() ? window.open(PRECIOS, '_blank', 'noopener') : abrirExterno(moduloDelMenu('cotizador', {id: 'cotizador', url: PRECIOS, acceso: 'asesor'}), b)};
+  const u = dirDeCasa(r), t = u && /^\/asesores\/?$/.test(u.pathname) ? u.hash.slice(1) : '';
+  if (t === 'listas') return {ico: ICO.listas, detalle: 'Para ver, enviar o descargar', abrir: () => ir('listas')};
+  if (t === 'horario') return {ico: ICO.horario, detalle: 'Clases y reuniones de la semana', abrir: () => ir('horario')};
+  if (t === 'cuentas' && !oficina()) return {ico: ICO.cuentas, detalle: 'Para que el cliente deposite', abrir: () => ir('cuentas')};
+  if (t === 'zonas' && !oficina()) return {ico: ICO.zonas, detalle: '¿Hay crédito en ese distrito?', abrir: () => ir('zonas')};
+  return null;
 }
 function recursosChips(l){
   const rs = (l.recursos || []).filter(r => r.activo || oficina());
   const tarjetas = rs.some(r => leccionEnTarjetas(r)) ? [h('span', {class: 'chip'}, 'Con práctica')] : [];
-  const tipos = [...new Set(rs.filter(r => !leccionEnTarjetas(r)).map(r => r.tipo))];
+  if (rs.some(calendarioDeEstados)) tarjetas.push(h('span', {class: 'chip'}, 'Nuevas cada día'));
+  const tipos = [...new Set(rs.filter(r => !leccionEnTarjetas(r) && !calendarioDeEstados(r)).map(r => r.tipo))];
   return tarjetas.concat(tipos.map(t => h('span', {class: 'chip' + (t === 'guia' ? '' : ' gris')}, TIPO_R[t] + (t === 'guia' ? ' PDF' : ''))));
 }
 function vistaLeccion(l){
   const m = l.modulo;
-  const out = [oficina() ? h('button', {class: 'volver', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id})}, '← ' + m.titulo) : null,
-    h('h1', {}, l.titulo), l.descripcion ? h('p', {class: 'apoyo', style: 'margin-top:6px'}, l.descripcion) : null];
-  if (!l.activo && oficina()) out.push(h('p', {class: 'aviso'}, 'Esta lección está oculta: los asesores no la ven.'));
   const rs = (l.recursos || []).filter(r => r.activo || oficina());
+  const estados = rs.filter(calendarioDeEstados);
+  const out = [oficina() ? h('button', {class: 'volver', type: 'button', onclick: () => ir('entrenamientos', {modulo: m.id})}, '← ' + m.titulo) : null,
+    h('h1', {}, l.titulo), l.descripcion && !estados.length ? h('p', {class: 'apoyo', style: 'margin-top:6px'}, l.descripcion) : null];
+  if (!l.activo && oficina()) out.push(h('p', {class: 'aviso'}, 'Esta lección está oculta: los asesores no la ven.'));
   const enTarjetas = rs.filter(r => leccionEnTarjetas(r));
-  const grupos = ['guia', 'video', 'libro', 'enlace'].map(t => [t, rs.filter(r => r.tipo === t && !leccionEnTarjetas(r))]).filter(g => g[1].length);
+  const grupos = ['guia', 'video', 'libro', 'enlace'].map(t => [t, rs.filter(r => r.tipo === t && !leccionEnTarjetas(r) && !calendarioDeEstados(r))]).filter(g => g[1].length);
   enTarjetas.forEach(r => out.push(tarjetaRecurso(r, l)));
-  if (!grupos.length && !enTarjetas.length) out.push(h('p', {class: 'aviso', style: 'margin-top:16px'}, oficina() ? 'Esta lección no tiene materiales. Sube la guía en PDF o agrega un video o un libro.' : 'El material de esta lección está en preparación.'));
+  if (estados.length) out.push(...vistaEstados(l));
+  if (!grupos.length && !enTarjetas.length && !estados.length) out.push(h('p', {class: 'aviso', style: 'margin-top:16px'}, oficina() ? 'Esta lección no tiene materiales. Sube la guía en PDF o agrega un video o un libro.' : 'El material de esta lección está en preparación.'));
   grupos.forEach(([t, lista]) => {
     out.push(h('h2', {}, t === 'guia' ? 'Guía' : t === 'video' ? (lista.length > 1 ? 'Videos' : 'Video') : t === 'libro' ? (lista.length > 1 ? 'Libros' : 'Libro') : 'Enlaces'));
     lista.forEach(r => out.push(tarjetaRecurso(r, l)));
   });
+  if (edita()) estados.forEach(r => out.push(h('h2', {}, 'El material de esta lección'), tarjetaRecurso(r, l)));
   if (!oficina()) {
     const hecho = l.progreso === 'completado';
     out.push(h('div', {class: 'progreso-l'},
@@ -877,13 +948,16 @@ function vistaLeccion(l){
   return out;
 }
 function tarjetaRecurso(r, l){
-  const propia = leccionEnTarjetas(r);
+  const propia = leccionEnTarjetas(r), casa = enlaceDeCasa(r), estados = calendarioDeEstados(r);
   const nombre = r.titulo || (propia ? 'Empezar la lección' : r.tipo === 'guia' ? 'Guía de la lección' : r.tipo === 'video' ? 'Video de la lección' : r.tipo === 'libro' ? 'Libro recomendado' : 'Enlace');
-  const detalle = propia ? 'Tarjetas con práctica' : r.ruta
+  const detalle = propia ? 'Tarjetas con práctica' : estados ? 'El calendario que se ve arriba' : casa ? casa.detalle : r.ruta
     ? [r.paginas ? plural(r.paginas, 'página', 'páginas') : null, bytesTexto(r.bytes), esPdf(r) ? 'PDF' : esVideo(r) ? 'Video' : esImagen(r) ? 'Imagen' : null].filter(Boolean).join(' · ')
     : (youtubeId(r.url) ? 'YouTube' : (r.url || '').replace(/^https?:\/\//, '').split('/')[0]);
-  const ico = h('span', {class: 'ico-r'}, r.portada ? h('img', {src: urlDe(r.portada), alt: ''}) : (propia || r.tipo === 'video' ? '▶' : r.tipo === 'guia' ? 'PDF' : r.tipo === 'libro' ? 'LIBRO' : '↗'));
-  const abrir = () => { if (!oficina()) marcar(l, 'visto', true); abrirRecurso(r, nombre); };
+  const ico = h('span', {class: 'ico-r'}, r.portada ? h('img', {src: urlDe(r.portada), alt: ''}) : casa ? icono(casa.ico) : (propia || r.tipo === 'video' ? '▶' : r.tipo === 'guia' ? 'PDF' : r.tipo === 'libro' ? 'LIBRO' : '↗'));
+  const abrir = ev => {
+    if (!oficina()) marcar(l, 'visto', true);
+    if (casa) casa.abrir(ev.currentTarget); else if (estados) window.scrollTo(0, 0); else abrirRecurso(r, nombre);
+  };
   const card = h('div', {},
     h('button', {class: 'recurso' + (propia ? ' principal' : ''), type: 'button', onclick: abrir}, ico,
       h('span', {class: 'crece'}, h('span', {class: 't', style: 'display:block'}, nombre), h('span', {class: 's'}, detalle + (r.activo ? '' : ' · oculto'))),
@@ -917,6 +991,199 @@ function abrirRecurso(r, nombre){
     return;
   }
   if (r.url) window.open(r.url, '_blank', 'noopener');
+}
+
+/* =====================================================================
+   Redes sociales: las fotos y los videos de cada día (Nelson, 30/12/2026)
+   Tres por día para los estados de WhatsApp y para Facebook. Los de hoy se publican o se descargan; los de los próximos
+   3 días se descargan, «no más»; los anteriores salen solo para verlos. La base manda a la asesora solo eso (ent_estados);
+   la oficina recibe el calendario entero y lo ve con el modo edición. Cómo se carga cada mes: README, «Redes sociales».
+   ===================================================================== */
+const DIAS_C = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];      // sin tildes: van en nombres de archivo
+function enIphone(){ return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function enTelefono(){ return enIphone() || /Android/i.test(navigator.userAgent); }
+function comparteArchivos(){
+  try { return !!navigator.canShare && navigator.canShare({files: [new File(['x'], 'a.jpg', {type: 'image/jpeg'})]}); } catch (e) { return false; }
+}
+// «Publicar» abre el menú del teléfono con WhatsApp y Facebook. En una computadora ese menú no los tiene: ahí se descarga.
+function sePublicaDeAqui(){ return enTelefono() && comparteArchivos(); }
+function cargarEstados(){
+  if (!S.estP) {
+    const p = S.estP = rpc('ent_estados', {p_token: token()}).then(d => { S.est = d; return d; }).finally(() => { if (S.estP === p) S.estP = null; });
+  }
+  return S.estP;
+}
+function vistaEstados(l){
+  const caja = h('div', {});
+  const traer = () => {
+    poner(caja, cargando('Cargando las fotos y los videos…'));
+    cargarEstados().then(d => { if (caja.isConnected) pintarEstados(caja, l, d); }, e => {
+      if (/Sesion invalida/i.test(e.message)) return cerrarSesion();
+      if (caja.isConnected) poner(caja, h('p', {class: 'error', role: 'alert'}, mensaje(e)),
+        h('div', {class: 'acciones'}, h('button', {class: 'mini sec', type: 'button', onclick: traer}, 'Reintentar')));
+    });
+  };
+  if (S.est && S.est.hoy >= S.d.hoy) pintarEstados(caja, l, S.est); else traer();
+  return [h('div', {class: 'tarjeta', style: 'margin-top:14px'},
+    h('p', {}, 'Las redes sociales te permiten mostrar que estás en Rena Ware: con estados en tu WhatsApp y publicaciones en Facebook.'),
+    h('p', {}, 'Te escriban o no, si publicas ', h('b', {}, '3 al día, de manera constante'), ', te conocerán y te buscarán.'),
+    h('p', {}, h('b', {}, 'La clave:'), ' no pienses en el resultado. Además de tus actividades de campo, enfócate en subir tus estados.')), caja];
+}
+function pintarEstados(caja, l, d){
+  const hoy = d.hoy, hasta = sumar(hoy, d.adelante);
+  const dias = (d.dias || []).filter(x => (x.piezas || []).length);
+  const deHoy = dias.find(x => x.fecha === hoy);
+  const prox = dias.filter(x => x.fecha > hoy && x.fecha <= hasta);
+  const antes = dias.filter(x => x.fecha < hoy && x.fecha >= sumar(hoy, -30)).reverse();
+  const luego = edita() ? dias.filter(x => x.fecha > hasta) : [];
+  if (!oficina()) marcar(l, 'visto', true);
+  const juntas = xs => xs.flatMap(x => x.piezas.map(y => [x.fecha, y]));
+  // el botón que baja varias, con lo que pesa (a veces va con sus datos) y qué hacer si el teléfono pregunta
+  const bajarVarias = (lista, texto) => [
+    botonQueTrabaja('boton sec', texto, di => descargarPiezas(lista, di)),
+    h('p', {class: 'mini-t centro', style: 'margin-top:6px'}, `${lista.length} archivos, ${bytesTexto(lista.reduce((a, [, y]) => a + (Number(y.bytes) || 0), 0))}. ` +
+      (enIphone() ? 'Cuando salga el menú, elige «Guardar».' : enTelefono() ? 'Si el teléfono pregunta, toca «Permitir». Quedan en tu galería.' : ''))];
+  poner(caja,
+    h('h2', {}, 'Hoy, ' + largo(hoy)),
+    deHoy ? [h('p', {class: 'apoyo'}, deHoy.piezas.length > 1 ? 'Cada una a su hora. Si se te pasó la hora, publícala igual.' : 'Hoy va una sola.'),
+        deHoy.piezas.map(x => tarjetaPieza(hoy, x)), deHoy.piezas.length > 1 ? bajarVarias(juntas([deHoy]), `Descargar las ${deHoy.piezas.length} de hoy`) : null]
+      : h('p', {class: 'aviso'}, oficina() ? 'No hay fotos ni videos cargados para hoy.' : 'Las fotos y los videos de hoy vienen en camino. Vuelve más tarde.'),
+    plegado('como', '¿Cómo se publica?', comoSePublica()),
+    prox.length ? [h('h2', {}, `Los próximos ${d.adelante} días`), h('p', {class: 'apoyo'}, 'Descárgalos desde ahora y tenlos listos en tu teléfono.'),
+      prox.map(x => diaDePiezas(x, hoy, 'prox')), prox.length > 1 ? bajarVarias(juntas(prox), prox.length === d.adelante ? `Descargar los ${prox.length} días` : 'Descargar todo') : null] : null,
+    antes.length ? plegado('antes', 'Días anteriores', diasAnteriores(antes, hoy)) : null,
+    luego.length ? [h('h2', {}, 'Más adelante'), h('p', {class: 'apoyo'}, `Los asesores todavía no ven estos días: cada día les salen los ${d.adelante} que siguen. El calendario está cargado hasta el ${largo(dias[dias.length - 1].fecha)}.`),
+      luego.map(x => diaDePiezas(x, hoy, 'ver'))] : null);
+}
+function tarjetaPieza(f, x){
+  const publicar = botonPublicar(f, x);
+  return h('article', {class: 'pieza'}, miniaturaPieza(f, x, 'hoy'),
+    h('div', {class: 'cuerpo'},
+      h('p', {class: 'pieza-h'}, hora12(x.hora)),
+      h('h3', {}, x.titulo),
+      h('p', {class: 'mini-t'}, x.etiqueta + (x.etiqueta === 'Video' ? '' : x.formato === 'video' ? ' · video' : ' · foto')),
+      h('div', {class: 'pieza-b'}, publicar, botonDescargar(f, x, publicar ? 'mini sec' : 'mini'))),
+    x.texto ? h('div', {class: 'pieza-t'}, h('span', {}, '«' + x.texto + '»'),
+      h('button', {class: 'enlace', type: 'button', onclick: () => copiar(x.texto, 'texto')}, 'Copiar texto')) : null);
+}
+// cuándo: 'hoy' (publicar y descargar), 'prox' (solo descargar) o 'ver' (solo mirar)
+function diaDePiezas(dia, hoy, cuando){
+  const n = diasA(hoy, dia.fecha), ps = dia.piezas, txt = largo(dia.fecha);
+  return h('section', {class: 'dia-e'},
+    h('div', {class: 'dia-e-t'}, h('h3', {}, n === 1 ? 'Mañana, ' + txt : n === -1 ? 'Ayer, ' + txt : mayus(txt)),
+      cuando !== 'prox' ? null : ps.length === 1 ? botonDescargar(dia.fecha, ps[0], 'mini sec')
+        : botonQueTrabaja('mini sec', 'Descargar', di => descargarPiezas(ps.map(x => [dia.fecha, x]), di, true))),
+    h('div', {class: 'tira'}, ps.map(x => h('div', {}, miniaturaPieza(dia.fecha, x, cuando), h('p', {class: 'mini-t'}, hora12(x.hora))))));
+}
+function diasAnteriores(antes, hoy){
+  const caja = h('div', {});
+  const pinta = () => poner(caja, h('p', {class: 'apoyo'}, 'Estos salen solo para verlos.'),
+    antes.slice(0, S.estVe.cuantos).map(x => diaDePiezas(x, hoy, 'ver')),
+    antes.length > S.estVe.cuantos ? h('button', {class: 'boton sec', type: 'button', onclick: () => { S.estVe.cuantos += 10; pinta(); }}, 'Ver más días') : null);
+  pinta();
+  return caja;
+}
+function plegado(clave, tit, ...nodos){
+  const e = h('details', {class: 'plegado', open: S.estVe[clave]}, h('summary', {}, h('span', {class: 'crece'}, tit), flechita()), h('div', {class: 'plegado-c'}, nodos));
+  e.addEventListener('toggle', () => { S.estVe[clave] = e.open; });
+  return e;
+}
+function comoSePublica(){
+  const pasos = (...t) => h('ol', {}, t.map(x => h('li', {}, x)));
+  const guardada = [h('h3', {}, enTelefono() ? 'Si la descargaste' : 'Desde la computadora'),
+    h('p', {style: 'margin-top:6px'}, enIphone() ? 'Al tocar «Descargar», elige «Guardar imagen» o «Guardar video»: queda en Fotos.' : enTelefono() ? 'Queda en la galería de tu teléfono.' : 'Descárgala primero.'),
+    h('p', {}, h('b', {}, 'WhatsApp:'), enTelefono() ? ' entra a «Novedades», toca «Mi estado» y elígela.' : ' en WhatsApp Web entra a «Estados», toca el + y elígela.'),
+    h('p', {}, h('b', {}, 'Facebook:'), ' en «¿Qué estás pensando?» toca «Foto/video» y elígela.')];
+  if (!sePublicaDeAqui()) return guardada;
+  return [h('h3', {}, 'En tu estado de WhatsApp'),
+    pasos('Toca «Publicar» y elige WhatsApp.', 'Elige «Mi estado», arriba de tus contactos, y toca la flecha verde.', 'Toca la flecha otra vez. ¡Listo!'),
+    h('h3', {}, 'En tu Facebook'),
+    pasos('Toca «Publicar» y elige Facebook.', 'El texto ya está copiado: mantén apretado donde se escribe y toca «Pegar».', 'Toca «Publicar». ¡Listo!'),
+    guardada];
+}
+function miniaturaPieza(f, x, cuando){
+  return h('button', {class: 'pieza-m', type: 'button', 'aria-label': `Ver «${x.titulo}»`, onclick: () => verPieza(f, x, cuando)},
+    h('img', {loading: 'lazy', width: 324, height: 576, src: urlDe(x.mini), alt: ''}),
+    x.formato === 'video' ? h('span', {class: 'play', 'aria-hidden': 'true'}, '▶') : null);
+}
+function verPieza(f, x, cuando){
+  abrirVisor({tipo: x.formato === 'video' ? 'video' : 'imagen', url: urlDe(x.ruta), portada: urlDe(x.mini), nombre: x.titulo, entera: true, soloVer: cuando === 'ver',
+    pie: cuando === 'ver' ? [] : [cuando === 'hoy' ? botonPublicar(f, x) : null, botonDescargar(f, x, 'mini')].filter(Boolean)});
+}
+function botonPublicar(f, x){ return sePublicaDeAqui() ? botonQueTrabaja('mini', 'Publicar', di => publicarPieza(f, x, di)) : null; }
+function botonDescargar(f, x, clase){
+  if (enIphone() && comparteArchivos()) return botonQueTrabaja(clase, 'Descargar', di => descargarPiezas([[f, x]], di));
+  const nombre = nombrePieza(f, x);
+  return h('a', {class: clase, href: urlDescarga(x.ruta, nombre), download: nombre, target: '_blank', rel: 'noopener'}, 'Descargar');
+}
+// Un botón que muestra cómo va («Preparando… 40 %») y al final vuelve a su texto. El teléfono solo deja compartir justo después de
+// un toque: si el archivo tardó en bajar, pide tocar otra vez, y esa vez sale al instante porque ya lo tiene.
+function botonQueTrabaja(clase, texto, trabajo){
+  const b = h('button', {class: clase, type: 'button'}, texto);
+  b.addEventListener('click', async () => {
+    if (b.hasAttribute('aria-busy')) return;
+    b.setAttribute('aria-busy', 'true');
+    let queda = texto;
+    try { await trabajo(t => { b.textContent = t; }); }
+    catch (e) {
+      if (e && e.name === 'NotAllowedError') queda = 'Listo: toca otra vez';
+      else if (!e || (e.name !== 'AbortError' && e.name !== 'InvalidStateError')) aviso(mensaje(e), true);      // esos dos: cerró el menú, o ya estaba abierto
+    }
+    b.textContent = queda; b.removeAttribute('aria-busy');
+  });
+  return b;
+}
+// «jue 31 dic - 8 am - Cerdo con ciruelas y manzanas.mp4»: así se reconoce en el teléfono qué día va
+function nombrePieza(f, x){
+  const d = fecha(f), [hh, mm] = String(x.hora).split(':').map(Number);
+  const hora = (hh % 12 || 12) + (mm ? '.' + String(mm).padStart(2, '0') : '') + (hh < 12 ? ' am' : ' pm');
+  const t = String(x.titulo).replace(/\s*\+\s*/g, ' y ').replace(/[^\p{L}\p{N} .,-]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  return `${DIAS_C[d.getUTCDay()]} ${d.getUTCDate()} ${MESES_C[d.getUTCMonth()]} - ${hora} - ${t}.${x.ruta.split('.').pop()}`;
+}
+const bajadas = new Map();                 // lo que ya bajó en esta visita: publicar y después descargar no gasta datos dos veces
+async function archivoDe(f, x, avance){
+  let blob = bajadas.get(x.ruta);
+  if (!blob) {
+    const r = await fetch(urlDe(x.ruta));
+    if (!r.ok) throw new Error('No se pudo bajar. Intenta de nuevo en un momento.');
+    const total = Number(x.bytes) || 0;
+    if (r.body && r.body.getReader && total) {
+      const partes = [], lector = r.body.getReader();
+      for (let van = 0; ;) {
+        const {done, value} = await lector.read();
+        if (done) break;
+        partes.push(value); van += value.length; avance(Math.min(100, Math.round(van / total * 100)));
+      }
+      blob = new Blob(partes, {type: x.content_type});
+    } else blob = await r.blob();
+    bajadas.set(x.ruta, blob);
+  }
+  return new File([blob], nombrePieza(f, x), {type: x.content_type});
+}
+async function publicarPieza(f, x, di){
+  if (x.texto) alPortapapeles(x.texto);      // Facebook no recibe el texto: queda copiado para pegarlo
+  di('Preparando…');
+  const archivo = await archivoDe(f, x, p => di(`Preparando… ${p} %`));
+  try { await navigator.share(x.texto && !enIphone() ? {files: [archivo], text: x.texto} : {files: [archivo]}); }      // en iPhone va solo el archivo: con texto al lado, algunas apps dejan fuera uno de los dos
+  catch (e) {
+    if (['AbortError', 'NotAllowedError', 'InvalidStateError'].includes(e && e.name)) throw e;
+    throw new Error('Tu teléfono no la dejó compartir. Toca «Descargar» y súbela desde tu galería.');
+  }
+}
+async function descargarPiezas(lista, di, corto){
+  const n = lista.length, menu = enIphone() && comparteArchivos(), archivos = [];
+  for (let i = 0; i < n; i++) {
+    const va = n === 1 ? 'Descargando…' : corto ? `${i + 1} de ${n}…` : `Descargando ${i + 1} de ${n}…`;
+    di(va);
+    const a = await archivoDe(lista[i][0], lista[i][1], p => di(n === 1 || !corto ? `${va} ${p} %` : va));
+    if (menu) { archivos.push(a); continue; }
+    const url = URL.createObjectURL(a), enlace = h('a', {href: url, download: a.name});
+    document.body.append(enlace); enlace.click(); enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (i < n - 1) await new Promise(r => setTimeout(r, 900));      // de una en una: todas juntas, algunos teléfonos guardan solo la primera
+  }
+  if (menu) await navigator.share({files: archivos});                // en iPhone, «Guardar» las deja en Fotos; una descarga común no
+  aviso(n === 1 ? 'Listo: descargada' : `Listo: ${n} descargadas`);
 }
 
 /* ---------- formularios de entrenamientos ---------- */
@@ -1099,7 +1366,7 @@ async function compartir(x){
 const NUMERO_LARGO = /\d[\d-]{7,}\d/;
 function numeroDe(linea){ const m = String(linea).match(NUMERO_LARGO); return m && m[0].replace(/\D/g, '').length >= 9 ? m : null; }
 function tieneNumeros(t){ return String(t || '').split('\n').some(l => !!numeroDe(l)); }
-async function copiar(texto){
+async function alPortapapeles(texto){
   let hecho = false;
   try { await navigator.clipboard.writeText(texto); hecho = true; } catch (e) { /* sin permiso del navegador: el método de siempre */ }
   if (!hecho) {
@@ -1108,7 +1375,11 @@ async function copiar(texto){
     try { hecho = document.execCommand('copy'); } catch (e) { hecho = false; }
     a.remove();
   }
-  aviso(hecho ? 'Copiado: ' + texto : 'No se pudo copiar. Mantén apretado el número para copiarlo.', !hecho);
+  return hecho;
+}
+async function copiar(texto, que){
+  const hecho = await alPortapapeles(texto);
+  aviso(hecho ? 'Copiado: ' + texto : `No se pudo copiar. Mantén apretado el ${que || 'número'} para copiarlo.`, !hecho);
 }
 function bloqueNumeros(texto){
   const filas = [];
@@ -1507,7 +1778,7 @@ document.addEventListener('visibilitychange', () => {          // quien deja la 
   recargar(true).then(() => refrescarPanel(!escribiendo));
 });
 window.addEventListener('pageshow', e => {
-  document.querySelectorAll('.losa[aria-busy]').forEach(b => b.removeAttribute('aria-busy'));
+  document.querySelectorAll('.losa[aria-busy], .recurso[aria-busy]').forEach(b => b.removeAttribute('aria-busy'));
   // de vuelta de una lección en tarjetas con «atrás», el teléfono muestra la página guardada: se trae el avance de nuevo
   if (e.persisted && S.d && !visorAbierto) recargar(true).then(() => { if (!visorAbierto) render(); });
 });
@@ -1996,7 +2267,8 @@ async function abrirVisor(x){
   if (visorAbierto) cerrarVisor();
   const cuerpo = h('div', {class: 'cuerpo'});
   const estado = h('p', {class: 'estado'}, 'Cargando…');
-  const pie = h('div', {class: 'pie'},
+  // «pie»: los botones de abajo, cuando no son los de siempre (una lista vacía: ninguno, es solo para mirar)
+  const pie = x.pie ? (x.pie.length ? h('div', {class: 'pie'}, x.pie) : null) : h('div', {class: 'pie'},
     x.enviar && navigator.share ? h('button', {type: 'button', onclick: () => compartir(x)}, 'Enviar al cliente') : (navigator.share ? h('button', {type: 'button', onclick: () => compartir(x)}, 'Compartir') : null),
     h('a', {href: x.descarga, download: x.archivo || '', target: '_blank', rel: 'noopener'}, 'Descargar'));
   const el = h('div', {class: 'visor', role: 'dialog', 'aria-modal': 'true', 'aria-label': x.nombre},
@@ -2006,8 +2278,14 @@ async function abrirVisor(x){
   document.body.classList.add('con-modal');
   visorAbierto = {el};
   history.pushState({n: S.pila + 1}, '', location.href.replace(/&ver$/, '') + '&ver');
-  if (x.tipo === 'imagen') { cuerpo.append(h('img', {src: x.url, alt: x.nombre})); return; }
-  if (x.tipo === 'video') { cuerpo.append(h('video', {src: x.url, controls: true, playsinline: true, preload: 'metadata'})); return; }
+  const mirar = x.soloVer ? {oncontextmenu: ev => ev.preventDefault(), draggable: 'false'} : {};
+  const clase = [x.entera ? 'entera' : '', x.soloVer ? 'quieta' : ''].join(' ').trim() || null;
+  if (x.tipo === 'imagen') { cuerpo.append(h('img', Object.assign({src: x.url, alt: x.nombre, class: clase}, mirar))); return; }
+  if (x.tipo === 'video') {
+    cuerpo.append(h('video', Object.assign({src: x.url, poster: x.portada, class: clase, controls: true, playsinline: true, preload: 'metadata'},
+      mirar, x.soloVer ? {controlslist: 'nodownload', disablepictureinpicture: true} : {})));
+    return;
+  }
   cuerpo.append(estado);
   try {
     const pdfjs = await cargarPdfjs();

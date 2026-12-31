@@ -15,7 +15,7 @@ const T = {portada: 1, para: 2, siembra: 3, meta: 4, casa: 5, lugares: 6, fecha:
   como: 12, dices: 13, pr1: 14, necesitas: 15, falta: 16, receta: 17, orden: 18, inicio: 19, cocinar: 20, videos: 21, promos: 22,
   degusta: 23, final: 24, pr2: 25, acompana: 26, reto: 27, hoja: 28};
 const BASE = SB + '/storage/v1/object/public/entrenamientos/';
-const SIGUIENTE = 'La siguiente lección de «Haz la presentación» es «El service (taller de cocina)».';
+const SIGUIENTE = 'Terminaste las lecciones de «Haz la presentación».';      // desde el 30/12/2026 es la última de su módulo
 const AVISO_SIN_SESION = 'Mira la receta y su video desde Entrenamientos, en la lección «La presentación grupal (taller de cocina)».';
 
 const guardado = page => page.evaluate(() => JSON.parse(localStorage.getItem('leccion-taller-v1') || '{}'));
@@ -205,7 +205,7 @@ const lista = (page, n, sel) => page.locator(en(n, sel)).allTextContents();
     && await page.locator('.hoja ol li').count() === 9 && hoja.includes('unirse a Rena Ware'), 'la ayuda memoria lleva la meta, la invitación, lo que llevas y el taller en orden');
   await page.click('#sigue'); await page.waitForTimeout(900);
   ok(await page.isVisible('#listo') && await page.isDisabled('#sigue') && (await texto(page, '#sigue')) === 'Lección completada', 'al terminar aparece «Lección completada» y el botón queda así');
-  ok((await texto(page, '#siguiente')) === 'Sigue con la siguiente lección de «Haz la presentación».', 'sin sesión no nombra la siguiente lección', await texto(page, '#siguiente'));
+  ok((await texto(page, '#siguiente')) === 'Vuelve a Entrenamientos y sigue con la siguiente.', 'sin sesión no nombra la siguiente lección', await texto(page, '#siguiente'));
   ok(P.llamadas.length === 0, 'sin sesión, terminar no le habla a la plataforma', P.llamadas);
   await foto(page, 'g28-terminada');
 
@@ -228,14 +228,14 @@ const lista = (page, n, sel) => page.locator(en(n, sel)).allTextContents();
   ok(rpcs('ent_datos').length === 1 && rpcs('ent_datos')[0].b.p_token === 'tok-ase', 'y busca la receta de la lección con su sesión');
   ok(await page.isHidden('#receta-video-paso') && await page.isHidden('#receta-btn') && (await texto(page, '#receta-aviso')) === 'La receta y su video: muy pronto aquí.',
     'si la lección todavía no tiene la receta, lo dice (el video y la guía de «La presentación en casa» no cuentan)');
-  ok((await texto(page, '#siguiente')) === SIGUIENTE, 'dice cuál es la siguiente lección, en el orden de la plataforma', await texto(page, '#siguiente'));
+  ok((await texto(page, '#siguiente')) === SIGUIENTE, 'es la última de su módulo, y lo dice', await texto(page, '#siguiente'));
   await irA(page, N);
   await page.click('#sigue'); await page.waitForTimeout(800);
   ok(rpcs('ent_progreso_marcar').map(c => c.b.p_estado).join(',') === 'visto,completado', '«Terminé la lección» la marca completada en la plataforma');
   await ctx.close();
 
   ({ctx, page} = await abrir(browser, celular, {sesion: 'oficina'}));
-  ok((await texto(page, '#siguiente')) === SIGUIENTE && rpcs('ent_progreso_marcar').length === 0, 'la oficina la ve con la siguiente lección y no lleva avance', await texto(page, '#siguiente'));
+  ok((await texto(page, '#siguiente')) === SIGUIENTE && rpcs('ent_progreso_marcar').length === 0, 'la oficina la ve igual y no lleva avance', await texto(page, '#siguiente'));
   await ctx.close();
 
   ({ctx, page} = await abrir(browser, celular, {sesion: 'oficina', esc: {tallerOculto: true}}));

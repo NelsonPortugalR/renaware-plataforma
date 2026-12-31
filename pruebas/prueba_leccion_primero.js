@@ -187,8 +187,8 @@ const ponerReto = (page, reto) => page.evaluate(r => {
 
   /* Lo que viene en el módulo */
   const viene = await lista(page, T.viene, '.pasos li');
-  ok(viene.length === 4 && viene[0].startsWith('1Círculo de influencia:') && viene[1].startsWith('2La frase de oro:') && viene[2].startsWith('3El módulo:') && viene[3].startsWith('4El Facebook:'),
-    'lo que viene: Círculo de influencia, La frase de oro, El módulo y El Facebook', viene);
+  ok(viene.length === 4 && viene[0].startsWith('1Círculo de influencia:') && viene[1].startsWith('2La frase de oro:') && viene[2].startsWith('3El módulo:') && viene[3].startsWith('4Redes sociales:'),
+    'lo que viene: Círculo de influencia, La frase de oro, El módulo y Redes sociales', viene);
 
   /* El reto: las presentaciones de la semana */
   await irA(page, T.reto);
