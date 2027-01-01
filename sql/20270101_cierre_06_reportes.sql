@@ -111,11 +111,18 @@ begin
 end $function$;
 
 -- Qué reporte toca hoy: el parcial, el jueves en que termina la primera semana; el cierre, el viernes después de cerrar.
+-- Para el cierre da también a quién le vencía el código (si siguen saliendo en el back office, todavía no cierra) y quién tiene título.
 create or replace function ci__toca(p_dia date default null) returns jsonb
 language sql stable security definer set search_path to 'public' as $function$
-  with d as (select coalesce(p_dia, hoy_lima()) h), x as (select h, periodo_indice(h) i, h - periodo_inicio(periodo_indice(h)) n from d)
-  select jsonb_build_object('hoy', h, 'toca', case when n = 7 then 'parcial' when n = 1 then 'cierre' end, 'ind', case when n = 1 then i - 1 else i end, 'id', 184 + case when n = 1 then i - 1 else i end,
-    'periodo', 'P' || periodo_numero(case when n = 1 then i - 1 else i end), 'corte', case when n = 1 then to_char(cierre_real(i - 1) at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI') end) from x
+  with d as (select coalesce(p_dia, hoy_lima()) h), x as (select h, periodo_indice(h) a, h - periodo_inicio(periodo_indice(h)) n from d),
+  y as (select h, case when n = 7 then 'parcial' when n = 1 then 'cierre' end q, case when n = 1 then a - 1 else a end i from x)
+  select jsonb_strip_nulls(jsonb_build_object('hoy', h, 'toca', coalesce(q, 'nada'), 'ind', i, 'id', 184 + i, 'periodo', 'P' || periodo_numero(i), 'desde', periodo_inicio(i), 'hasta', periodo_inicio(i) + 13,
+    'reporte_hecho', (select max(r.id) from ci_reportes r where r.tipo = q and r.ind = i and (r.creado_en at time zone 'America/Lima')::date >= h),
+    'ultima_lectura', (select to_char(max(l.leido_en) at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI') from ci_lecturas l where l.ind = i), 'hace_horas', (select round(extract(epoch from now() - max(l.leido_en)) / 3600, 1) from ci_lecturas l where l.ind = i)))
+    || case when q = 'cierre' then jsonb_build_object('corte', to_char(cierre_real(i) at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI'), 'puntos_finales_cargados', exists (select 1 from ci_oficial o where o.ind = i),
+         'vencian', coalesce((select jsonb_agg(e.nombre order by e.nombre) from ci_desactivar v join eq_personas e on e.id = v.persona_id where v.ind = i), '[]'),
+         'con_titulo', coalesce((select jsonb_object_agg(e.nombre, ci__titulo(e.id, i)) from eq_personas e where not e.es_raiz and ci__titulo(e.id, i) > 0 and not exists (select 1 from ci_personas c where c.persona_id = e.id and c.misma_que is not null)), '{}')) else '{}' end
+    from y
 $function$;
 
 -- Carga el cierre oficial leído en el back office el viernes, después del corte. Revisa antes de guardar y devuelve en quiénes no cuadra con los pedidos.
@@ -170,9 +177,30 @@ begin
   update ci_desactivar d set se_mantuvo = true where d.ind = i and exists (select 1 from ci__codigos(i) c where c.persona_id = d.persona_id and c.tiene >= (ci__regla('desactivacion') ->> 'ppv')::int);
   insert into ci_desactivar (ind, persona_id, nota) select distinct i + 1, t.pid, 'Cierre, leído el ' || f from jsonb_to_recordset(z) as t(que text, pid uuid) where t.que = 'por_desactivar' and t.pid is not null and not exists (select 1 from ci_desactivar d where d.ind = i + 1 and d.persona_id = t.pid);
   get diagnostics nd = row_count;
-  insert into ci_oficial (ind, tov, gpv, nuevos, pagado, leido_en) values (i, (p #>> '{raiz,tov}')::int, (p #>> '{raiz,gpv}')::int, greatest((p #>> '{raiz,nuevos}')::int, jsonb_array_length(coalesce(p -> 'afiliados', '[]'))), (p #>> '{raiz,pagado}')::int, leido);
+  insert into ci_oficial (ind, tov, gpv, nuevos, pagado, leido_en) values (i, (p #>> '{raiz,tov}')::int, (p #>> '{raiz,gpv}')::int, greatest((p #>> '{raiz,nuevos}')::int, (select count(*)::int from ci_ingresos g where g.ind = i)), (p #>> '{raiz,pagado}')::int, leido);
   return jsonb_strip_nulls(jsonb_build_object('periodo', 'P' || periodo_numero(i), 'cuadra_persona_por_persona', dif is null, 'no_cuadran', dif, 'personas_con_puntos', nv, 'afiliados_agregados', ni, 'ascensos', nt, 'bajaron_de_titulo', baja, 'en_su_ultimo_periodo', nd, 'sin_ficha', sin));
 end $function$;
+
+-- Lo principal de un reporte, para contarlo en pocas líneas: cifras, quién ganó y si ya está declarado, quién ascendió y dónde se abre.
+create or replace function ci__reporte_corto(p_id bigint) returns jsonb
+language sql stable security definer set search_path to 'public' as $function$
+  with r as (select x.*, x.datos -> 't' t from ci_reportes x where x.id = p_id),
+  n as (select k id, j ->> 'nombre' nombre, case when jsonb_typeof(j -> 'vol') = 'array' then j -> 'vol' else '[]' end vol from r, jsonb_each(r.t -> 'personas') z(k, j)),
+  vo as (select n.id, n.nombre, (w.x ->> 'ind')::int i, (w.x ->> 'ppv')::int ppv, (w.x ->> 'gpv')::int gpv from n, jsonb_array_elements(n.vol) w(x)),
+  ya as (select distinct w.x ->> 'p' p, w.x ->> 'prog' prog, w.x ->> 'o' o from r, jsonb_array_elements(r.t -> 'premios') w(x) where (w.x ->> 'en')::int = r.ind),
+  g as (select e.x ->> 'p' p, 'Empiece Ya nivel ' || (array['I', 'II', 'III'])[(e.x ->> 'n')::int] que, 'Programa ¡Empiece Ya!' prog from r, jsonb_array_elements(r.t -> 'empiece') e(x) where (e.x ->> 'en')::int = r.ind and coalesce((e.x ->> 'n')::int, 0) > 0 and not coalesce((e.x ->> 'gano_antes')::boolean, false)
+        union all select f.x ->> 'p', c.x ->> 'premio', c.x ->> 'programa' from r, jsonb_array_elements(r.t -> 'concursos') c(x), jsonb_array_elements(case when jsonb_typeof(c.x -> 'filas') = 'array' then c.x -> 'filas' else '[]' end) f(x)
+         where coalesce((f.x ->> 'ok')::boolean, false) and f.x ->> 'motivo' is null and c.x ->> 'computo' <> 'viaje' and (c.x ->> 'computo' = 'por_periodo' or (c.x ->> 'fin')::int = r.ind))
+  select jsonb_strip_nulls(jsonb_build_object('id', r.id, 'tipo', r.tipo, 'periodo', 'P' || periodo_numero(r.ind), 'leido', to_char(r.leido_en at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI'), 'direccion', 'https://renaware-plataforma.nelson1614.workers.dev/cierre/#reportes/reporte/' || r.id,
+    'tov', coalesce((r.t #>> '{oficial,tov}')::int, (r.t #>> '{totales,entregado}')::int + (r.t #>> '{totales,camino}')::int), 'tov_antes', (r.t #>> '{totales,antes}')::int, 'por_confirmar', nullif((r.t #>> '{totales,pendiente}')::int, 0),
+    'tu_ppv', (select vo.ppv from vo where vo.id = r.t ->> 'yo' and vo.i = r.ind), 'tu_gpv', (select vo.gpv from vo where vo.id = r.t ->> 'yo' and vo.i = r.ind), 'tu_gpv_antes', (select vo.gpv from vo where vo.id = r.t ->> 'yo' and vo.i = r.ind - 1),
+    'te_pagan_como', (array['Asesor', 'Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver'])[(r.t #>> '{oficial,pagado}')::int + 1],
+    'afiliados_nuevos', (r.t #>> '{totales,nuevos}')::int, 'afiliados_antes', (r.t #>> '{totales,antes_nuevos}')::int,
+    'ganaron', coalesce((select jsonb_agg(n.nombre || ': ' || g.que || case when ya.p is null then ' (falta declarar)' when ya.o = 'declarado' then ' (ya declarado)' else ' (confirmado)' end) from g join n on n.id = g.p left join lateral (select * from ya y where y.p = g.p and y.prog = g.prog limit 1) ya on true), '[]'),
+    'ascendieron', (select jsonb_agg(n.nombre || ' a ' || (array['Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver'])[(s.x ->> 'a')::int]) from jsonb_array_elements(case when jsonb_typeof(r.t -> 'subieron') = 'array' then r.t -> 'subieron' else '[]' end) s(x) join n on n.id = s.x ->> 'p'),
+    'mas_ventas_personales', (select jsonb_agg(z.nombre || ', ' || z.ppv) from (select vo.nombre, vo.ppv from vo where vo.i = r.ind and vo.ppv > 0 and vo.id <> r.t ->> 'yo' order by 2 desc limit 3) z)))
+  from r
+$function$;
 
 -- Permisos: las internas, para nadie; las de la página, con sesión (adentro se revisa que sea administrador)
 do $$

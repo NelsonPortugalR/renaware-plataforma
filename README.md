@@ -50,7 +50,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 110 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 112 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -369,7 +369,8 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
   termina la primera semana. Cada uno guarda el tablero como estaba ese día (`ci__reporte_crear`) y la página arma las
   secciones, lo que va al grupo y el mensaje de cada persona: con qué abre (lo que logró o lo que ya lleva), su meta, lo de
   su gente y con qué cierra. Se edita, se copia o se abre en WhatsApp; «Ya se lo envié» lo anota y «No va» lo aparta.
-  `ci__toca()` dice qué reporte toca hoy. El cierre oficial se carga con `ci__cerrar(json)`: no guarda nada si los puntos
+  `ci__toca()` dice qué reporte toca hoy y `ci__reporte_corto(id)` lo cuenta en pocas líneas. «Actualizar» lo hace otra vez
+  con lo último. El cierre oficial se carga con `ci__cerrar(json)`: no guarda nada si los puntos
   de cada quien no suman el total, si se leyó antes del corte o si alguien con título dejó de salir y no se volvió a mirar.
 - **Para Claude y para el chat:** `ci__tablero(período)` da todo en un JSON y `ci__brecha(período, persona, tema)` una
   fila por persona y meta. El chat la usa con la herramienta `cierre_periodo`, y `ficha_persona` (`ci__ficha(nombre)`)
