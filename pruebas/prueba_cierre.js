@@ -40,12 +40,13 @@ const REGLAS = {avisos: {gpv_para_ascenso: 1250}, grupos: {2: 1, 3: 2, 4: 3}, ve
 const f1 = [{n: 1, ppv: 52, af: 2}, {n: 2, ppv: 802, af: 3}];
 const PEDIDO = e => ({k: 'O1', n: 1, p: PEDRO, ind: 26, io: 25, f: '2026-12-22', pts: 1148, e, c: {observado: 'pendiente', entregado: 'segura', rechazado: 'no'}[e], cli: 'Pedro de Prueba Cuatro', cre: true, pro: true, fu: 'oficial',
   of: e === 'observado' ? 7 : undefined, sos: e === 'observado' ? [{t: 'ey', p: PEDRO, n: 1}, {t: 'ascenso', p: ANA}] : undefined, nota: {t: 'Falta la respuesta de Créditos.', en: '2026-12-30T22:00:00Z', id: 1, e}});
+const HOY = {v: '2026-12-31'};
 function tablero(ind, e){
   const abierto = ind === 26, pen = e === 'observado', ent = e === 'entregado';
   const concurso = (x, filas) => Object.assign({cat: 'Personal', desde: '2026-12-24', hasta: '2027-01-06', ini: 26, fin: 26, computo: 'por_periodo', orden: 1, regla: '', filas}, x);
   const fila = (p, hoy, todo) => Object.assign({p, ok: false, ok_todo: false, firme: false, hoy}, todo ? {todo} : {});
   const av = (ppv, af, f, det) => ({ppv, gpv: ppv, af, ey: 0, f, parte: .4, det: det || [{ind, ppv, gpv: ppv, af, ey: 0}]});
-  const J = {ind, actual: 26, vivo: 26, hoy: '2026-12-31', generado: '2026-12-31T23:00:00Z', yo: YO, oficina: {abierta: false, atiende: '2027-01-04'}, lista_ey: {pb: 24, al: '2026-11-25'}, sin_recordar: [],
+  const J = {ind, actual: 26, vivo: 26, hoy: HOY.v, generado: '2026-12-31T23:00:00Z', yo: YO, oficina: {abierta: false, atiende: '2027-01-04'}, lista_ey: {pb: 24, al: '2026-11-25'}, sin_recordar: [],
     afil: {24: {}, 25: {[ROSA]: [BETO, NIDIA], [ANA]: [LUZ]}, 26: {[ROSA]: [IRIS, NIDIA], [ANA]: [PEDRO], [YO]: [OLGA]}}, premios: [{p: ANA, prog: 'Concurso viejo', niv: 'Personal', premio: 'Olla de prueba', en: 24, o: 'declarado', d: '2026-12-11', r: '2026-12-30'}],
     periodo: {ind, n: ind % 26 + 1, anio: 2026 + Math.floor(ind / 26), desde: abierto ? '2026-12-24' : '2026-12-10', hasta: abierto ? '2027-01-06' : '2026-12-23', abierto, dia: abierto ? 8 : null, quedan: abierto ? 6 : null, entrega: abierto ? '2027-01-13' : '2026-12-30', corte: abierto ? '2027-01-08T11:00' : '2026-12-25T11:00', extra: false},
     periodos: [{ind: 26, n: 1, desde: '2026-12-24', hasta: '2027-01-06'}, {ind: 25, n: 26, desde: '2026-12-10', hasta: '2026-12-23'}],
@@ -81,27 +82,56 @@ function tablero(ind, e){
   return JSON.parse(JSON.stringify(J));
 }
 
+/* ---------- el motor de equipo, con la forma que devuelven me_datos y me_bienvenida ---------- */
+const ini = (e, mas) => Object.assign({e, desde: '2026-12-01'}, mas), EV = {mar: id(101), mie: id(102), jue: id(103), vie: id(104), mar2: id(105), mie2: id(106), jue2: id(107), vie2: id(108), antes: id(109)};
+const actividad = (k, f, h, t, mas) => Object.assign({id: EV[k], f, h, t, modo: 'presencial', tipo: 'capacitacion', lugar: 'Oficina · Av. de Prueba 123', quien: null, enlace: null, nota: null, det: null, asis: true, activo: true, fijo: true, n: 0, tomada: false}, mas);
+/* Martes 29/12. Rosa viene los miércoles por la tarde; para Ana se eligió el viernes; Luz es de Tacna; Iris recién entra; Pedro lleva 2 clases;
+   de Olga falta saber de dónde es y cómo se le habla; a Nidia falta decidirla; Norma Salas está en pausa por revisar; Beto, fuera. */
+const motor = () => ({hoy: '2026-12-29', ahora: '11:00', lunes: '2026-12-28', cfg: {desde: '2026-12-28', zoom: {dia: 4, hora: '21:00'}, nuevo: 30, historial: 120, revisar: 30},
+  personas: {[ROSA]: ini('dentro'), [ANA]: ini('dentro', {h: '5t'}), [LUZ]: ini('dentro'), [IRIS]: ini('dentro'), [PEDRO]: ini('dentro'), [OLGA]: ini('dentro'), [NORMA1]: ini('pausa', {m: 'mala_experiencia', det: 'Un trámite', rev: '2026-12-29'}), [BETO]: ini('fuera', {m: 'no_hace_negocio'})},
+  lugar: {[LUZ]: ['zoom', 'Tacna'], [OLGA]: [null, null]},
+  nuevos: {[IRIS]: {i: id(201), ini: '2026-12-28', vence: '2027-01-27', clases: 0, estado: 'en_curso', test: {}, botella: false, ey: false, pasos: {}, sec: true}, [NIDIA]: {i: id(202), ini: '2026-12-27', vence: '2027-01-26', clases: 0, estado: 'en_curso', test: {}, botella: false, ey: false, pasos: {}, sec: null},
+    [PEDRO]: {i: id(203), ini: '2026-12-15', vence: '2027-01-14', clases: 2, estado: 'en_curso', test: {}, botella: false, ey: false, pasos: {bv1: '2026-12-15', bv2: '2026-12-16', bv3: '2026-12-17', bv4: '2026-12-18', bv5: '2026-12-19'}, sec: true}},
+  asis: {[ROSA]: [['2026-12-23', '16:30', EV.antes, 'Taller de cocina', 'p'], ['2026-12-16', '16:30', null, 'Taller de cocina', 'p'], ['2026-12-15', '09:30', null, 'Desayuno de líderes', 'p']]},
+  eventos: [actividad('antes', '2026-12-23', '16:30', 'Taller de cocina', {n: 1, tomada: true}), actividad('mar', '2026-12-29', '09:00', 'Desayuno de líderes'), actividad('mie', '2026-12-30', '16:30', 'Taller de cocina y entrenamiento en productos', {nota: 'Prepararemos un volteado de piña.'}), actividad('jue', '2026-12-31', '21:00', 'Capacitación por Zoom', {modo: 'zoom', lugar: null, quien: 'Prueba', asis: false}), actividad('vie', '2027-01-01', '16:30', 'Charla de la oportunidad'),
+    actividad('mar2', '2027-01-05', '09:30', 'Desayuno de líderes'), actividad('mie2', '2027-01-06', '16:30', 'Taller de cocina y entrenamiento en productos'), actividad('jue2', '2027-01-07', '21:00', 'Capacitación por Zoom', {modo: 'zoom', lugar: null, quien: 'Prueba', asis: false}), actividad('vie2', '2027-01-08', '16:30', 'Charla de la oportunidad')],
+  envios: [], temas: [[LUZ, 'Inicio del período', '2026-12-26T12:00:00Z']], bandeja: [{id: 3, p: ROSA, t: 'pregunta', txt: '¿Cuánto demora el depósito de mi comisión?', de: 'nelson', en: '2026-12-29T14:00:00Z'}], vistos: {}, bienvenida: {n: '9', precio: 5000, hasta: '2026-11-30', archivos: [{n: 'Lista de prueba', dia: 3, f: '2026-10-30'}]},
+  respuestas: [{id: 1, tema: 'Comisiones', q: '¿Cuándo me depositan?', r: 'Demora unos 2 días desde que [envías|envía] la factura 🙌🏻', k: 'deposito comision demora'}, {id: 2, tema: 'Oficina', q: '¿Hasta qué hora están?', r: 'Hasta las 6pm, [toca|toque] el timbre', k: 'horario'}]});
+const bienvenida = () => ({hoy: '2026-12-29', nivel0: {meta: 5, plazo: 30, trato: 'usted', horarios: [{dia: 2, hora: '09:30'}, {dia: 3, hora: '16:30'}]}, clases: [{fecha: '2026-12-30', hora: '16:30', titulo: 'Taller'}, {fecha: '2027-01-05', hora: '09:30', titulo: 'Desayuno'}], clases_hasta: '2027-01-20',
+  ajustes: {direccion: 'Av. de Prueba 123', referencia: '', promoNumero: '9', promoPrecio: 5000, gourmetPrecio: 6000, inicialPct: 10, promoProductos: 'Uno\nDos', regalos: 'un regalo', comisionMin: 1, comisionMax: 2}, periodos: [{desde: '2026-12-24', cierre: '2027-01-06'}, {desde: '2027-01-07', cierre: '2027-01-20'}, {desde: '2027-01-21', cierre: '2027-02-03'}], empiece_ya: [{desde: '2026-11-26', hasta: null, nivel: 'Nivel I', premio: 'Olla', requisito: '750 puntos'}],
+  adjuntos: [{id: 'a1', dia: 1, orden: 1, tipo: 'video', ruta: 'bienvenida/d1/video.mp4', nombre: 'Video de prueba', content_type: 'video/mp4', bytes: 1000, descripcion: ''}], plantillas: [],
+  asesores: [{id: id(201), nombre: 'IRIS DE PRUEBA CINCO', codigo: '1234567', inicio: '2026-12-28', vence: '2027-01-27', validas: 0, estado: 'en_curso', celular: '900000005', trato: null, mensajes: [], asistencias: [], test: {}, ey: false, sec: {entra: true}}]});
+
 /* ---------- el sitio y Supabase simulado ---------- */
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u);
-  if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
-const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar', 'ci_reportes', 'ci_reporte_crear'];
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
+const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar', 'ci_reportes', 'ci_reporte_crear', 'me_datos', 'me_bienvenida', 'me_enviar', 'me_enviar_deshacer', 'me_borrador', 'me_estado', 'me_ajustar', 'me_asistio', 'me_evento_tomado', 'me_evento_guardar', 'me_preguntar', 'me_resolver', 'me_visto'];
 
 (async () => {
   await new Promise(r => srv.listen(0, r));
   const SITIO = 'http://127.0.0.1:' + srv.address().port, browser = await chromium.launch();
-  const S = {estado: 'observado', modo: 'bien', llamadas: []}, errores = [];
-  async function abrir({sesion = true, ancho = 360, oscuro = false, hash = ''} = {}){
+  const S = {estado: 'observado', modo: 'bien', llamadas: [], usadas: new Set()}, errores = [];
+  async function abrir({sesion = true, ancho = 360, oscuro = false, hash = '#actuar'} = {}){
     const ctx = await browser.newContext({viewport: {width: ancho, height: 740}, isMobile: ancho < 600, hasTouch: true, deviceScaleFactor: 2, colorScheme: oscuro ? 'dark' : 'light', locale: 'es-PE', timezoneId: 'America/Lima'});
     await ctx.route('https://fonts.g**/**', r => r.abort());
     await ctx.route(SB + '/**', async rt => {
       const u = new URL(rt.request().url()), fn = u.pathname.split('/rpc/')[1], a = rt.request().postDataJSON() || {};
-      S.llamadas.push({fn: fn || u.pathname, a, aut: rt.request().headers().authorization});
+      if (fn !== 'me_datos') S.llamadas.push({fn: fn || u.pathname, a, aut: rt.request().headers().authorization}); S.usadas.add(fn || u.pathname);
       if (S.modo === 'sin-red') return rt.abort();
       if (S.modo === 'sin-permiso') return rt.fulfill({status: 400, json: {message: 'Solo el administrador puede ver el cierre'}});
       if (S.modo === 'falla') return rt.fulfill({status: 500, json: {message: 'Algo falló en la base'}});
       if (fn === 'ci_tablero') return rt.fulfill({json: tablero(a.p_ind || 26, S.estado)});
       if (fn === 'ci_marcar_pedido') { S.estado = a.p_estado || 'observado'; return rt.fulfill({json: {ok: true, id: 9}}); }
       if (fn === 'ci_avisar') return rt.fulfill({json: {ok: true, id: 10, en: '2026-12-31T23:30:00Z'}});
+      if (fn === 'me_datos') return rt.fulfill({json: S.motor || motor()});
+      if (fn === 'me_bienvenida') return rt.fulfill({json: bienvenida()});
+      if (fn === 'me_enviar') return rt.fulfill({json: {ok: true, id: 500 + S.llamadas.length, en: S.ahora || '2026-12-31T23:30:00Z'}});
+      if (fn === 'me_estado') return rt.fulfill({json: {e: a.p_estado, m: a.p_motivo || undefined, det: a.p_detalle || undefined, rev: a.p_revisar || undefined, desde: '2026-12-29'}});
+      if (fn === 'me_asistio') return rt.fulfill({json: {n: a.p_presente ? 1 : 0, nuevo: a.p_persona === PEDRO ? {clases: a.p_presente ? 3 : 2, estado: 'en_curso', vence: '2027-01-14', test: {}} : null}});
+      if (fn === 'me_evento_guardar') return rt.fulfill({json: Object.assign({ok: true, nota: null, enlace: null}, a.p)});
+      if (fn === 'me_preguntar') return rt.fulfill({json: {ok: true, id: 77, en: '2026-12-29T16:00:00Z'}});
+      if (fn === 'me_resolver') return rt.fulfill({json: {ok: true, respuesta: a.p_pregunta ? 90 : null}});
+      if (/^me_(ajustar|evento_tomado|visto|enviar_deshacer|borrador)$/.test(fn)) return rt.fulfill({json: {ok: true}});
       if (fn === 'ci_declarar') return S.sinCatalogo ? rt.fulfill({status: 400, json: {message: 'En el catálogo de Premios no está ese nivel del Empiece Ya: decláralo desde Premios.'}}) : rt.fulfill({json: a.p_ver ? {ya: false, premio: 'Olla de prueba 1.5 L', nivel: 'Empiece Ya · Nivel I'} : {ok: true, premio: 'Olla de prueba 1.5 L', nivel: 'Empiece Ya · Nivel I', d: '2026-12-31'}});
       if (fn === 'ci_reporte_crear') return rt.fulfill({json: {id: 8, tipo: a.p_tipo}});
       if (fn === 'ci_reportes') { const R = [{id: 8, tipo: 'parcial', ind: 26, en: '2026-12-31T22:00:00Z', leido: '2026-12-31T12:50:00Z', datos: {t: tablero(26, S.estado)}}, {id: 7, tipo: 'cierre', ind: 25, en: '2026-12-31T20:00:00Z', leido: '2026-12-31T19:05:00Z', datos: {t: tablero(25, S.estado), s: tablero(26, S.estado)}}];
@@ -122,7 +152,7 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
   /* ---------- sin sesión, sin permiso, sin internet ---------- */
   ({ctx, page} = await abrir({sesion: false}));
   t = await txt(page);
-  ok(t.includes('Entra a la plataforma para ver el cierre') && S.llamadas.length === 0, 'sin sesión pide entrar y no consulta nada', t);
+  ok(t.includes('Entra a la plataforma para ver tu motor de equipo') && S.llamadas.length === 0, 'sin sesión pide entrar y no consulta nada', t);
   await ctx.close();
   S.modo = 'sin-permiso'; ({ctx, page} = await abrir());
   await page.waitForSelector('.acceso'); ok((await txt(page)).includes('Solo el administrador'), 'a quien no es administrador le dice por qué no entra'); await ctx.close();
@@ -166,15 +196,15 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
     ['ascensos', ['Le faltan 1,020 puntos de grupo.', 'P26: 2,480 · P1: 0', 'Es su tercer período sin calificar', 'Tus grupos calificados', '0 de 4 en este período.', 'En el P26 te pagaron como Líder']],
     ['pedidos', ['Por resolver · 1,148', 'En camino · 669', '669 *', 'Puntos estimados', 'Vendiste tú', 'Afiliados del período · 4', 'Falta su código: todavía no suma.', 'Se afilió con la Sra. Ana, en tu grupo. Ya tiene código.', 'Se afilió con Rosa, en otro grupo.']],
     ['codigos', ['Con código activo', 'P1 · 6 de enero', '3 personas', 'le faltan 186', 'Tiene 64 de 250', '4 personas activas en su equipo', 'P2 · 20 de enero', 'Se pueden volver a afiliar', 'Falta saber quién los afilió', 'Sofia De Prueba Diez']]]) {
-    await page.click('.pestanas a[href="#' + v + '"]'); await page.waitForTimeout(80); t = await txt(page);
+    await page.click('.subpestanas a[href="#' + v + '"]'); await page.waitForTimeout(80); t = await txt(page);
     const faltan = dice.filter(x => !t.includes(x));
-    ok(!faltan.length && await page.locator('.pestanas a[aria-current]').innerText() !== 'Actuar', 'la pestaña «' + v + '» dice lo suyo', faltan);
+    ok(!faltan.length && await page.locator('.subpestanas a[aria-current]').innerText() !== 'Actuar', 'la pestaña «' + v + '» dice lo suyo', faltan);
     ok(!/undefined|NaN|null|\[object/.test(t) && await sinDesborde(page), '«' + v + '» sin datos vacíos ni desborde', (t.match(/.{30}(undefined|NaN|null|\[object).{30}/) || [])[0]);
     await foto(page, '02-' + v);
   }
 
   /* ---------- mensaje ---------- */
-  await page.click('.pestanas a[href="#actuar"]');
+  await page.click('.subpestanas a[href="#actuar"]');
   const mensaje = async p => { await page.evaluate(x => { location.hash = 'actuar/mensaje/' + x; }, p); await page.waitForSelector('#hoja textarea'); return (await page.locator('#hoja textarea').evaluateAll(xs => xs.map(x => x.value))); };
   let m = (await mensaje(LUZ)).join('\n');
   ok(/^Luz, buen[oa]s (días|tardes|noches) 🙌🏻\nSolo te faltan 52 puntos en ventas personales y 2 afiliados para ganar tu Empiece Ya: la ollita de 1\.5 litros y 24 bisturís! Con una botella filtrante ya tienes los puntos\. Aún estás a tiempo\./.test(m), 'el mensaje de Luz va de tú, con lo que falta, el premio y con qué producto llega', m);
@@ -218,14 +248,14 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
   S.llamadas.length = 0; await page.fill('#hoja textarea', 'Lo confirmó Créditos'); await page.click('#hoja .opciones >> text=Entregado'); await page.waitForSelector('#hoja.oculto', {state: 'attached'}); await page.waitForTimeout(150);
   ok(S.llamadas[0].fn === 'ci_marcar_pedido' && S.llamadas[0].a.p_clave === 'O1' && S.llamadas[0].a.p_estado === 'entregado' && S.llamadas[0].a.p_nota === 'Lo confirmó Créditos' && S.llamadas[1].fn === 'ci_tablero', 'marca el pedido con su nota y vuelve a calcular', S.llamadas);
   t = await txt(page); ok(/Entregados\s*1,148/.test(t) && t.includes('✓ Asciende') && t.includes('Ya tiene el puntaje para Desarrollador de Equipo'), 'entregado: los puntos se validan y la Sra. Ana asciende');
-  await page.click('.pestanas a[href="#pedidos"]'); await page.locator('#vista .quien', {hasText: 'Pedro'}).first().click(); await page.click('#hoja .opciones >> text=Rechazado'); await page.waitForSelector('#hoja.oculto', {state: 'attached'}); await page.waitForTimeout(150);
+  await page.click('.subpestanas a[href="#pedidos"]'); await page.locator('#vista .quien', {hasText: 'Pedro'}).first().click(); await page.click('#hoja .opciones >> text=Rechazado'); await page.waitForSelector('#hoja.oculto', {state: 'attached'}); await page.waitForTimeout(150);
   t = await txt(page); ok(t.includes('Se cayeron · 1,148'), 'rechazado: los puntos se quitan y el pedido queda en «Se cayeron»', t.slice(0, 600));
   S.estado = 'observado';
 
   /* ---------- un período cerrado ---------- */
   S.llamadas.length = 0; await page.selectOption('.reloj select', '25'); await page.waitForSelector('text=Cerró el 23 de diciembre');
   ok(S.llamadas[0].a.p_ind === 25, 'pide el período elegido', S.llamadas[0]);
-  await page.click('.pestanas a[href="#actuar"]'); await page.waitForSelector('text=Ganaron su Empiece Ya'); t = await txt(page);
+  await page.click('.subpestanas a[href="#actuar"]'); await page.waitForSelector('text=Ganaron su Empiece Ya'); t = await txt(page);
   ok(t.includes('Resultado') && t.includes('✓ Igual que en el back office.') && t.includes('Ganaron su Empiece Ya') && /Rosa\s*Nivel I/.test(t) && /Ascendieron\s*Rosa\s*Desarrollador de Equipo/.test(t), 'un período cerrado muestra quién ganó, quién ascendió y que cuadra', t);
   ok(t.includes('Tu meta en el P26') && /8,816 de 20,000/.test(t) && t.includes('Faltaron 11,184.'), 'y cómo quedó su meta', t.slice(0, 900)); await foto(page, '05-cerrado');
   ok(!/undefined|NaN|null|\[object/.test(t) && await sinDesborde(page), 'sin datos vacíos ni desborde');
@@ -260,7 +290,7 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
     D.totales.pendiente += 1972; pintar(); }, NIDIA);
   t = await txt(page); ok(t.includes('✓ Igual que en el back office, leído el 31 dic, 10:14 p. m.') && !t.includes('m..'), 'en el período abierto dice si cuadra con el back office y a qué hora se leyó', t.slice(0, 900));
   ok(t.includes('Créditos: faltan los ingresos.'), 'el pedido observado trae lo que pidió Créditos');
-  await page.click('.pestanas a[href="#pedidos"]'); await page.waitForSelector('#vista >> text=Despachado, sin sumar'); t = await txt(page);
+  await page.click('.subpestanas a[href="#pedidos"]'); await page.waitForSelector('#vista >> text=Despachado, sin sumar'); t = await txt(page);
   ok(t.includes('Despachado, sin sumar') && t.includes('Salió el 30 de diciembre, pero el back office todavía no suma sus puntos.') && t.includes('Cuando sume: completa los puntos de su Empiece Ya (nivel I).') && t.indexOf('Despachado, sin sumar') < t.indexOf('En camino · 669'), 'lo despachado que el back office todavía no suma queda por confirmar y lo explica', t);
   ok(t.includes('El back office espera que se confirme el depósito. Lo ven en horario de oficina: vuelven el lunes 4 de enero.'), 'y dice cuando falta confirmar el depósito y cuándo lo ven');
   await page.locator('#vista .quien', {hasText: 'Cliente'}).first().click(); await page.waitForSelector('#hoja .opciones'); t = await txt(page, '#hoja');
@@ -274,8 +304,8 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
   ok(!/^\d+\. (Tú|Empresa)/m.test(await page.locator('.burbuja').innerText()), 'en el texto para el grupo no sale él');
   await page.click('.tresop .boton:nth-child(2)'); t = await txt(page); ok(t.includes('No sales tú') && !/\bTú\b/.test(await page.locator('.puestos').innerText()), 'en GPV no sale Nelson, porque suma a todos');
   await page.click('.tresop .boton:nth-child(3)'); await page.click('.dosop .boton:nth-child(1)'); t = await txt(page); ok(/1\s*Rosa\s*2\s*Iris [^\n]*\n/.test(t) && t.includes('también los que esperan su código'), 'el ranking de afiliados dice quiénes son', t.slice(0, 600)); ok(await sinDesborde(page), 'sin desborde'); await foto(page, '09-ranking');
-  await page.click('.pestanas a[href="#empiece"]'); await page.waitForSelector('#vista >> text=Aquí corre solo'); t = await txt(page); ok(t.includes('Aquí corre solo quien todavía no lo ganó') && t.includes('cargada hasta el P24 (25 de noviembre)'), 'Empiece Ya dice contra qué lista se compara');
-  await page.click('.pestanas a[href="#actuar"]'); await page.selectOption('select', '25'); await page.waitForSelector('.declarado'); t = await txt(page); ok(t.includes('Falta declarar'), 'lo ganado en un período cerrado dice si falta declararlo');
+  await page.click('.subpestanas a[href="#empiece"]'); await page.waitForSelector('#vista >> text=Aquí corre solo'); t = await txt(page); ok(t.includes('Aquí corre solo quien todavía no lo ganó') && t.includes('cargada hasta el P24 (25 de noviembre)'), 'Empiece Ya dice contra qué lista se compara');
+  await page.click('.subpestanas a[href="#actuar"]'); await page.selectOption('select', '25'); await page.waitForSelector('.declarado'); t = await txt(page); ok(t.includes('Falta declarar'), 'lo ganado en un período cerrado dice si falta declararlo');
   S.llamadas.length = 0; await page.click('.declarado .boton'); await page.waitForSelector('text=Sí, declarar'); t = await page.locator('.declarado').innerText();
   ok(t.includes('¿Declaras para Rosa: Olla de prueba 1.5 L?') && S.llamadas.length === 1 && S.llamadas[0].a.p_ver === true && S.llamadas[0].a.p_persona === ROSA && S.llamadas[0].a.p_ind === 25 && S.llamadas[0].a.p_nivel === 1, 'antes de declarar muestra el premio exacto y pide confirmar', [t, S.llamadas]);
   await page.click('text=Sí, declarar'); await page.waitForSelector('text=Declarado el 31 dic'); ok(S.llamadas.length === 2 && S.llamadas[1].a.p_ver === false && !(await page.locator('.declarado .boton').count()), 'al confirmar queda declarado, una sola vez', S.llamadas);
@@ -304,8 +334,8 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
   ok(F.tres.startsWith('Maribel Prueba (900000001), Derly y Maribel Ensayo (900000002) ya se pueden volver a afiliar: [te|le] cuentan como nuevos afiliados') && F.tres.includes('Maribel Prueba y Derly pueden correr por su Empiece Ya, y a Maribel Ensayo [motívala|motívela] a ganar ') && F.sin === '', 'distingue a las que se llaman igual y a quien ya ganó su Empiece Ya; a quien no mueve a su equipo no se le dice', F);
   ok(JSON.stringify(F.gen) === JSON.stringify([false, false, true, true, true, true, true, true]), 'concuerda «afiliado» o «afiliada» por el nombre cuando no está anotado', F.gen);
   const caja = page.locator('.bloque', {hasText: 'Luz'}).first(); await caja.locator('summary').click(); await caja.locator('textarea').first().fill('Hola Luz, cambiado a mano'); S.llamadas.length = 0;
-  await caja.locator('text=Ya se lo envié').click(); await page.waitForSelector('.bloque.enviado'); ok(S.llamadas.length === 1 && S.llamadas[0].fn === 'ci_avisar' && S.llamadas[0].a.p_persona === LUZ && S.llamadas[0].a.p_tema === 'Reporte de cierre P26' && S.llamadas[0].a.p_texto.startsWith('Hola Luz, cambiado a mano'), 'al marcarlo anota a quién, de qué reporte y lo que se mandó', S.llamadas);
-  const n0 = Number((await page.locator('#rep-cuenta').innerText()).match(/de (\d+)\./)[1]), otra = page.locator('.bloque:not(.enviado)').first(); await otra.locator('summary').click(); await otra.locator('text=No va').last().click(); ok((await page.locator('#rep-cuenta').innerText()).startsWith('Enviados 1 de ' + (n0 - 1) + '.'), '«No va» lo saca de la cuenta', await page.locator('#rep-cuenta').innerText());
+  await caja.locator('text=Ya se lo envié').click(); await page.waitForSelector('.bloque.enviado'); ok(S.llamadas.length === 2 && S.llamadas[1].fn === 'me_borrador' && S.llamadas[1].a.p_borrador.startsWith('Luz, ') && S.llamadas[0].fn === 'me_enviar' && S.llamadas[0].a.p_persona === LUZ && S.llamadas[0].a.p_clave === 'reporte:cierre-25' && S.llamadas[0].a.p_tema === 'Reporte de cierre P26' && S.llamadas[0].a.p_texto.startsWith('Hola Luz, cambiado a mano'), 'al marcarlo anota a quién, de qué reporte y lo que se mandó, y guarda cómo estaba el borrador', S.llamadas);
+  const n0 = Number((await page.locator('#rep-cuenta').innerText()).match(/de (\d+)\./)[1]), otra = page.locator('.bloque:not(.enviado)').first(); await otra.locator('summary').click(); await otra.locator('text=No va').last().click(); await page.waitForSelector('.bloque.no-va'); ok((await page.locator('#rep-cuenta').innerText()).startsWith('Enviados 1 de ' + (n0 - 1) + '.'), '«No va» lo saca de la cuenta', await page.locator('#rep-cuenta').innerText());
   await page.click('#hoja .cerrar'); await page.click('text=Reporte de cierre P26'); await page.waitForSelector('#rep-mensajes'); ok(await page.locator('.bloque.enviado').count() === 1 && await page.locator('.bloque.no-va').count() === 1, 'al volver, sigue marcado');
   await page.evaluate(() => document.getElementById('rep-mensajes').scrollIntoView()); const y0 = await page.evaluate(() => hoja.scrollTop); await page.evaluate(x => abrirHoja('persona', x), LUZ); await page.waitForSelector('#hoja >> text=Si te pregunta'); await page.click('#hoja .cerrar'); await page.waitForSelector('#rep-mensajes'); ok(y0 > 500 && Math.abs(await page.evaluate(() => hoja.scrollTop) - y0) < 60, 'al volver de una persona, el reporte sigue donde iba', y0); await page.click('#hoja .cerrar');
   await page.evaluate(() => { reps[7].datos.s.por_cargar = [{t: 'concursos', ind: 26}]; }); await page.click('text=Reporte de cierre P26'); await page.waitForSelector('#rep-mensajes'); t = await txt(page, '#hoja'); ok(t.includes('falta cargar los concursos del P1'), 'si faltan los concursos del período nuevo, avisa que los mensajes salen sin premios');
@@ -318,7 +348,71 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
   ok(E.antes > 0 && E.sin === 0, 'a quien no mueve a su equipo no se le habla de su gente', E); ok(E.rosa.includes('a tiempo de ganar su Empiece Ya') && E.nidia.includes('a tiempo de ganar su Empiece Ya!'), 'quien sigue en cero y está a tiempo también cuenta, para ella y para quien la afilió', E); ok(E.largo === 2, 'un mensaje largo se parte sin separar la lista de su título', E.largo); await ctx.close();
   ({ctx, page} = await abrir({ancho: 1100})); await page.waitForSelector('.pestanas'); ok(await sinDesborde(page), 'en la computadora tampoco se desborda'); await foto(page, '07-ancho'); await ctx.close();
 
-  const raras = [...new Set(S.llamadas.map(x => x.fn))].filter(x => !PERMITIDAS.includes(x));
+  /* ---------- el motor de equipo ---------- */
+  HOY.v = '2026-12-29'; S.estado = 'observado'; S.ahora = '2026-12-29T16:30:00Z'; S.llamadas.length = 0;
+  ({ctx, page} = await abrir({hash: ''})); await page.waitForSelector('text=Cómo va tu equipo'); t = await txt(page);
+  ok(await page.title() === 'Tablero · Motor de equipo' && (await page.locator('.pestanas a').allInnerTexts()).map(x => x.replace(/[\d\s]/g, '')).join() === 'Tablero,Enviar,Bandeja,Asistencia,Equipo,Período' && !await page.locator('.subpestanas').count(), 'abre en el tablero del motor, con sus seis secciones');
+  ok(/De las 6 personas que van, en el P1/.test(t) && /Vendieron o afiliaron\s*3/.test(t) && /Solo vinieron\s*0/.test(t) && /Todavía nada\s*3/.test(t) && /0\s*vinieron a la oficina/.test(t), 'la conversión: quién tuvo resultados, quién solo vino y quién nada', t);
+  ok(/En sus primeros 30 días \(2\)/.test(t) && /día 15 de 30/.test(t) && t.includes('2 / 5') && t.includes('Le faltan 3 para su botella.') && /P26\s+3\s+2\s+—/.test(t), 'los nuevos con sus clases y su Empiece Ya, y el período a período; lo que no se registraba sale con una raya, no con un cero', t);
+  ok(!/undefined|NaN|null|\[object/.test(t) && await sinDesborde(page), 'sin textos rotos ni desborde'); await foto(page, '12-motor-tablero');
+  const X = await page.evaluate(async () => { const out = []; for (const m of Motor.plan()) { const x = await Motor.armar(m); out.push({p: m.p, c: m.c, t: m.t, d: m.d, ev: m.ev ? m.ev.f : '', B: x.B.join('\n'), nota: x.nota || '', arch: (x.archivos || []).length}); } return out; }), dePlan = (p, t) => X.filter(x => x.p === p && (!t || x.t === t));
+  ok(dePlan(ROSA, 'oficina')[0].ev === '2026-12-30' && dePlan(ROSA, 'oficina')[0].d === '2026-12-29' && dePlan(ROSA, 'zoom')[0].d === '2026-12-31', 'invita a Rosa al horario en que más viene, el día antes, y al Zoom el mismo jueves', dePlan(ROSA));
+  ok(dePlan(ANA, 'oficina')[0].ev === '2027-01-01' && dePlan(ANA, 'oficina')[0].d === '2026-12-31' && dePlan(ANA, 'zoom')[0].d === '2026-12-30', 'a Ana, al horario elegido; como el jueves ya tiene mensaje, el Zoom va el miércoles', dePlan(ANA));
+  ok(!dePlan(LUZ, 'oficina').length && !dePlan(OLGA, 'oficina').length && dePlan(LUZ, 'zoom').length === 1, 'fuera de Arequipa, o si no se sabe de dónde es, solo el Zoom');
+  ok(![NIDIA, NORMA1, BETO, YO].some(p => X.some(x => x.p === p)), 'a quien está por decidir, en pausa o fuera no le sale nada');
+  ok(dePlan(IRIS).map(x => x.c + x.d.slice(8)).join() === 'bv:129,bv:230,bv:331,bv:401,bv:502', 'la bienvenida sale una al día y mientras tanto nada más', dePlan(IRIS).map(x => x.c + ' ' + x.d));
+  ok(new Set(X.map(x => x.p + x.d)).size === X.length && X.every(x => new Date(x.d + 'T12:00:00').getDay()), 'un mensaje por persona al día y ninguno en domingo');
+  const suyo = X.filter(x => x.t !== 'bv' && x.t !== 'reporte');
+  ok(suyo.length >= 8 && suyo.every(x => !/undefined|NaN|null|¡|\?|\|/.test(x.B) && !/\[(?!falta el enlace\])/.test(x.B)), 'las invitaciones salen sin preguntas ni textos rotos', suyo.filter(x => /undefined|NaN|null|¡|\?|\|/.test(x.B)));
+  ok(/^Rosa, buen[oa]s (días|tardes|noches)\nQué bueno que viniste el miércoles! /.test(dePlan(ROSA, 'oficina')[0].B) && /mañana miércoles 30 a las 4:30pm/i.test(dePlan(ROSA, 'oficina')[0].B) && dePlan(ROSA, 'oficina')[0].B.includes('prepararemos un volteado de piña') && /te esperamos|nos vemos/i.test(dePlan(ROSA, 'oficina')[0].B), 'la invitación dice el día, la hora y qué haremos, y le reconoce que vino', dePlan(ROSA, 'oficina')[0].B);
+  ok(/(La|la) esperamos|Nos vemos/.test(dePlan(ANA, 'oficina')[0].B) && /Me (confirma por favor|avisa cualquier cosa)/.test(dePlan(ANA, 'oficina')[0].B) && !/\b(te|tu|tus|ti)\b/i.test(dePlan(ANA, 'oficina')[0].B) && dePlan(ANA, 'oficina')[0].B.includes('puede venir con sus invitados'), 'a quien va de usted no se le mezcla el tú', dePlan(ANA, 'oficina')[0].B);
+  const pe = dePlan(PEDRO, 'clases')[0]; ok(pe && pe.B.includes('Ya lleva 2 de 5 clases! Con 3 más y su test gana su botella de acero, tiene hasta el 14 de enero') && pe.B.includes('Lo esperamos') && /Empiece Ya|llega a 1,148 puntos/.test(pe.B), 'en sus primeros 30 días: clases, botella y cuánto le falta en su Empiece Ya', pe);
+  const bv = dePlan(IRIS); ok(bv[0].B.includes('Tu código de asesor: 1234567') && bv[0].B.includes('botella de acero') && bv[0].arch === 1 && bv[2].nota.includes('la promoción 9 a S/ 5,000, que venció el 30 de noviembre'), 'la bienvenida es la misma del portal, con sus archivos, y avisa si la promoción ya venció', bv[2]);
+  // enviar
+  await page.click('.pestanas a[href="#enviar"]'); await page.waitForSelector('#me-hoy'); t = await txt(page);
+  ok(t.includes('2 mensajes para hoy') && (await page.locator('.pestanas [data-cuenta=enviar]').innerText()) === '2' && /Miércoles 30 de diciembre: \d mensajes?/.test(t), 'dice cuántos tocan hoy y qué sigue', t); ok(await sinDesborde(page), 'sin desborde');
+  await page.locator('.grupo', {hasText: 'A la oficina'}).first().locator('> summary').click(); const ro = page.locator('.bloque', {hasText: 'Rosa'}).first(); await ro.locator('summary').click(); await ro.locator('textarea').waitFor(); await foto(page, '13-motor-enviar');
+  ok((await ro.innerText()).includes('Viene más los miércoles por la tarde'), 'explica por qué ese día'); S.llamadas.length = 0; await ro.locator('textarea').fill('Rosa, te espero mañana'); await ro.locator('text=Ya se lo envié').click(); await page.waitForSelector('.bloque.enviado');
+  ok(S.llamadas[0].fn === 'me_enviar' && S.llamadas[0].a.p_clave === 'oficina:2026-12-28' && S.llamadas[0].a.p_evento === EV.mie && S.llamadas[0].a.p_tema === 'Invitación a la oficina' && S.llamadas[0].a.p_texto === 'Rosa, te espero mañana' && S.llamadas[1].fn === 'me_borrador', 'anota lo que de verdad se mandó y para qué actividad', S.llamadas);
+  ok((await page.locator('#me-hoy').innerText()) === '1 mensaje para hoy' && (await page.locator('.pestanas [data-cuenta=enviar]').innerText()) === '1', 'la cuenta baja sola');
+  S.llamadas.length = 0; await page.locator('.grupo', {hasText: 'Bienvenida'}).first().locator('> summary').click().catch(() => {}); const ir = page.locator('.bloque', {hasText: 'Iris'}).first(); if (!await ir.isVisible()) await page.locator('.grupo', {hasText: 'Bienvenida'}).first().locator('> summary').click(); await ir.locator('summary').click(); await ir.locator('text=Video de prueba').waitFor(); await ir.locator('text=No va').click(); await page.waitForSelector('.bloque.no-va');
+  ok(S.llamadas.filter(x => x.fn === 'me_enviar').length === 1 && S.llamadas.find(x => x.fn === 'me_enviar').a.p_estado === 'no_va' && S.llamadas.find(x => x.fn === 'me_enviar').a.p_texto === null && S.llamadas.find(x => x.fn === 'me_enviar').a.p_paso === 'bv1', '«No va» lo salta sin anotar ningún texto', S.llamadas);
+  await page.click('.pestanas a[href="#tablero"]'); await page.click('.pestanas a[href="#enviar"]'); await page.waitForSelector('text=Hoy ya enviaste 1 y marcaste 1 que no van'); await page.click('text=Hoy ya enviaste 1'); S.llamadas.length = 0; await page.locator('text=Deshacer').first().click(); await page.waitForTimeout(150); ok(S.llamadas[0].fn === 'me_enviar_deshacer', 'lo enviado se puede deshacer', S.llamadas); await ctx.close();
+  // bandeja
+  S.llamadas.length = 0; ({ctx, page} = await abrir({hash: '#bandeja'})); await page.waitForSelector('text=Te toca decidir'); await page.locator('text=Ver los otros').first().click().catch(() => {}); t = await txt(page);
+  ok(['El enlace del Zoom', 'Falta la asistencia.', '¿Cuánto demora el depósito de mi comisión?', 'Su ficha no dice su ciudad', 'sus mensajes salen de usted', 'Un trámite', 'El mensaje 3 ofrece la promoción 9', 'lista de prueba (mensaje 3)', 'Qué haremos en la semana', 'Afiliados nuevos (1)', 'La afilió Rosa.'].every(x => t.includes(x)), 'junta todo lo que espera una decisión', t); ok(!/undefined|NaN|null|\[object/.test(t) && await sinDesborde(page), 'sin textos rotos ni desborde'); await foto(page, '14-motor-bandeja');
+  ok(t.includes('Demora unos 2 días desde que envías la factura'), 'a una pregunta conocida le pone la respuesta, en el trato de quien pregunta');
+  const caso = x => page.locator('.item', {hasText: x}).first(); S.llamadas.length = 0;
+  await caso('El enlace del Zoom').locator('input').fill('https://zoom.us/j/1'); await caso('El enlace del Zoom').locator('text=Guardar').click(); await page.waitForFunction(() => !document.querySelector('#vista').innerText.includes('El enlace del Zoom')); ok(S.llamadas[0].fn === 'me_evento_guardar' && S.llamadas[0].a.p_id === EV.jue && S.llamadas[0].a.p.enlace === 'https://zoom.us/j/1', 'guarda el enlace del Zoom', S.llamadas);
+  const Z = await page.evaluate(async () => { const xs = []; for (const m of Motor.plan().filter(m => m.t === 'zoom')) xs.push([m.ev.f, (await Motor.armar(m)).B.join(' ')]); return xs; }); ok(Z.length >= 4 && Z.every(z => z[1].includes('https://zoom.us/j/1')), 'y desde ahí sale en la invitación de todos', Z);
+  S.llamadas.length = 0; await caso('Nidia').locator('text=Preguntarle a Rosa').click(); await caso('Nidia').locator('textarea').waitFor(); t = await caso('Nidia').locator('textarea').inputValue(); ok(/¿Nidia Prueba hará el negocio con nosotros\? Me confirmas porfa, para agregarla al grupo y enviarle su bienvenida/.test(t), 'le pregunta a quien la afilió', t);
+  await caso('Nidia').locator('text=Ya se lo envié').click(); await page.waitForSelector('text=Ya le preguntaste a Rosa el 29 dic.'); ok(S.llamadas[0].a.p_persona === ROSA && S.llamadas[0].a.p_clave === 'asesora:2026-12-29', 'y queda anotado que ya le preguntó', S.llamadas);
+  S.llamadas.length = 0; await caso('Nidia').locator('.elige >> text=Tú').click(); await caso('Nidia').locator('.boton.fuerte').click(); await page.waitForFunction(() => !document.querySelector('#vista').innerText.includes('Afiliados nuevos')); ok(S.llamadas.map(x => x.fn).join() === 'me_ajustar,me_estado' && S.llamadas[0].a.p.trato === 'tú' && S.llamadas[1].a.p_estado === 'dentro' && await page.evaluate(x => Motor.va(x) && Motor.plan().some(m => m.p === x && m.c === 'bv:1'), NIDIA), 'al decir que entra, le toca su bienvenida', S.llamadas);
+  S.llamadas.length = 0; await caso('Un trámite').locator('text=Ya vuelve').click(); await page.waitForFunction(() => !document.querySelector('#vista').innerText.includes('Un trámite')); ok(S.llamadas[0].fn === 'me_estado' && S.llamadas[0].a.p_persona === NORMA1 && S.llamadas[0].a.p_estado === 'dentro', 'quien estaba en pausa puede volver', S.llamadas);
+  S.llamadas.length = 0; await caso('demora el depósito').locator('textarea').fill('Unos 2 días'); await caso('demora el depósito').locator('text=Resuelta').click(); await page.waitForFunction(() => !document.querySelector('#vista').innerText.includes('demora el depósito')); ok(S.llamadas[0].fn === 'me_resolver' && S.llamadas[0].a.p_respuesta === 'Unos 2 días' && S.llamadas[0].a.p_pregunta.startsWith('¿Cuánto demora'), 'la respuesta nueva queda guardada', S.llamadas);
+  await page.fill('input[type=search]', 'timbre'); t = await txt(page); ok(t.includes('Hasta las 6pm, toca el timbre'), 'busca entre las respuestas'); await page.fill('input[type=search]', 'zzz'); S.llamadas.length = 0; await page.click('text=Anotar esta pregunta'); await page.waitForTimeout(150); ok(S.llamadas[0].fn === 'me_preguntar' && S.llamadas[0].a.p_texto === 'zzz', 'lo que no está se anota', S.llamadas);
+  // asistencia
+  S.llamadas.length = 0; await page.click('.pestanas a[href="#asistencia"]'); await page.waitForSelector('text=Esta semana'); t = await txt(page); ok(t.includes('Desayuno de líderes') && t.includes('La próxima') && await sinDesborde(page), 'la semana y la que sigue', t); await foto(page, '15-motor-asistencia');
+  await page.locator('text=Tomar asistencia').first().click(); await page.waitForSelector('#hoja >> text=Marca quién vino'); await page.locator('#hoja .asiste', {hasText: 'Pedro'}).click(); await page.waitForSelector('#hoja >> text=Vino 1 persona'); t = await txt(page, '#hoja');
+  ok(S.llamadas[0].fn === 'me_asistio' && S.llamadas[0].a.p_evento === EV.mar && S.llamadas[0].a.p_persona === PEDRO && S.llamadas[0].a.p_presente === true && t.includes('3 de 5 clases') && !t.includes('\nLuz'), 'marca quién vino y le suma la clase al nuevo; en la oficina no lista a quien solo va por Zoom', [S.llamadas, t]); await foto(page, '16-motor-tomar');
+  await page.fill('#hoja input[placeholder="Agregar a alguien más"]', 'dora'); ok((await txt(page, '#hoja')).includes('Dora'), 'puede agregar a alguien que no está en el motor'); await page.click('#hoja >> text=Listo, ya la tomé'); await page.waitForSelector('#hoja.oculto', {state: 'attached'}); ok(S.llamadas.some(x => x.fn === 'me_evento_tomado') && !(await txt(page)).includes('Tomar asistencia') && (await txt(page)).includes('Vino 1'), 'y la actividad queda lista');
+  // equipo y ficha
+  await page.click('.pestanas a[href="#equipo"]'); await page.waitForSelector('text=A la oficina y al Zoom'); t = await txt(page); ok(t.includes('Viene más los miércoles por la tarde') && t.includes('Solo al Zoom (1)') && t.includes('Fuera (1)') && await sinDesborde(page), 'quiénes van, quiénes no y por qué', t); await foto(page, '17-motor-equipo');
+  await page.fill('input[type=search]', 'beto'); ok(/Beto\s*Fuera/.test(await txt(page)), 'busca a cualquiera de la red y dice si va'); S.llamadas.length = 0;
+  await page.evaluate(x => abrirHoja('persona', x), ROSA); await page.waitForSelector('#hoja >> text=En el motor'); await page.locator('#hoja .ajusta', {hasText: 'En qué horario'}).locator('select').selectOption('2m'); await page.waitForTimeout(150); ok(S.llamadas[0].fn === 'me_ajustar' && S.llamadas[0].a.p.horario === '2m' && (await txt(page, '#hoja')).includes('A la oficina los martes por la mañana'), 'el horario se puede elegir a mano', S.llamadas); await foto(page, '18-motor-ficha');
+  S.llamadas.length = 0; await page.click('#hoja >> text=Sacar del motor'); await page.fill('#hoja input[aria-label="Qué pasó"]', 'No le gustó'); await page.click('#hoja >> text=Mala experiencia'); await page.waitForSelector('#hoja >> text=En pausa: mala experiencia'); ok(S.llamadas[0].fn === 'me_estado' && S.llamadas[0].a.p_estado === 'pausa' && S.llamadas[0].a.p_motivo === 'mala_experiencia' && S.llamadas[0].a.p_detalle === 'No le gustó' && S.llamadas[0].a.p_revisar === '2027-01-28' && !await page.evaluate(x => Motor.plan().some(m => m.p === x), ROSA), 'con una mala experiencia queda en pausa, y se vuelve a preguntar en un mes', S.llamadas); await ctx.close();
+  // en los reportes solo salen quienes van, y a quien está en pausa no se la nombra
+  S.motor = motor(); S.motor.personas[LUZ].e = 'pausa'; HOY.v = '2026-12-31'; S.motor.hoy = '2026-12-31'; ({ctx, page} = await abrir({hash: '#reportes/reporte/7'})); await page.waitForSelector('#rep-mensajes'); await page.waitForFunction(() => Motor.listo && document.querySelector('#hoja').innerText.includes('No van en el motor')); t = await txt(page, '#hoja');
+  ok(/No van en el motor \(\d\)/.test(t) && !await page.locator('.bloque', {hasText: 'Luz'}).count() && !await page.evaluate(x => con(reps[7].datos.s, () => deSuGente(x)).join(' '), ANA).then(x => x.includes('Luz')), 'en los reportes, quien no va queda aparte y no se la nombra en el mensaje de quien la afilió'); await ctx.close();
+  // fuera de Arequipa, actividad cancelada y si el motor no carga
+  S.motor = motor(); HOY.v = '2026-12-29'; S.motor.lugar[IRIS] = ['zoom', 'Puno']; S.motor.eventos.find(e => e.id === EV.mie).activo = false; S.motor.envios = [{id: 1, p: ROSA, c: 'oficina:2026-12-28', t: 'oficina', ev: EV.mie, e: 'enviado', en: '2026-12-28T15:00:00Z'}];
+  ({ctx, page} = await abrir({hash: '#enviar'})); await page.waitForSelector('#me-hoy'); const W = await page.evaluate(async ([a, b]) => { const de = async f => { const m = Motor.plan().find(f); return m ? (await Motor.armar(m)).B.join('\n') : ''; }; return [await de(m => m.p === a && m.c === 'bv:1'), await de(m => m.p === b && m.t === 'cambio')]; }, [IRIS, ROSA]);
+  ok(!/oficina|botella/i.test(W[0]) && W[0].includes('por Zoom'), 'a quien no es de Arequipa la bienvenida no le ofrece la oficina ni la botella', W[0]); ok(/Mañana miércoles 30 no tendremos el taller de cocina, te esperamos /.test(W[1]) && W[1].includes('Disculpa por el cambio'), 'si se cancela una actividad, avisa a quien ya invitó', W[1]); await ctx.close();
+  S.motor = null; await (async () => { const antes = S.modo; ({ctx, page} = await abrir({hash: '#tablero'})); await page.waitForSelector('text=Cómo va tu equipo'); await ctx.close(); S.modo = antes; })();
+  for (const o of [{ancho: 1100}, {ancho: 360, oscuro: true}]) for (const v of ['tablero', 'enviar', 'bandeja', 'asistencia', 'equipo']) { ({ctx, page} = await abrir(Object.assign({hash: '#' + v}, o))); await page.waitForSelector('#vista .seccion, #vista .campo'); await page.waitForTimeout(120); const bien = await sinDesborde(page); if (!bien) ok(false, v + ' se desborda', o); if (o.oscuro) await foto(page, '19-oscuro-' + v); else await foto(page, '20-ancho-' + v); await ctx.close(); }
+  ok(true, 'el motor se ve bien en la computadora y en modo oscuro');
+
+  const raras = [...S.usadas].filter(x => !PERMITIDAS.includes(x));
   ok(!raras.length, 'solo usa sus funciones, nunca las tablas', raras);
   ok(!errores.length, 'sin errores de JavaScript', errores);
   await browser.close(); srv.close();

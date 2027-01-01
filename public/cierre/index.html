@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0E3A5B">
-<title>Cierre del período · Equipo Arequipa</title>
+<title>Motor de equipo · Equipo Arequipa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
@@ -83,10 +83,10 @@
   .enlace{background:none;border:0;padding:6px 0;color:var(--acero-2);text-decoration:underline;cursor:pointer;text-align:left}
 
   /* Pestañas */
-  .pestanas{position:sticky;top:0;z-index:5;background:var(--fondo);margin:20px -14px 0;padding:0 8px;border-bottom:1px solid var(--borde);
-    display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .pestanas{position:sticky;top:0;z-index:5;background:var(--fondo);margin:20px -14px 0;padding:0 10px;justify-content:space-between;border-bottom:1px solid var(--borde);
+    display:flex;overflow-x:auto;scrollbar-width:none}
   .pestanas::-webkit-scrollbar{display:none}
-  .pestanas a{flex:none;padding:13px 7px 11px;text-decoration:none;color:var(--suave);font-size:16px;border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
+  .pestanas a{flex:none;padding:19px 4px 10px;text-decoration:none;color:var(--suave);font-size:14.5px;border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
   .pestanas a[aria-current]{color:var(--acero);font-weight:700;border-bottom-color:var(--acero-2)}
 
   /* La meta del período */
@@ -231,29 +231,67 @@
   .seccion > .item-cab{align-items:center}
   .bloque.enviado > summary b,.bloque.no-va > summary b{font-weight:400;color:var(--suave)}
   .bloque.enviado > summary .cuantos{color:var(--ok)}
+  /* Motor de equipo */
+  .pestanas:first-child{margin-top:4px}
+  .pestanas a{position:relative}
+  .cuenta{position:absolute;top:2px;right:-4px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--acero-2);color:var(--sobre-acero);font-size:11.5px;font-weight:700;line-height:18px;text-align:center}
+  .subpestanas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:16px -14px 0;padding:2px 14px}
+  .subpestanas::-webkit-scrollbar{display:none}
+  .subpestanas a{flex:none;border:1px solid var(--borde);border-radius:999px;padding:7px 13px;font-size:15px;text-decoration:none;color:var(--suave);white-space:nowrap}
+  .subpestanas a[aria-current]{background:var(--acero-claro);border-color:var(--acero-2);color:var(--acero);font-weight:700}
+  #periodo{margin-top:16px}
+  .grupo{margin-top:12px;border-top:1px solid var(--borde);padding-top:4px}
+  .grupo > summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 2px;color:var(--acero);list-style:none} .grupo > summary::-webkit-details-marker{display:none}
+  .grupo > summary h3{flex:1} .grupo > summary h3::before{content:"▸ ";display:inline-block;width:1.05em} .grupo[open] > summary h3::before{content:"▾ "}
+  .faltan-grupo{font-weight:700;font-size:19px;color:var(--tinta)}
+  .dia-plan{border-top:1px solid var(--borde);margin-top:0;padding:6px 0} .dia-plan .grupo{margin:6px 0 14px}
+  .con-color i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:9px;vertical-align:-1px}
+  .ajuste{margin-top:4px;font-size:15.5px} .ajuste summary{padding:4px 0}
+  .campo-evento{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
+  .campo-evento .campo{padding:9px 12px} .campo-evento small{grid-column:1/-1}
+  .elige{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:9px}
+  .elige .boton{padding:6px 12px} .elige .boton[aria-pressed="true"]{background:var(--acero-claro);font-weight:700}
+  .de-la-semana{margin-top:12px}
+  .marca-guardar{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:15.5px}
+  .asiste{display:flex;width:100%;min-height:52px;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;background:none;border:0;border-top:1px solid var(--borde);text-align:left;cursor:pointer}
+  .asiste:first-child{border-top:0} .asiste small{display:block;font-size:14.5px}
+  .asiste[aria-pressed="true"]{background:var(--acero-claro)} .asiste .cuantos{color:var(--ok);font-weight:700;white-space:nowrap}
+  .cuenta-asistencia{margin-top:18px;font-size:21px;color:var(--acero)}
+  .archivos{border-top:1px solid var(--borde);padding-top:10px;margin-bottom:12px}
+  .archivo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0} .archivo small{display:block} .archivo .acciones{flex:none}
+  .panel{background:var(--superficie);border:1px solid var(--borde);border-radius:12px;padding:14px} .panel > p{margin-top:5px}
+  .ajustes{display:grid;gap:8px;margin-top:12px}
+  .ajusta{display:grid;grid-template-columns:112px 1fr;align-items:center;gap:10px} .ajusta .campo{padding:8px 10px}
+  .sub{margin-top:18px;font-size:16px;color:var(--suave);font-weight:400}
+  .s-nada{background:var(--acero-claro)}
+  .semana-v + .semana-v{margin-top:4px} .semana-v .meta{grid-template-columns:96px 1fr minmax(74px,auto)}
+  .cuadros.tres-c{margin-top:12px}
+  .item > .boton{margin-top:8px}
   .acceso{padding:40px 20px;text-align:center;display:grid;gap:12px}
   .aviso-error{background:var(--superficie);border-left:5px solid var(--alto);border-radius:3px 10px 10px 3px;padding:13px 15px;margin-top:14px}
   .cargando{padding:60px 20px;text-align:center;color:var(--suave)}
   .tenue{opacity:.6}
-  @media (min-width:640px){.leyenda{grid-template-columns:repeat(4,auto);justify-content:space-between} .leyenda b{margin-left:6px} .cuadros{grid-template-columns:repeat(4,1fr)} .pestanas{gap:10px}}
+  @media (min-width:640px){.leyenda{grid-template-columns:repeat(4,auto);justify-content:space-between} .leyenda b{margin-left:6px} .cuadros{grid-template-columns:repeat(4,1fr)} .cuadros.tres-c{grid-template-columns:2fr 1fr 1fr} .cuadros.tres-c .ancho{grid-column:auto} .pestanas{gap:10px} .pestanas a{font-size:16px;padding:19px 9px 11px}}
 </style>
 </head>
 <body>
 <header class="barra" id="barra">
   <a class="icono" href="../" aria-label="Volver a la plataforma">‹ Inicio</a>
-  <h1>Cierre del período</h1>
+  <h1>Motor de equipo</h1>
   <button class="icono" type="button" id="btn-buscar">Buscar</button>
 </header>
 <main class="marco" id="app"></main>
 <div class="hoja oculto" id="hoja" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo"></div>
 <div class="sr" aria-live="polite" id="aviso"></div>
-<noscript>Activa JavaScript para ver el cierre.</noscript>
+<noscript>Activa JavaScript para ver el motor de equipo.</noscript>
+<script src="motor.js"></script>
 <script>
 'use strict';
 const SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
 const SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
 const K_STAFF = 'sb-kiexpdaaoegbtesqmaff-auth-token';   // sesión de oficina de la plataforma (mismo dominio)
 const K_COPIA = 'rw_cierre_';                            // última lectura de cada período, solo mientras la pestaña está abierta
+const MOTOR = [['tablero', 'Tablero'], ['enviar', 'Enviar'], ['bandeja', 'Bandeja'], ['asistencia', 'Asistencia'], ['equipo', 'Equipo']];      // motor.js
 const VISTAS = [['actuar', 'Actuar'], ['reportes', 'Reportes'], ['empiece', 'Empiece Ya'], ['premios', 'Premios'], ['ascensos', 'Ascensos'], ['ranking', 'Ranking'], ['pedidos', 'Pedidos'], ['codigos', 'Códigos']];
 const TITULOS = ['Asesor', 'Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver', 'Líder Ejecutivo Gold', 'Líder Ejecutivo Platinum'];
 const ROMANO = ['', 'I', 'II', 'III'];
@@ -905,29 +943,37 @@ function cabecera(corta){
 /* ---------- pintar ---------- */
 function ruta(){
   const [v, tipo, id] = location.hash.replace(/^#/, '').split('/');
-  return {v: VISTAS.some(x => x[0] === v) ? v : 'actuar', hoja: tipo ? {tipo, id: id ? decodeURIComponent(id) : ''} : null};
+  return {v: MOTOR.concat(VISTAS).some(x => x[0] === v) ? v : 'tablero', hoja: tipo ? {tipo, id: id ? decodeURIComponent(id) : ''} : null};
 }
-let vistaPintada = null;
+let vistaPintada = null, enPeriodo = 'actuar';
 function pintar(subir){
   if (!D) return;
-  const {v} = ruta(), cuerpo = {actuar: vistaActuar, reportes: vistaReportes, ranking: vistaRanking, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos, codigos: vistaCodigos}[v];
-  const nav = h('nav', {class: 'pestanas', 'aria-label': 'Qué ver'}, VISTAS.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, id === 'actuar' && !D.periodo.abierto ? 'Resultado' : t)));
-  app.replaceChildren(h('div', {id: 'periodo'}, cabecera(v !== 'actuar')), nav, h('div', {id: 'vista'}, cuerpo()));
-  document.title = (VISTAS.find(x => x[0] === v)[1]) + ' · Cierre ' + perEt();
-  const actual = nav.querySelector('[aria-current]'); if (actual && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = actual.offsetLeft - nav.clientWidth / 2 + actual.offsetWidth / 2;
-  if (subir && vistaPintada !== v) { const y = nav.offsetTop; if (window.scrollY > y) window.scrollTo(0, y); }
+  const {v} = ruta(), motor = Motor.vistas[v];
+  if (motor && V && D !== V) { D = V; elegido = null; prepararNombres(); }                                    // el motor trabaja con el período abierto
+  const nav = h('nav', {class: 'pestanas', 'aria-label': 'Motor de equipo'}, MOTOR.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, t, h('span', {class: 'cuenta num oculto', 'data-cuenta': id}))), h('a', {href: '#' + (motor ? enPeriodo : v), 'aria-current': motor ? null : 'page'}, 'Período'));
+  if (motor) app.replaceChildren(nav, h('div', {id: 'vista'}, motor()));
+  else {
+    enPeriodo = v;
+    const cuerpo = {actuar: vistaActuar, reportes: vistaReportes, ranking: vistaRanking, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos, codigos: vistaCodigos}[v];
+    app.replaceChildren(nav, h('div', {id: 'periodo'}, cabecera(v !== 'actuar')), h('nav', {class: 'subpestanas', 'aria-label': 'Del período'}, VISTAS.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, id === 'actuar' && !D.periodo.abierto ? 'Resultado' : t))), h('div', {id: 'vista'}, cuerpo()));
+  }
+  document.title = (MOTOR.concat(VISTAS).find(x => x[0] === v)[1]) + (motor ? ' · Motor de equipo' : ' · Período ' + perEt());
+  app.querySelectorAll('.pestanas, .subpestanas').forEach(n => { const x = n.querySelector('[aria-current]'); if (x && n.scrollWidth > n.clientWidth) n.scrollLeft = x.offsetLeft - n.clientWidth / 2 + x.offsetWidth / 2; });
+  if (subir && vistaPintada !== v) { const s = app.querySelector('.subpestanas'), y = s && VISTAS.some(x => x[0] === vistaPintada) ? s.offsetTop - 58 : 0; if (window.scrollY > y) window.scrollTo(0, y); }
   vistaPintada = v;
+  Motor.contar();
 }
 function pintarSinSesion(msg){
   barra.querySelector('#btn-buscar').classList.add('oculto');
-  app.replaceChildren(h('div', {class: 'acceso'}, h('p', {}, h('strong', {}, msg || 'Entra a la plataforma para ver el cierre.')), h('p', {class: 'apoyo'}, msg ? '' : 'Usa tu misma sesión de la plataforma.'), h('p', {}, h('a', {class: 'boton fuerte', href: '../'}, 'Ir a la plataforma'))));
+  app.replaceChildren(h('div', {class: 'acceso'}, h('p', {}, h('strong', {}, msg || 'Entra a la plataforma para ver tu motor de equipo.')), h('p', {class: 'apoyo'}, msg ? '' : 'Usa tu misma sesión de la plataforma.'), h('p', {}, h('a', {class: 'boton fuerte', href: '../'}, 'Ir a la plataforma'))));
 }
 async function cargar(forzar){
   if (cargando) return;
   cargando = true;
+  Motor.cargar(forzar);
   const clave = K_COPIA + (elegido == null ? 'hoy' : elegido), copia = leer(clave, sessionStorage);
   if (copia && !forzar) { D = copia; if (elegido == null) V = D; prepararNombres(); pintar(); pintarHoja(); }
-  else if (!D || D.ind !== elegido && elegido != null) app.replaceChildren(h('p', {class: 'cargando', role: 'status'}, 'Calculando el cierre…'));
+  else if (!D || D.ind !== elegido && elegido != null) app.replaceChildren(h('p', {class: 'cargando', role: 'status'}, 'Cargando tu equipo…'));
   if (D) app.classList.add('tenue');
   try {
     const x = await rpc('ci_tablero', elegido == null ? {} : {p_ind: elegido});
@@ -961,7 +1007,7 @@ function pintarHoja(){
     if (!hoja.classList.contains('oculto')) { hoja.classList.add('oculto'); hoja.replaceChildren(); app.inert = false; barra.inert = false; document.body.style.overflow = ''; if (foco && foco.isConnected) foco.focus(); }
     return;
   }
-  const f = {persona: hojaPersona, mensaje: hojaMensaje, pedido: hojaPedido, buscar: hojaBuscar, reporte: hojaReporte}[r.tipo];
+  const f = {persona: hojaPersona, mensaje: hojaMensaje, pedido: hojaPedido, buscar: hojaBuscar, reporte: hojaReporte, evento: Motor.hojaEvento}[r.tipo];
   const cont = f && f(r.id);
   if (!cont) { location.replace('#' + ruta().v); return; }
   const nueva = hoja.classList.contains('oculto') || hoja.dataset.que !== r.tipo + r.id;
@@ -1030,6 +1076,7 @@ function hojaPersona(id){
     h('div', {class: 'acciones'}, p.yo ? null : h('button', {class: 'boton fuerte', type: 'button', onclick: () => abrirHoja('mensaje', p.va_a || id)}, p.va_a ? 'Mensaje ' + aQuien(p.va_a) : 'Mensaje'), p.cel ? h('a', {class: 'boton', href: 'https://wa.me/51' + p.cel, target: '_blank', rel: 'noopener'}, 'Abrir su WhatsApp') : null, p.cel ? h('a', {class: 'boton', href: 'tel:+51' + p.cel}, 'Llamar') : null),
     h('dl', {class: 'datos'}, p.cel ? [h('dt', {}, 'Celular'), h('dd', {class: 'num'}, p.cel)] : null, p.cod && p.cod.length < 8 ? [h('dt', {}, 'Código'), h('dd', {class: 'num'}, p.cod)] : null,
       p.va_a ? [h('dt', {}, 'Lo suyo'), h('dd', {}, 'se le dice ' + aQuien(p.va_a))] : null, a ? [h('dt', {}, 'Le escribiste'), h('dd', {}, 'el ' + cuando(a.en) + (a.tema ? ' (' + a.tema.toLowerCase() + ')' : ''))] : null, p.nota ? [h('dt', {}, 'Nota'), h('dd', {}, p.nota)] : null, p.eq && !p.yo ? [h('dt', {}, 'Su equipo'), h('dd', {}, plural(p.eq, 'persona activa', 'personas activas'))] : null),
+    Motor.enFicha(id),
     rs.length ? h('section', {class: 'seccion'}, h('h2', {}, p.yo ? 'En corto' : 'Si te pregunta'), p.yo ? null : h('p', {class: 'apoyo'}, 'Listo para copiar, ' + (p.trato === 'tú' ? 'de tú.' : 'de usted.')),
       h('div', {class: 'filas'}, rs.map(([k, x]) => h('div', {class: 'respuesta'}, h('h3', {}, k), h('div', {class: 'resp'}, h('p', {}, x), p.yo ? null : h('button', {class: 'boton', type: 'button', 'aria-label': 'Copiar: ' + k, onclick: ev => copiar(x, ev.currentTarget)}, 'Copiar')))))) : null,
     p.vol ? h('table', {class: 'tabla num'}, h('thead', {}, h('tr', {}, h('th', {}, 'Período'), h('th', {}, 'Suyos'), h('th', {}, 'De grupo'), h('th', {}, 'Toda su red'))), h('tbody', {}, p.vol.slice(0, 6).map(v => h('tr', {}, h('td', {}, P(v.ind)), h('td', {}, mil(v.ppv)), h('td', {}, mil(v.gpv)), h('td', {}, mil(v.tov)))),
@@ -1178,7 +1225,7 @@ function deSuGente(id){                                   // lo de su gente, par
   if (yo.mueve === false) return out;                     // a su equipo lo ve Nelson
   const suya = a => seAvisaA(a.p) === id || yo.mueve && de(de(a.p).pat).pat === id;
   const nombre = k => comoLeDicen(k) + (de(k).pat === id || !de(k).pat ? '' : ', afiliad' + (esM(k) ? 'o' : 'a') + ' ' + ('de ' + comoLeDicen(de(k).pat)).replace(/^de el /, 'del ') + ',');
-  for (const a of D.actuar.filter(x => x.p && x.p !== id)) {
+  for (const a of D.actuar.filter(x => x.p && x.p !== id && !Motor.enPausa(x.p))) {
     const d = a.d, f = d.f || {}, n = a.t === 'ascenso' ? comoLeDicen(a.p) : nombre(a.p), plazo = cierra(a) ? 'tiene hasta el ' + fecha(a.hasta) : 'aún está a tiempo';
     if (a.t === 'ey' && d.n === 1 && suya(a)) {
       const pc = porConfirmar(a.p);
@@ -1190,7 +1237,7 @@ function deSuGente(id){                                   // lo de su gente, par
     else if (a.t === 'viaje' && d.tipo === 'ascenso' && suya(a)) out.push(n + ' está en carrera por el ' + d.destino + ': lo logra ' + carrera(d) + '.');
   }
   // los que siguen en cero y están a tiempo, juntos si vencen el mismo día
-  const cero = D.empiece.filter(e => !e.gano_antes && !e.n && e.fin >= D.ind && e.p !== id && suya(e) && !e.hoy.ppv && !e.hoy.af.length && !(e.todo && (e.todo.ppv || e.todo.af.length)));
+  const cero = D.empiece.filter(e => !e.gano_antes && !e.n && e.fin >= D.ind && e.p !== id && !Motor.enPausa(e.p) && suya(e) && !e.hoy.ppv && !e.hoy.af.length && !(e.todo && (e.todo.ppv || e.todo.af.length)));
   for (const fin of [...new Set(cero.map(e => e.fin))].sort((a, b) => a - b)) {
     const g = cero.filter(e => e.fin === fin), v = g.length > 1, f = g[0].hoy.f[0];
     out.push(lista(g.map(e => v ? nombre(e.p).replace(/,$/, '') : nombre(e.p))) + (v ? ' están' : ' está') + ' a tiempo de ganar su Empiece Ya: con solo ' + loQueFalta(f) + (v ? ', cada un' + (g.some(e => esM(e.p)) ? 'o' : 'a') : '') + ' gana ' + premioEy(g[0].ed, 1) + '.' + (cierra(g[0]) ? (v ? ' Tienen' : ' Tiene') + ' hasta el ' + fecha(g[0].hasta) + '.' : ''));
@@ -1241,7 +1288,7 @@ function hojaMensaje(id){
   const areas = B.map(t => h('textarea', {class: 'campo crece', rows: 4, 'aria-label': 'Mensaje'}, t));
   const anotar = h('button', {class: 'boton fuerte', type: 'button', onclick: async () => {
     anotar.disabled = true;
-    try { const r = await rpc('ci_avisar', {p_persona: id, p_tema: 'Seguimiento', p_texto: areas.map(x => x.value).join('\n\n')}); D.avisos[id] = {en: r.en, tema: 'Seguimiento', id: r.id, canal: 'whatsapp'}; guardar(K_COPIA + (elegido == null ? 'hoy' : elegido), D, sessionStorage); aviso.textContent = 'Anotado.'; pintar(); cerrarHoja(); }
+    try { const r = await rpc('ci_avisar', {p_persona: id, p_tema: 'Seguimiento', p_texto: areas.map(x => x.value).join('\n\n')}); D.avisos[id] = {en: r.en, tema: 'Seguimiento', id: r.id, canal: 'whatsapp'}; Motor.avisado(id, 'Seguimiento', r.en); guardar(K_COPIA + (elegido == null ? 'hoy' : elegido), D, sessionStorage); aviso.textContent = 'Anotado.'; pintar(); cerrarHoja(); }
     catch (e) { anotar.disabled = false; error.textContent = mensajeError(e); }
   }}, 'Ya se lo envié');
   return [cabHoja('Mensaje ' + aQuien(id), (p.trato === 'tú' ? 'De tú' : p.trato ? 'De usted' : 'Sin ficha: va de usted') + (a ? ' · le escribiste el ' + cuando(a.en) : '')),
@@ -1369,7 +1416,7 @@ const nDesactivar = () => Object.values(D.personas).filter(p => p.c && !p.yo && 
 /* Quienes perdieron su código con el cierre y ya pueden volver a entrar. En el mensaje de quien las afilió, siempre con su celular al lado */
 const yaGano = x => { const p = D.personas[x.p] || {}; return !!(x.gano_ey || p.ey || p.eyn); };
 function textoReafiliar(id){
-  const xs = (D.reafiliar || []).filter(x => D.personas[x.p] && seAvisaA(x.p) === id), no = xs.filter(x => !yaGano(x)), si = xs.filter(yaGano), uno = xs.length === 1;
+  const xs = (D.reafiliar || []).filter(x => D.personas[x.p] && !Motor.enPausa(x.p) && seAvisaA(x.p) === id), no = xs.filter(x => !yaGano(x)), si = xs.filter(yaGano), uno = xs.length === 1;
   if (!xs.length || (D.personas[id] || {}).mueve === false) return '';
   const junto = xs.map(x => comoLeDicen(x.p)), dice = x => { const n = comoLeDicen(x.p), w = (D.personas[x.p].nombre || '').split(/\s+/); return junto.filter(y => y === n).length > 1 && w.length > 2 ? n + ' ' + titulo(w[w.length - 2]) : n; };      // dos Maribel: con su apellido
   const o = xs.some(x => esM(x.p)) ? 'o' : 'a', con = x => dice(x) + (D.personas[x.p].cel ? ' (' + D.personas[x.p].cel + ')' : '');
@@ -1452,22 +1499,25 @@ function mensajes(rep){
   });
 }
 const K_BORR = (r, id) => 'rw_rep_' + r + '_' + id;
-const K_NO = r => 'rw_rep_' + r + '_no', noVan = rep => leer(K_NO(rep.id)) || [];
-const yaFue = (rep, id) => { const a = ((V || D).avisos || {})[id]; return !!a && (a.tema === tituloRep(rep) || new Date(a.en) >= new Date(rep.tipo === 'cierre' ? rep.leido || rep.en : rep.en)); };
+const yaFue = (rep, id) => { const e = Motor.reporteEnviado(rep, id); if (e != null) return e; const a = ((V || D).avisos || {})[id]; return !!a && (a.tema === tituloRep(rep) || new Date(a.en) >= new Date(rep.tipo === 'cierre' ? rep.leido || rep.en : rep.en)); };
 const cuentaTxt = (n, de) => 'Enviados ' + n + ' de ' + de + '. Toca un nombre para ver su mensaje, cambiarlo y enviarlo.';
 function cuentaEnvios(){ const s = document.getElementById('rep-cuenta'); if (s) s.textContent = cuentaTxt(hoja.querySelectorAll('.bloque.enviado').length, hoja.querySelectorAll('.bloque:not(.no-va)').length); }
 function filaMensaje(rep, m){
-  const ya = yaFue(rep, m.id), no = !ya && noVan(rep).includes(m.id), marca = h('span', {class: 'cuantos'}, ya ? 'Enviado ✓' : no ? 'No va' : ''), error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'});
+  const ya = yaFue(rep, m.id), no = !ya && Motor.noVaReporte(rep, m.id), marca = h('span', {class: 'cuantos'}, ya ? 'Enviado ✓' : no ? 'No va' : ''), error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'});
   const caja = h('details', {class: 'bloque' + (ya ? ' enviado' : no ? ' no-va' : '')}, h('summary', {}, h('span', {}, h('b', {}, m.nombre), h('small', {}, m.por + (m.trato ? '' : ' · falta saber cómo le hablas'))), marca));
   caja.addEventListener('toggle', () => {                 // el texto se arma al abrir: son muchos
     if (!caja.open || caja.dataset.listo) return; caja.dataset.listo = '1';
     const areas = (leer(K_BORR(rep.id, m.id)) || m.B).map(t => h('textarea', {class: 'campo crece', rows: 4, 'aria-label': 'Mensaje para ' + m.nombre, oninput: () => guardar(K_BORR(rep.id, m.id), areas.map(x => x.value))}, t));
     const listo = h('button', {class: 'boton fuerte', type: 'button', onclick: async () => {
       listo.disabled = true; error.textContent = '';
-      try { const r = await rpc('ci_avisar', {p_persona: m.id, p_tema: tituloRep(rep), p_texto: areas.map(x => x.value).join('\n\n')}); ((V || D).avisos = (V || D).avisos || {})[m.id] = {en: r.en, tema: tituloRep(rep), id: r.id, canal: 'whatsapp'}; marca.textContent = 'Enviado ✓'; caja.classList.add('enviado'); caja.classList.remove('no-va'); caja.open = false; cuentaEnvios(); aviso.textContent = 'Anotado.'; }
+      try { await Motor.anotarReporte(rep, m.id, areas.map(x => x.value).join('\n\n'), 'enviado', m.B.join('\n\n')); marca.textContent = 'Enviado ✓'; caja.classList.add('enviado'); caja.classList.remove('no-va'); caja.open = false; cuentaEnvios(); aviso.textContent = 'Anotado.'; }
       catch (e) { error.textContent = mensajeError(e); }
       listo.disabled = false; }}, 'Ya se lo envié');
-    const nova = h('button', {class: 'boton', type: 'button', onclick: () => { const x = noVan(rep), era = x.includes(m.id); guardar(K_NO(rep.id), era ? x.filter(y => y !== m.id) : x.concat(m.id)); caja.classList.toggle('no-va', !era); marca.textContent = era ? '' : 'No va'; nova.textContent = era ? 'No va' : 'Sí va'; if (!era) caja.open = false; cuentaEnvios(); }}, no ? 'Sí va' : 'No va');
+    const nova = h('button', {class: 'boton', type: 'button', onclick: async () => {
+      const era = caja.classList.contains('no-va'); nova.disabled = true; error.textContent = '';
+      try { await (era ? Motor.quitar(rep, m.id) : Motor.anotarReporte(rep, m.id, '', 'no_va')); caja.classList.toggle('no-va', !era); marca.textContent = era ? '' : 'No va'; nova.textContent = era ? 'No va' : 'Sí va'; if (!era) caja.open = false; cuentaEnvios(); }
+      catch (e) { error.textContent = mensajeError(e); }
+      nova.disabled = false; }}, no ? 'Sí va' : 'No va');
     caja.append(h('div', {class: 'resto'}, areas.map(x => h('div', {}, x, h('div', {class: 'burbuja-pie'}, h('button', {class: 'boton', type: 'button', onclick: ev => copiar(x.value, ev.currentTarget)}, 'Copiar'), m.cel ? h('button', {class: 'boton', type: 'button', onclick: () => window.open('https://wa.me/51' + m.cel + '?text=' + encodeURIComponent(x.value), '_blank', 'noopener')}, 'Abrir en WhatsApp') : null))), m.cel ? null : h('p', {class: 'apoyo'}, 'No hay celular suyo en la base.'), h('div', {class: 'acciones'}, listo, nova), error));
     areas.forEach(x => { x.style.height = x.scrollHeight + 6 + 'px'; });
   });
@@ -1497,7 +1547,7 @@ function hojaReporte(id){
     rpc('ci_reportes', {p_id: Number(id) || 0}).then(x => { if (x) { reps[id] = x; pintarHoja(); } else location.replace('#reportes'); }).catch(e => { if (e.status === 401) { location.replace('#reportes'); pintarSinSesion(); } else hoja.replaceChildren(h('div', {}, cabHoja('Reporte'), h('p', {class: 'aviso-error', role: 'alert'}, mensajeError(e)))); });
     return [cabHoja('Reporte'), h('p', {class: 'cargando', role: 'status'}, 'Abriendo el reporte…')];
   }
-  const secs = rep.tipo === 'cierre' ? textosCierre(rep) : textosParcial(rep), ms = mensajes(rep), g = paraElGrupo(rep), cab = tituloRep(rep), per = con(rep.datos.t, () => num(D.periodo.desde) + ' al ' + num(D.periodo.hasta)), env = ms.filter(m => yaFue(rep, m.id)).length;
+  const secs = rep.tipo === 'cierre' ? textosCierre(rep) : textosParcial(rep), todos = mensajes(rep), ms = todos.filter(m => Motor.va(m.id) !== false), otros = todos.filter(m => !ms.includes(m)), g = paraElGrupo(rep), cab = tituloRep(rep), per = con(rep.datos.t, () => num(D.periodo.desde) + ' al ' + num(D.periodo.hasta)), env = ms.filter(m => yaFue(rep, m.id)).length;
   const texto = ([t, x]) => t.toUpperCase() + '\n' + x, todo = cab.toUpperCase() + '\nDel ' + per + '. ' + punto('Back office del ' + cuandoHora(rep.leido || rep.en)) + '\n\n' + secs.map(texto).join('\n\n'), ir = (x, t) => h('button', {class: 'boton', type: 'button', onclick: () => hoja.querySelector('#rep-' + x).scrollIntoView()}, t);
   const fuerte = b => { b.classList.add('fuerte'); return b; }, copia = (x, de) => h('button', {class: 'boton', type: 'button', 'aria-label': 'Copiar: ' + de, onclick: ev => copiar(x, ev.currentTarget)}, 'Copiar');
   // con lo último: otro reporte del mismo período, mientras todavía sirve
@@ -1506,8 +1556,9 @@ function hojaReporte(id){
     sinPremios ? h('p', {class: 'aviso-error'}, 'Los mensajes salen sin premios: falta cargar los concursos del ' + P(rep.ind + 1) + '. Mándale el boletín a Claude y después toca Actualizar.') : null,
     secs.map(s => h('section', {class: 'seccion'}, h('div', {class: 'item-cab'}, h('h2', {}, s[0]), copia(texto(s), s[0])), h('div', {class: 'texto-rep'}, s[1].split('\n').map(l => h('p', {class: /^(- |\d+\. )/.test(l) ? 'sangria' : /^ {2}/.test(l) ? 'sangria dos' : ''}, l))), s[0] === 'Para Envíos y recojos' ? porDeclarar(rep) : null)),
     g.length ? h('section', {class: 'seccion', id: 'rep-grupo'}, h('h2', {}, 'Para el grupo'), h('p', {class: 'apoyo'}, 'Una burbuja por noticia. Cada @ es para etiquetar.'), g.map((x, i) => h('div', {style: 'margin-top:12px'}, h('div', {class: 'burbuja'}, x), h('div', {class: 'burbuja-pie'}, copia(x, 'mensaje ' + (i + 1) + ' para el grupo'))))) : null,
-    h('section', {class: 'seccion', id: 'rep-mensajes'}, h('h2', {}, 'Un mensaje para cada uno'), h('p', {class: 'apoyo', id: 'rep-cuenta'}, cuentaTxt(env, ms.filter(m => yaFue(rep, m.id) || !noVan(rep).includes(m.id)).length)),
-      GRUPOS.map((t, i) => { const l = ms.filter(m => m.g === i); return l.length ? [h('h3', {style: 'margin-top:20px'}, t + ' (' + l.length + ')'), l.map(m => filaMensaje(rep, m))] : null; }))];
+    h('section', {class: 'seccion', id: 'rep-mensajes'}, h('h2', {}, 'Un mensaje para cada uno'), h('p', {class: 'apoyo', id: 'rep-cuenta'}, cuentaTxt(env, ms.filter(m => yaFue(rep, m.id) || !Motor.noVaReporte(rep, m.id)).length)),
+      GRUPOS.map((t, i) => { const l = ms.filter(m => m.g === i); return l.length ? [h('h3', {style: 'margin-top:20px'}, t + ' (' + l.length + ')'), l.map(m => filaMensaje(rep, m))] : null; }),
+      otros.length ? h('details', {}, h('summary', {}, 'No van en el motor (' + otros.length + ')'), h('p', {class: 'apoyo chico'}, 'A ellos no les sale mensaje. Si alguien sí va, ábrelo y dile que entre.'), h('div', {class: 'suma'}, otros.map(m => h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('persona', m.id)}, m.nombre)))) : null)];
 }
 function vistaReportes(){
   const L = V || D, volver = () => { if (ruta().v === 'reportes') pintar(); };

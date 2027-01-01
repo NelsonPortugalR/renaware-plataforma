@@ -24,9 +24,12 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   (`/test/#oficina`). Ver más abajo.
 - `public/chat/index.html` — **Pregúntale** (`/chat/`): el chat en lenguaje
   natural sobre toda la base. Usa la misma sesión del hub. Ver más abajo.
-- `public/cierre/index.html` — el **Cierre del período** (`/cierre/`, solo administrador): dónde actuar antes de que
-  cierre, con la meta de Nelson, los pedidos, los Empiece Ya, los premios, los ascensos, los códigos por vencer, los
+- `public/cierre/index.html` — el **Motor de equipo** (`/cierre/`, solo administrador). En **Período** está el cierre:
+  dónde actuar, la meta de Nelson, los pedidos, los Empiece Ya, los premios, los ascensos, los códigos por vencer, los
   rankings, la ficha que contesta por cada persona, y los reportes de cierre y parcial con el mensaje de cada una. Ver más abajo.
+- `public/cierre/motor.js` — las otras cinco secciones: **Tablero**, **Enviar**, **Bandeja**, **Asistencia** y **Equipo**. Ver más abajo.
+- `public/cierre/bienvenida.js` — copia de `supabase/functions/wa-auto/reglas.js` del repositorio `renaware-bienvenida`: los
+  textos de la bienvenida. No se edita aquí: si cambian allá, se vuelve a copiar.
 - `public/cierre/lector.js` — lee el back office de Rena Ware desde un navegador que corre scripts. Solo lee. Ver más abajo.
 - `public/asesores/index.html` — la **plataforma de asesores** (`/asesores/`): el inicio de la
   asesora con lo suyo, el buscador, precios, zonas de crédito, premios, Nivel Cero y puntos
@@ -50,7 +53,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 115 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 161 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -305,7 +308,33 @@ una herramienta o una ficha.
   Secreto: `ANTHROPIC_API_KEY` en Supabase → Edge Functions → Secrets.
 - SQL en `sql/20261031_chat_01..04_*.sql` (base, herramientas, fichas, módulo).
 
-## Cierre del período (`/cierre/`)
+## Motor de equipo (`/cierre/`)
+
+Pedido de Nelson (01/01/2027): que la página del cierre sea para su equipo lo que el motor comercial es para los prospectos.
+La conversión se mide por actividad (vino a la oficina) y por resultados (vendió o afilió). SQL en `sql/20270101_equipo_01_motor.sql`,
+prefijo `me_`; la página es `motor.js`, que usa las piezas de `index.html` y se carga antes que ella.
+
+- **Nada se duplica.** Las clases, el test y la botella son de Nivel Cero (`n0_*`, `ts_*`); las fechas y horas, del horario de
+  Entrenamientos (`hor_*`), que aquí solo se mira: se completan «qué haremos» y el enlace del Zoom; los textos de la bienvenida y
+  la marca ✓ / ✗, de Bienvenida (`wa_*`); el puntaje y los reportes, del cierre (`ci_*`).
+- **Quién va** (`me_personas`): dentro, fuera o en pausa; sin fila, está por decidir. Solo a quien va le salen mensajes. Entra quien
+  hace el negocio; sale quien lo pide. Una mala experiencia lo deja en pausa con fecha para volver a preguntar, y mientras tanto
+  tampoco se lo nombra en el mensaje de otros. Si vuelve, ya no recibe la bienvenida. `me_estado` mueve también la marca de Bienvenida.
+- **El plan** (`plan()`, se calcula en la página cada vez): un mensaje por persona al día y ninguno en domingo. Por semana, una
+  invitación a la oficina, el día antes, al horario en que más viene (últimos 120 días) o al que eligió Nelson, y rotando para quien
+  no tiene historial; una al Zoom del jueves; y su reporte, el de cierre o el parcial. Fuera de la provincia de Arequipa, solo el Zoom.
+  En los primeros 30 días: los 5 mensajes de bienvenida, uno al día y sin nada más encima, y después sus clases, el test, la botella
+  y su Empiece Ya. Campo, módulos y lanzamientos entran solos si están en el horario. Si se apaga una actividad, avisa a los invitados.
+- **Enviar.** Cada texto es un borrador en la voz de Nelson, en tú o en usted. «Ya se lo envié» lo anota (`me_enviar`) en los avisos
+  del cierre y, si corresponde, en Nivel Cero y Bienvenida; si lo cambió, queda guardado cómo estaba (`me_borrador`) para aprender.
+  Nada sale solo. Un mensaje por persona y clave («oficina:2027-01-04» es la invitación de esa semana).
+- **Bandeja.** Lo que se calcula (afiliados nuevos, asistencias sin tomar, enlace del Zoom, qué haremos en la semana, de dónde es y
+  cómo se le habla, códigos perdidos, pausas por revisar, la bienvenida con datos vencidos) y lo que se anota (`me_bandeja`). Las
+  respuestas a lo que más preguntan (`me_respuestas`) viven en la base, no en este repositorio.
+- **Asistencia.** La de un nuevo en la oficina se guarda en `n0_asistencias`; la de los demás y la del Zoom, en `me_asistencias`.
+- Las reglas (desde cuándo, qué Zoom, cuántos días) están en `ci_reglas`, fila `motor`.
+
+## Cierre del período (`/cierre/#actuar`)
 
 Pedido de Nelson (31/12/2026): ver en una pantalla todo lo que decide el cierre, alimentado por el estado de los
 pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma sesión del hub.
