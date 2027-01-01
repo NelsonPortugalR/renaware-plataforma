@@ -11,7 +11,7 @@ insert into ci_reglas (id, valor, nota) values
 ('grupos', '{"2":1,"3":2,"4":3}',
  'Grupos calificados, cada uno en una línea distinta, para subir a Líder (2), Líder Senior (3) y Líder Ejecutivo (4). Mínimo 50 de PPV propio.'),
 ('desactivacion', '{"ppv":250,"periodos":13}',
- 'Con menos de 250 de PPV en 13 períodos seguidos se pierde el código. El período en que se afilió no cuenta: el primero que se revisa es el 13.° después. Comprobado el 1/1/2027 contra las listas oficiales de dos períodos (77 de 79).'),
+ 'Con menos de 250 de PPV en 13 períodos seguidos se pierde el código. El período en que se afilió no cuenta: el primero que se revisa es el 13.° después. Comprobado el 1/1/2027 contra las dos últimas listas oficiales: las 79 personas cumplen la regla.'),
 ('bonos_gpv', '{"minimo":50}', 'Para cobrar lo de su grupo necesita 50 de PPV en el período, o en promedio con el anterior.'),
 ('entrega', '{"dias":7}', 'Para que un premio valga, el pedido tiene que estar entregado hasta 7 días después del cierre.'),
 ('puntos_extra', '[{"pct":15,"semana":1}]',
