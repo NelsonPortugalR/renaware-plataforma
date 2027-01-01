@@ -53,7 +53,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 161 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 162 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
