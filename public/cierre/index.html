@@ -228,6 +228,7 @@ const fecha = s => { const d = dia(s); return d.getDate() + ' de ' + MESES[d.get
 const fechaCorta = s => { const d = dia(s); return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); };
 const conDia = s => DIAS[dia(s).getDay()] + ' ' + fecha(s);
 const cuando = iso => { const d = new Date(iso); return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); };
+const cuandoHora = iso => { const d = new Date(iso), h = d.getHours(); return cuando(iso) + ', ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' a. m.' : ' p. m.'); };
 const entre = (a, b) => Math.round((dia(b) - dia(a)) / 864e5);
 const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
 const lista = xs => { xs = xs.filter(Boolean); if (xs.length < 2) return xs.join(''); const u = xs[xs.length - 1]; return xs.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(u) ? ' e ' : ' y ') + u; };
@@ -355,8 +356,10 @@ function bolas(rotulo, tiene, todo, meta){
       Array.from({length: meta}, (_, i) => h('span', {class: 'bola' + (i < tiene ? ' si' : i < todo ? ' espera' : '')}))),
     h('span', {class: 'cuanto num'}, tiene + ' / ' + meta));
 }
+/* Ya salió del almacén, pero el volumen del back office todavía no lo cuenta */
+const sinSumar = q => q.e === 'despachado' && q.c === 'pendiente';
 function estado(x){
-  const e = ESTADOS[x.e] || ESTADOS.evaluacion;
+  const e = sinSumar(x) ? {n: 'Despachado, sin sumar', c: 'pendiente'} : ESTADOS[x.e] || ESTADOS.evaluacion;
   return h('span', {class: 'estado ' + e.c}, h('i'), e.n);
 }
 function verMas(clave, nodos, n){
@@ -384,10 +387,13 @@ function efectos(q){
     if (s.t === 'premio') { const c = contest(s.c); return (suyos(s.p) ? 'llegas' : 'llega') + ' a los puntos para ' + elPremio(c ? c.corto : 'premio'); }
   }).filter(Boolean);
 }
+const siSaleEste = q => (q.c === 'camino' ? 'De este pedido depende: ' : sinSumar(q) ? 'Cuando sume: ' : 'Si sale: ') + lista(efectos(q)) + '.';
 function notaPedido(q){
-  const d = entre(q.f, D.hoy), hace = d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
+  const d = entre(q.f, D.hoy), hace = d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días', b = q.bo || {};
   if (q.nota && q.nota.t) return q.nota.t;
-  if (q.e === 'observado') return 'Créditos lo observó. Hay 14 días para resolverlo.';
+  if (sinSumar(q)) return 'Salió' + (b.desp ? ' el ' + fecha(b.desp) : '') + ', pero el back office todavía no suma sus puntos.';
+  if (q.e === 'observado') return b.nota ? 'Créditos: ' + b.nota : 'Créditos lo observó. Hay 14 días para resolverlo.';
+  if (q.c === 'pendiente' && /dep[oó]sito/i.test(b.t || '')) return 'El back office espera que se confirme el depósito.';
   if (q.e === 'registrado') return 'Registrado ' + hace + ' y todavía sin número de Rena Ware.';
   if (q.e === 'evaluacion') return 'En evaluación desde ' + hace.replace('hace', 'hace ya') + '.';
   if (q.e === 'aprobado') return 'Aprobado: falta que lo despachen y lo entreguen.';
@@ -425,7 +431,7 @@ function tarjeta(a){
       return caja([estado(d)], [
         h('p', {class: 'falta'}, 'Pedido de ', h('strong', {class: 'num'}, mil(d.pts) + ' puntos'), d.cli && !d.pro ? ', de ' + titulo(d.cli) : ''),
         h('p', {class: 'nota'}, notaPedido(d), tarde && d.sos ? ' Para que valga el premio, tenía que entregarse hasta el ' + fecha(a.hasta) + '.' : ''),
-        ef.length ? h('span', {class: 'efecto'}, d.c === 'camino' ? 'De este pedido depende: ' + lista(ef) + '.' : 'Si sale: ' + lista(ef) + '.') : null],
+        ef.length ? h('span', {class: 'efecto'}, siSaleEste(d)) : null],
         [h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('pedido', d.k)}, 'Cambiar estado'), btnMensaje(id)]);
     }
     case 'codigo':
@@ -718,13 +724,13 @@ function filaPedido(q){
   return h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, h('button', {class: 'quien', type: 'button', onclick: () => abrirHoja('pedido', q.k)}, titulo(q.cli || 'Sin nombre')), h('strong', {class: 'num', style: 'white-space:nowrap'}, mil(q.pts) + (q.est ? ' *' : ''))),
     h('p', {class: 'chico', style: 'display:flex;gap:6px 14px;flex-wrap:wrap'}, estado(q), h('span', {class: 'apoyo'}, (q.pro ? 'Autocompra' : suyos(q.p) ? 'Vendiste tú' : 'Vendió ' + quien(q.p)) + ' · ' + fechaCorta(q.f) + (q.cre == null ? '' : q.cre ? ' · Crédito' : ' · Contado') + (q.ind !== D.ind ? ' · ' + P(q.ind) : ''))),
     nt && q.c !== 'segura' ? h('p', {class: 'apoyo chico'}, nt) : null,
-    ef.length ? h('span', {class: 'efecto'}, (q.c === 'camino' ? 'De este pedido depende: ' : 'Si sale: ') + lista(ef) + '.') : null);
+    ef.length ? h('span', {class: 'efecto'}, siSaleEste(q)) : null);
 }
 function vistaPedidos(){
   const g = (t, s, f) => { const xs = D.pedidos.filter(f); return xs.length ? h('section', {class: 'seccion'}, h('h2', {}, t + ' · ' + mil(xs.reduce((a, q) => a + q.pts, 0))), h('p', {class: 'apoyo'}, s), h('div', {class: 'filas'}, verMas('p-' + t, xs.map(filaPedido), 12))) : null; };
   const ojo = q => q.e === 'observado' || q.e === 'rebotado';
   const out = [g('Por resolver', 'No cuentan hasta que se arreglen.', q => ojo(q) && q.c === 'pendiente'),
-    g('Por confirmar', 'Registrados, en evaluación o aprobados. Todavía no cuentan.', q => !ojo(q) && q.c === 'pendiente'),
+    g('Por confirmar', 'Todavía no cuentan: registrados, en evaluación, aprobados o despachados que el back office aún no suma.', q => !ojo(q) && q.c === 'pendiente'),
     g('En camino', 'Ya cuentan, pero si no los reciben se descuentan.', q => q.c === 'camino'),
     g('Entregados', 'Puntos seguros.', q => q.c === 'segura'),
     g('Se cayeron', 'Rechazados o cancelados: se quitaron de todas las cuentas.', q => q.c === 'no')].filter(Boolean);
@@ -744,7 +750,7 @@ function cabecera(corta){
   const seg = (cls, n, txt) => n ? h('span', {class: cls, style: 'width:' + (n / tope * 100).toFixed(1) + '%', title: txt + ': ' + mil(n)}) : null;
   const ley = (cls, n, txt) => h('li', {}, h('i', {class: cls}), txt, h('b', {class: 'num'}, mil(n)));
   if (corta) return [h('div', {class: 'reloj'}, h('p', {class: 'dias'}, dias), sel), h('p', {class: 'apoyo chico num', style: 'margin-top:8px'}, mil(cuenta) + ' puntos ' + (p.abierto ? 'ya cuentan' : 'en total') + (t.pendiente ? ' y ' + mil(t.pendiente) + ' están por confirmar' : '') + '.')];
-  const of = D.oficial, lp = (D.lecturas || {}).pedidos || (D.lecturas || {}).volumen;
+  const of = D.oficial, lp = (D.lecturas || {}).pedidos || (D.lecturas || {}).volumen, bo = p.abierto && lp && lp.ind === D.ind && lp.tov != null ? lp.tov : null;
   return [h('div', {class: 'reloj'}, h('p', {class: 'dias'}, dias), sel),
     p.abierto ? h('div', {class: 'franja', role: 'img', 'aria-label': 'Día ' + p.dia + ' de 14'}, Array.from({length: 14}, (_, i) => h('span', {class: 'dia' + (i + 1 < p.dia ? ' pasado' : i + 1 === p.dia ? ' hoy' : '')}))) : null,
     h('p', {class: 'apoyo chico'}, p.extra ? 'Cerró el ' + fecha(p.hasta) + ', pero lo que está por confirmar todavía cuenta hasta el ' + corte(p) : p.abierto ? 'Cierra el ' + conDia(p.hasta) + '; el corte real es el ' + corte(p) + ' Se puede entregar hasta el ' + fecha(p.entrega) + '.' : 'Del ' + fecha(p.desde) + ' al ' + fecha(p.hasta) + '. Se entregaba hasta el ' + fecha(p.entrega) + '.'),
@@ -755,8 +761,8 @@ function cabecera(corta){
         p.abierto && t.antes_igual ? h('li', {}, h('i', {class: 'raya'}), 'Así iba el ' + P(D.ind - 1), h('b', {class: 'num'}, mil(t.antes_igual))) : null),
       h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'El ' + P(D.ind - 1) + ' cerró en ' + mil(t.antes) + '. ',
         (p.abierto ? 'En este van ' : 'Hubo ') + plural(t.nuevos, 'afiliado', 'afiliados') + (t.sin_codigo ? ' (' + t.sin_codigo + ' sin código)' : '') + ' y ' + plural(t.vendieron, 'persona con venta', 'personas con venta') + '.'),
-      of ? h('p', {class: 'apoyo chico'}, of.tov === cuenta ? '✓ Igual que en el back office.' : 'El back office cerró en ' + mil(of.tov) + ': la diferencia son pedidos que cambiaron después.') : null),
-    h('div', {class: 'pie-periodo'}, h('span', {}, p.abierto ? 'Ventas de la plataforma, al momento. ' + (lp && lp.ind >= D.ind ? 'Back office, leído el ' + cuando(lp.en) + '.' : 'El back office de este período todavía no se ha leído.') : 'Datos del ' + cuando(D.generado) + '.'),
+      of ? h('p', {class: 'apoyo chico'}, of.tov === cuenta ? '✓ Igual que en el back office.' : 'El back office cerró en ' + mil(of.tov) + ': la diferencia son pedidos que cambiaron después.') : bo != null ? h('p', {class: 'apoyo chico'}, bo === cuenta ? '✓ Igual que en el back office.' : 'Cuando se leyó, el back office sumaba ' + mil(bo) + '.') : null),
+    h('div', {class: 'pie-periodo'}, h('span', {}, p.abierto ? 'Ventas de la plataforma, al momento. ' + (lp && lp.ind >= D.ind ? 'Back office, leído el ' + cuandoHora(lp.en) : 'El back office de este período todavía no se ha leído.') : 'Datos del ' + cuando(D.generado) + '.'),
       h('button', {class: 'enlace', type: 'button', onclick: () => cargar(true)}, 'Actualizar'))];
 }
 
@@ -856,10 +862,12 @@ function hojaPedido(k){
     try { await rpc('ci_marcar_pedido', {p_clave: k, p_estado: est, p_nota: nota.value}); aviso.textContent = est ? 'Pedido marcado como ' + ESTADOS[est].n.toLowerCase() + '.' : 'Marca quitada.'; cerrarHoja(); await cargar(true); }
     catch (e) { error.textContent = mensajeError(e); hoja.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
   };
-  const ef = efectos(q), nt = notaPedido(q);
+  const ef = efectos(q), nt = notaPedido(q), b = q.bo || {};
   return [cabHoja(titulo(q.cli || 'Pedido'), mil(q.pts) + ' puntos' + (q.est ? ' (estimados)' : '')),
-    h('dl', {class: 'datos'}, h('dt', {}, 'Estado'), h('dd', {}, estado(q)), h('dt', {}, 'Vendió'), h('dd', {}, nom(q.p, 'Tú') + (q.pro ? ', autocompra' : '')), h('dt', {}, 'Fecha'), h('dd', {}, fecha(q.f)), q.n ? [h('dt', {}, 'Pedido'), h('dd', {class: 'num'}, q.n)] : null, q.r ? [h('dt', {}, 'Registro'), h('dd', {}, q.r)] : null, h('dt', {}, 'Cuenta en'), h('dd', {}, P(q.ind))),
-    nt ? h('p', {style: 'margin-top:10px'}, nt) : null, ef.length ? h('span', {class: 'efecto'}, (q.c === 'camino' ? 'De este pedido depende: ' : 'Si sale: ') + lista(ef) + '.') : null,
+    h('dl', {class: 'datos'}, h('dt', {}, 'Estado'), h('dd', {}, estado(q)), h('dt', {}, 'Vendió'), h('dd', {}, nom(q.p, 'Tú') + (q.pro ? ', autocompra' : '')), h('dt', {}, 'Fecha'), h('dd', {}, fecha(q.f)), q.n ? [h('dt', {}, 'Pedido'), h('dd', {class: 'num'}, q.n)] : null, q.r ? [h('dt', {}, 'Registro'), h('dd', {}, q.r)] : null, h('dt', {}, 'Cuenta en'), h('dd', {}, P(q.ind)),
+      b.desp ? [h('dt', {}, 'Despachado'), h('dd', {}, fecha(b.desp))] : null, b.ent ? [h('dt', {}, 'Entregado'), h('dd', {}, fecha(b.ent))] : null, b.nota && !nt.includes(b.nota) ? [h('dt', {}, 'Créditos'), h('dd', {}, b.nota)] : null,
+      b.t ? [h('dt', {}, 'Back office'), h('dd', {}, '«' + b.t + '», leído el ' + cuandoHora(b.en))] : null),
+    nt ? h('p', {style: 'margin-top:10px'}, nt) : null, ef.length ? h('span', {class: 'efecto'}, siSaleEste(q)) : null,
     h('section', {class: 'seccion'}, h('h2', {}, '¿En qué va?'), h('p', {class: 'apoyo'}, 'Úsalo si ya lo sabes y todavía no sale en el back office. Cuando salga, vale el back office.'),
       h('div', {class: 'opciones'}, ['aprobado', 'observado', 'despachado', 'entregado', 'rechazado', 'cancelado'].map(e => h('button', {class: 'boton', type: 'button', 'aria-pressed': String(q.e === e), onclick: ev => marcar(e, ev.currentTarget)}, ESTADOS[e].n))),
       nota, error, q.nota ? h('button', {class: 'enlace deshacer', type: 'button', onclick: ev => marcar('', ev.currentTarget)}, 'Quitar la última marca') : null)];

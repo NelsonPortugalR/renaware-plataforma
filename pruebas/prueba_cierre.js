@@ -206,6 +206,24 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
   await page.evaluate(() => { D.por_cargar = []; D.periodo.extra = true; D.periodo.quedan = -1; D.periodo.dia = 15; pintar(); });
   t = await txt(page); ok(t.includes('Últimas horas') && t.includes('todavía cuenta hasta el viernes 8 a las 11:00 a. m.') && t.includes('Se cierra el viernes 8 a las 11:00 a. m.'), 'entre el cierre y el corte real avisa que lo pendiente todavía cuenta', t.slice(0, 500));
   ok(await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(14, 23, 32)', 'en modo oscuro usa su propia paleta'); await ctx.close();
+  /* ---------- lo que dice el back office de cada pedido ---------- */
+  ({ctx, page} = await abrir()); await page.waitForSelector('.pestanas');
+  await page.evaluate(nidia => {
+    const en = '2026-12-31T22:14:00-05:00', q = D.pedidos.find(x => x.k === 'O1'), r = D.pedidos.find(x => x.k === 'R2');
+    D.lecturas.pedidos = {en, ind: 26, ppv: 669, gpv: 669, tov: 669, nuevos: 2};
+    for (const x of [q, D.actuar.find(a => a.t === 'pedido').d]) { delete x.nota; x.bo = {t: 'CC Pendiente', en, nota: 'faltan los ingresos.'}; }
+    r.bo = {t: 'Despachadas', en, desp: '2026-12-28'};
+    D.pedidos.push({k: 'O3', n: 3, p: nidia, ind: 26, io: 26, f: '2026-12-29', pts: 1236, e: 'despachado', c: 'pendiente', cli: 'nidia de prueba siete', cre: true, pro: true, fu: 'backoffice', sos: [{t: 'ey', p: nidia, n: 1}], bo: {t: 'Despachadas', en, desp: '2026-12-30', falta: true}},
+      {k: 'O4', n: 4, p: nidia, ind: 26, io: 26, f: '2026-12-31', pts: 736, e: 'evaluacion', c: 'pendiente', cli: 'otro de prueba', cre: false, fu: 'backoffice', bo: {t: 'Deposito Pendiente De Confirmar', en}});
+    D.totales.pendiente += 1972; pintar(); }, NIDIA);
+  t = await txt(page); ok(t.includes('✓ Igual que en el back office.') && t.includes('Back office, leído el 31 dic, 10:14 p. m.') && !t.includes('m..'), 'en el período abierto dice si cuadra con el back office y a qué hora se leyó', t.slice(0, 900));
+  ok(t.includes('Créditos: faltan los ingresos.'), 'el pedido observado trae lo que pidió Créditos');
+  await page.click('.pestanas a[href="#pedidos"]'); await page.waitForSelector('#vista >> text=Despachado, sin sumar'); t = await txt(page);
+  ok(t.includes('Despachado, sin sumar') && t.includes('Salió el 30 de diciembre, pero el back office todavía no suma sus puntos.') && t.includes('Cuando sume: completa los puntos de su Empiece Ya (nivel I).') && t.indexOf('Despachado, sin sumar') < t.indexOf('En camino · 669'), 'lo despachado que el back office todavía no suma queda por confirmar y lo explica', t);
+  ok(t.includes('El back office espera que se confirme el depósito.'), 'y dice cuando falta confirmar el depósito');
+  await page.locator('#vista .quien', {hasText: 'Cliente'}).first().click(); await page.waitForSelector('#hoja .opciones'); t = await txt(page, '#hoja');
+  ok(/Despachado\s*28 de diciembre/.test(t) && t.includes('«Despachadas», leído el 31 dic, 10:14 p. m.') && !/undefined|NaN|null/.test(t), 'la ficha del pedido trae sus fechas', t); await foto(page, '08-back-office'); ok(await sinDesborde(page), 'sin desborde'); await page.click('#hoja .cerrar');
+  await page.evaluate(() => { D.lecturas.pedidos.tov = 500; pintar(); }); t = await txt(page); ok(t.includes('Cuando se leyó, el back office sumaba 500.') || !t.includes('✓ Igual'), 'si no cuadra, no dice que cuadra'); await ctx.close();
   ({ctx, page} = await abrir({ancho: 1100})); await page.waitForSelector('.pestanas'); ok(await sinDesborde(page), 'en la computadora tampoco se desborda'); await foto(page, '07-ancho'); await ctx.close();
 
   const raras = [...new Set(S.llamadas.map(x => x.fn))].filter(x => !PERMITIDAS.includes(x));

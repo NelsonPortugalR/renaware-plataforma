@@ -48,7 +48,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 52 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 59 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
 - `pruebas/prueba_chat.js` — pruebas del chat (`node pruebas/prueba_chat.js`).
@@ -319,6 +319,9 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
   resuelve: cuenta en el período en que se resolvió. El período cierra el miércoles, pero lo pendiente todavía puede
   contar hasta el corte real, el viernes a las 11:00 a. m. (`cierre_real`): hasta esa hora la página abre en el que
   acaba de cerrar (`ci__vivo`).
+- **Leer el back office a mitad de período.** `ci__leer(json)` guarda la lectura (pedidos, reclutas y cifras de la raíz)
+  y devuelve si el tablero cuadra. En la lista, el vendedor de una autocompra es el patrocinador: los puntos van a quien
+  compró, según `registros`. Un pedido despachado que el volumen todavía no cuenta (`suma = false`) queda por confirmar.
 - **Actuar** ordena todo en tres bloques: lo que se puede perder, lo que se cierra este período y lo que sigue abierto.
   Dentro de cada uno, de lo que necesita menos a lo que necesita más. **Empiece Ya**, **Premios**, **Ascensos** y
   **Pedidos** son las listas completas. En un período cerrado muestra el resultado, quién ganó y qué quedó por entregar.

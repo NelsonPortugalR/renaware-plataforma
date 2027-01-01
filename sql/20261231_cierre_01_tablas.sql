@@ -49,12 +49,16 @@ create table if not exists ci_ingresos (
 create table if not exists ci_ordenes (
   n_orden      bigint primary key,
   id_vendedor  bigint,
-  vendedor     text,
-  puntos       int,
+  vendedor     text,                                       -- tal como sale en la lista: en una autocompra sale el patrocinador, y los puntos son de quien compra (se cruza con registros)
+  puntos       int,                                        -- los «Puntos» del detalle, con el puntaje adicional; el PV de la lista es la base
   estado       text,                                       -- el texto del back office, sin cambiarlo
   fecha_orden  date,
   cliente      text,
-  leido_en     timestamptz not null default now()
+  leido_en     timestamptz not null default now(),
+  despachado_el date,
+  entregado_el  date,
+  nota          text,                                      -- lo que escribió Créditos en el pedido
+  suma          boolean                                    -- false: ya figura despachado, pero el volumen del back office todavía no lo cuenta
 );
 
 -- Lo que Nelson marca a mano sobre un pedido mientras no llega el dato oficial. Nada se borra: vale la última sin anular.
@@ -163,7 +167,11 @@ create table if not exists ci_lecturas (
   que       text not null check (que in ('pedidos','afiliados','titulos','desactivarse','volumen')),
   ind       int not null,
   leido_en  timestamptz not null default now(),
-  nota      text
+  nota      text,
+  ppv       int,                                           -- las cifras de la raíz en esa lectura, para comprobar que el tablero cuadra con el período abierto
+  gpv       int,
+  tov       int,
+  nuevos    int
 );
 
 do $$
