@@ -205,6 +205,8 @@ function pedirReglas(){
     return (reglas = x.crearReglas({bv, cl: {}})); }).catch(e => { pideReglas = null; throw e; });
   return pideReglas;
 }
+/* El aviso de clases que Bienvenida propondría hoy a esa persona: al mandarle este, allá queda hecho y no se repite */
+const pasoDelPortal = id => pedirReglas().then(r => (r.porEnviarHoy().find(x => x.tipo === 'asesor' && x.ref === (M.nuevos[id] || {}).i && !/^bv/.test(x.paso)) || {}).paso || null).catch(() => null);
 /* Fuera de Arequipa no hay oficina ni botella: queda el Zoom del jueves */
 function paraFuera(t, k){
   const z = zoomDe(M.lunes), y = z && faltanMin(z) > 60 ? z : zoomDe(mas(M.lunes, 7)), cu = y ? cuandoEs(y.f) + ' ' + (/^1:/.test(horaUi(y.h)) ? 'a la ' : 'a las ') + horaUi(y.h) : 'en el próximo Zoom', ps = t.split('\n\n').filter(p => !/La oficina ahora|Como parte del equipo|Horario de capacitaciones|Te premiamos por capacitarte|^\*Nivel 0/.test(p));
@@ -244,14 +246,14 @@ const guardarM = () => guardar(K_M, M, sessionStorage);
 const envioDe = m => M.envios.find(v => v.p === m.p && v.c === m.c);
 async function anotar(m, texto, e, original){
   if (!M) throw new Error('Todavía está cargando. Intenta en un momento.');
-  const tema = temaDe(m), r = await rpc('me_enviar', {p_persona: m.p, p_clave: m.c, p_tipo: m.t, p_tema: tema, p_texto: e === 'enviado' ? texto : null, p_evento: m.ev ? m.ev.id : null, p_estado: e, p_paso: m.paso || null});
+  const tema = temaDe(m), paso = m.paso || (m.que === 'clase' ? await pasoDelPortal(m.p) : null), r = await rpc('me_enviar', {p_persona: m.p, p_clave: m.c, p_tipo: m.t, p_tema: tema, p_texto: e === 'enviado' ? texto : null, p_evento: m.ev ? m.ev.id : null, p_estado: e, p_paso: paso});
   M.envios = M.envios.filter(v => !(v.p === m.p && v.c === m.c)).concat([{id: r.id, p: m.p, c: m.c, t: m.t, ev: m.ev ? m.ev.id : null, e, en: r.en}]);
   if (e === 'enviado') {
     M.temas.push([m.p, tema, r.en]);
     if (V && V.avisos) { V.avisos[m.p] = {en: r.en, tema, canal: 'whatsapp'}; guardar(K_COPIA + 'hoy', V, sessionStorage); }
     if (original != null && original !== texto) rpc('me_borrador', {p_id: r.id, p_borrador: original}).catch(() => {});     // para aprender de lo que corrige
   }
-  if (m.paso && M.nuevos[m.p]) M.nuevos[m.p].pasos[m.paso] = M.hoy;
+  if (paso && M.nuevos[m.p]) M.nuevos[m.p].pasos[paso] = M.hoy;
   guardarM(); contar();
   return r;
 }
