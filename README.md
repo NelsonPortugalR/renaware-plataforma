@@ -25,7 +25,9 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `public/chat/index.html` — **Pregúntale** (`/chat/`): el chat en lenguaje
   natural sobre toda la base. Usa la misma sesión del hub. Ver más abajo.
 - `public/cierre/index.html` — el **Cierre del período** (`/cierre/`, solo administrador): dónde actuar antes de que
-  cierre, con los pedidos, los Empiece Ya, los premios, los ascensos y el borrador de cada mensaje. Ver más abajo.
+  cierre, con la meta de Nelson, los pedidos, los Empiece Ya, los premios, los ascensos, los códigos por vencer, la ficha
+  que contesta por cada persona y el borrador de cada mensaje. Ver más abajo.
+- `public/cierre/lector.js` — lo que lee el back office de Rena Ware cada mañana. Solo lee. Ver más abajo.
 - `public/asesores/index.html` — la **plataforma de asesores** (`/asesores/`): el inicio de la
   asesora con lo suyo, el buscador, precios, zonas de crédito, premios, Nivel Cero y puntos
   («¿ya ganó Empiece Ya?» está hecho pero apagado para las asesoras); y dentro, **Entrenamientos**, **Listas** (`#listas`) y **Horario**
@@ -48,7 +50,8 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 59 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 80 comprobaciones).
+- `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
 - `pruebas/prueba_chat.js` — pruebas del chat (`node pruebas/prueba_chat.js`).
@@ -312,19 +315,35 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
   plataforma (`registros`), con los puntos estimados por lista (salen con `*`). Encima va la marca a mano
   (`ci_marcas`), que vale hasta que llega una lectura más nueva. Los afiliados salen de la lista oficial
   (`ci_ingresos`) y, en el período abierto, también de las fichas guardadas.
-- **El estado manda.** Entregado y en camino suman; registrado, en evaluación, aprobado y observado quedan «por
-  confirmar»; rechazado y cancelado se quitan. Por eso cada meta se calcula tres veces: con lo entregado, con lo que
+- **El estado manda.** Entregado y en camino suman; registrado, en evaluación, aprobado, observado y rehusado («ACH
+  rehusó») quedan «por confirmar»; rechazado y cancelado se quitan. La misma regla vale para los puntos que ve cada
+  asesor y para la vista `rw_pedidos`. Por eso cada meta se calcula tres veces: con lo entregado, con lo que
   ya cuenta y con todo lo pendiente («asciende si se confirma el pedido de…»).
 - **A qué período va un pedido.** Al de su fecha de orden. Rena Ware le cambia la fecha al pedido observado cuando lo
   resuelve: cuenta en el período en que se resolvió. El período cierra el miércoles, pero lo pendiente todavía puede
   contar hasta el corte real, el viernes a las 11:00 a. m. (`cierre_real`): hasta esa hora la página abre en el que
   acaba de cerrar (`ci__vivo`).
-- **Leer el back office a mitad de período.** `ci__leer(json)` guarda la lectura (pedidos, reclutas y cifras de la raíz)
-  y devuelve si el tablero cuadra. En la lista, el vendedor de una autocompra es el patrocinador: los puntos van a quien
-  compró, según `registros`. Un pedido despachado que el volumen todavía no cuenta (`suma = false`) queda por confirmar.
+- **Su meta.** Arriba de Actuar va la meta del período (`ci_reglas`, fila `meta`): producción total, grupos calificados,
+  Empiece Ya ganados en su grupo y venta personal, en el período o promediando con el anterior. También los afiliados
+  nuevos: suyos, de su grupo y en total. «Su grupo» (`ci__mios`) llega hasta quien ya tenía título al empezar.
+- **Leer el back office cada mañana.** `select ci__preparar()` da la llave y qué mirar; `public/cierre/lector.js` corre en
+  la pestaña de Inicio del back office con la sesión ya abierta (solo pide páginas, no cambia nada) y deja lo leído en
+  `crm_bo_staging`; `select ci__cargar('<lote>')` lo pasa a `crm_pedidos` (que alimenta post venta), a `ci_ordenes` y a
+  `ci_lecturas`, y devuelve qué cambió y si el tablero cuadra. De un pedido que ya estaba solo cambia estado, fechas, guía,
+  puntos y período. Un pedido despachado que el volumen todavía no cuenta (`suma = false`) queda por confirmar. Si el
+  precio es de asesor, los puntos van a quien compró; si quien compró no está en la red, al vendedor del back office.
+  Para pasar una lectura hecha a mano está `ci__leer(json)`.
+- **Puntaje adicional y horario de oficina.** `puntos_extra` acepta `{"semana":1,"pct":15}` (la primera semana de cada
+  período) y avisos con fechas. `oficina` tiene el horario y los feriados en que Rena Ware aprueba afiliaciones, ventas por
+  correo y abonos: con eso la página dice si hay que esperar o si ya conviene preguntar. Los feriados se cargan cada año.
+- **Códigos.** Quién se desactiva en este período y en los que vienen (`ci__codigos`): menos de 250 puntos en ventas
+  personales en 13 períodos, sin contar el de ingreso. En el período en curso manda la lista oficial (`ci_desactivar`).
+  A quien siguió activo aunque por sus pedidos ya habría vencido, lo marca para revisar.
+- **La ficha contesta.** Buscar encuentra a cualquiera de la red, también a quien ya no tiene código, y su ficha trae las
+  respuestas a lo que más preguntan (puntos, Empiece Ya, ascenso, premio, código, pedido), en su trato y para copiar.
 - **Actuar** ordena todo en tres bloques: lo que se puede perder, lo que se cierra este período y lo que sigue abierto.
   Dentro de cada uno, de lo que necesita menos a lo que necesita más. **Empiece Ya**, **Premios**, **Ascensos** y
-  **Pedidos** son las listas completas. En un período cerrado muestra el resultado, quién ganó y qué quedó por entregar.
+  **Pedidos** y **Códigos** son las listas completas. En un período cerrado muestra el resultado, quién ganó y qué quedó por entregar.
 - **Los concursos son filas** (`ci_concursos`): requisitos en JSON (`ppv`, `gpv`, `afiliados`, `ganadores_ey`,
   `ganadoras`, `asciende_a`, `califica`), desde, hasta y `computo`: `por_periodo` (se gana en cada uno), `acumulado`
   (suma 2, 3 o los que dure), `cada_periodo` (hay que repetirlo) y `viaje`. Un concurso nuevo es una fila, sin tocar
@@ -334,14 +353,16 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
   orden y con qué trato). Se edita, se copia o se abre en WhatsApp, y «Ya se lo envié» lo anota en `ci_avisos`. La
   página no envía nada.
 - **Para Claude y para el chat:** `ci__tablero(período)` da todo en un JSON y `ci__brecha(período, persona, tema)` una
-  fila por persona y meta. El chat la usa con la herramienta `cierre_periodo`.
+  fila por persona y meta. El chat la usa con la herramienta `cierre_periodo`, y `ficha_persona` (`ci__ficha(nombre)`)
+  para contestar por una persona.
 - **Qué hay que cargar en cada período:** el cierre oficial (`ci_oficial`, `ci_volumen_oficial`, `ci_ingresos`,
   `ci_titulos`, `ci_desactivar`) y los concursos del boletín. Si falta algo, la página lo dice arriba, y Vigencia
   avisa en Hoy.
 - **Seguridad.** Las tablas `ci_*` tienen RLS sin políticas; las funciones `ci__*` no se pueden llamar desde el
   navegador, y las cuatro de la página (`ci_tablero`, `ci_marcar_pedido`, `ci_avisar`, `ci_aviso_anular`) piden
   sesión de administrador.
-- SQL en `sql/20261231_cierre_01..04_*.sql` (tablas, reglas y concursos, funciones, lugar en la plataforma).
+- SQL en `sql/20261231_cierre_01..04_*.sql` (tablas, reglas y concursos, funciones, lugar en la plataforma) y
+  `sql/20270101_cierre_05_pedidos_de_cada_dia.sql`.
 
 ## Plataforma de asesores (`/asesores/`)
 

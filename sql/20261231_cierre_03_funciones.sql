@@ -1,7 +1,8 @@
 -- Cierre del período (/cierre/)
 -- 03 · El cálculo y las funciones de la página, tal como están en la base.
 -- Las que empiezan con ci__ son internas: nadie las puede llamar desde el navegador. Las cuatro ci_ (sin doble guion bajo)
--- piden sesión de administrador. Todas solo leen, salvo ci__leer, ci_marcar_pedido, ci_avisar y ci_aviso_anular, que escriben en las tablas ci_.
+-- piden sesión de administrador. Todas solo leen, salvo ci__leer, ci_marcar_pedido, ci_avisar y ci_aviso_anular, que escriben en las tablas ci_,
+-- ci__preparar (una llave que vence sola) y ci__cargar, que además pone al día los pedidos (crm_pedidos).
 
 -- Quién perdió el código en un cierre y no volvió.
 create or replace function ci__bajas()
@@ -90,6 +91,39 @@ AS $function$
     else 'evaluacion' end
 $function$;
 
+-- El nombre del período como viene en el reporte de Rena Ware.
+create or replace function ci__etiqueta(i integer)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  -- «2027-PB01 (24 dic-06 ene)», como viene en el reporte de Rena Ware
+  select (2026 + floor(i / 26.0)::int) || '-PB' || lpad((((i % 26) + 26) % 26 + 1)::text, 2, '0') || ' (' || to_char(a, 'DD') || case when to_char(a, 'MM') = to_char(b, 'MM') then '' else ' ' || m[to_char(a, 'MM')::int] end || '-' || to_char(b, 'DD') || ' ' || m[to_char(b, 'MM')::int] || ')'
+    from (select date '2025-12-25' + 14 * i a, date '2025-12-25' + 14 * i + 13 b, array['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'] m) z
+$function$;
+
+-- Una fecha del back office (día/mes/año).
+create or replace function ci__fecha(t text)
+ RETURNS date
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select case when t ~ '^\d{2}/\d{2}/\d{4}$' and substr(t, 4, 2)::int between 1 and 12 and left(t, 2)::int between 1 and 31 then to_date(t, 'DD/MM/YYYY') end
+$function$;
+
+-- Las notas de Créditos sin el nombre ni el correo de quien las escribió.
+create or replace function ci__notas(t text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  -- notas de Créditos sin el nombre ni el correo de quien las escribió: «C72: Ingresos no demostrados. (23/12/2026)»
+  select nullif(btrim(regexp_replace(regexp_replace(coalesce(t, ''), '\s*-\s*[^\s(]+\([^)]*@[^)]*\)\s*-\s*(\d{2}/\d{2}/\d{4})[^\n]*', ' (\1)', 'g'), '\s+', ' ', 'g')), '')
+$function$;
+
 -- Una regla de ci_reglas.
 create or replace function ci__regla(p_id text)
  RETURNS jsonb
@@ -169,6 +203,18 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id);
 end $function$;
 
+-- Puntaje adicional de una fecha: la primera semana del período o un aviso con fechas.
+create or replace function ci__extra(p date)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(max((x ->> 'pct')::numeric), 0) from jsonb_array_elements(ci__regla('puntos_extra')) x
+   where p between coalesce((x ->> 'desde')::date, p) and coalesce((x ->> 'hasta')::date, p)
+     and (not x ? 'semana' or p - periodo_inicio(periodo_indice(p)) between 7 * ((x ->> 'semana')::int - 1) and 7 * (x ->> 'semana')::int - 1)
+$function$;
+
 -- Lo que falta para cada nivel del Empiece Ya.
 create or replace function ci__faltas(e ci_t_ey)
  RETURNS jsonb
@@ -218,102 +264,14 @@ AS $function$
     from base b join (select distinct on (id) id, pat from sube order by id, n desc) s on s.id = b.id
 $function$;
 
--- Los pedidos con su período, su estado y si cuentan: segura (entregado), camino (despachado), pendiente o no.
-create or replace function ci__pedidos(p_desde integer, p_hasta integer)
- RETURNS TABLE(clave text, n_orden bigint, registro text, persona_id uuid, ind integer, ind_orden integer, fecha date, puntos integer, estimado boolean, estado text, cuenta text, marcado boolean, cliente text, credito boolean, propia boolean, fuente text, visto timestamp with time zone)
+-- Si ese día atiende la oficina de Rena Ware.
+create or replace function ci__habil(p date)
+ RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  with ahora as materialized (select periodo_indice(hoy_lima()) as i, ci__vivo() as v),
-  extra as materialized (
-    select (x ->> 'desde')::date d, (x ->> 'hasta')::date h, (x ->> 'pct')::numeric pct from jsonb_array_elements(ci__regla('puntos_extra')) x),
-  al as materialized (select c.persona_id, c.misma_que from ci_personas c where c.misma_que is not null),
-  cod as materialized (
-    select distinct on (p.codigo_asesor) p.codigo_asesor k, coalesce(a.misma_que, p.id) id
-      from eq_personas p left join al a on a.persona_id = p.id where p.codigo_asesor is not null
-     order by p.codigo_asesor, p.es_raiz desc),
-  nom as materialized (
-    select distinct on (clave_nombre(p.nombre)) clave_nombre(p.nombre) k, coalesce(a.misma_que, p.id) id
-      from eq_personas p left join al a on a.persona_id = p.id
-     order by clave_nombre(p.nombre), p.es_raiz desc, p.codigo_asesor nulls last),
-  marca as materialized (
-    select distinct on (m.clave) m.clave, m.estado, m.creado_en from ci_marcas m where m.anulado_en is null order by m.clave, m.creado_en desc, m.id desc),
-  regs as materialized (                                   -- lo registrado dice de quién es una autocompra: en la lista del back office sale el patrocinador
-    select nullif(regexp_replace(coalesce(r.numero_pedido::text, ''), '\D', '', 'g'), '')::bigint n_orden, r.fecha, r.titular cliente,
-           case when coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), btrim(r.asesor)) = btrim(r.asesor) then coalesce(k.id, n.id) else coalesce(n.id, k.id) end persona_id,
-           r.tipo::text = 'credito' credito, coalesce((r.detalle ->> 'tipo_venta') ~* 'autocompra', false) propia
-      from registros r
-      left join cod k on k.k = btrim(r.asesor_codigo)
-      left join nom n on n.k = clave_nombre(coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), r.asesor))
-     where r.tipo::text in ('contado', 'credito') and exists (select 1 from ci_ordenes)),
-  firmes as materialized (                                 -- el reporte oficial, con el estado de una lectura posterior si la hay, y lo leído que todavía no está en el reporte
-    select c.n_orden, coalesce(k.id, n.id) persona_id, coalesce(o.fecha_orden, to_date(left(c.fecha_ordenado, 10), 'DD/MM/YYYY')) fecha, coalesce(o.puntos, c.puntos)::numeric puntos,
-           ci__estado(coalesce(o.estado, c.estatus)) estado, c.cliente, c.credito_contado ~* 'cr[eé]d' credito, coalesce(c.autocompra, false) propia, 'oficial' fuente, greatest(c.updated_at, o.leido_en) visto,
-           c.updated_at subido, coalesce(o.suma, true) suma
-      from crm_pedidos c
-      left join ci_ordenes o on o.n_orden = c.n_orden and o.leido_en > c.updated_at
-      left join cod k on k.k = c.id_vendedor::text
-      left join nom n on n.k = clave_nombre(c.vendedor)
-     where c.fecha_ordenado ~ '^\d{2}/\d{2}/\d{4}' and coalesce(o.puntos, c.puntos, 0) > 0
-    union all
-    select o.n_orden, coalesce(g.persona_id, k.id, n.id), o.fecha_orden, o.puntos, ci__estado(o.estado), coalesce(o.cliente, g.cliente), g.credito, g.propia, 'backoffice', o.leido_en, null, coalesce(o.suma, true)
-      from ci_ordenes o
-      left join lateral (
-        select x.* from regs x where x.n_orden = o.n_orden or (x.n_orden is null and clave_nombre(x.cliente) = clave_nombre(o.cliente) and abs(x.fecha - o.fecha_orden) <= 14)
-         order by coalesce(x.n_orden = o.n_orden, false) desc, abs(x.fecha - o.fecha_orden) limit 1) g on true
-      left join cod k on k.k = o.id_vendedor::text
-      left join nom n on n.k = clave_nombre(o.vendedor)
-     where coalesce(o.puntos, 0) > 0 and not exists (select 1 from crm_pedidos c where c.n_orden = o.n_orden)),
-  cargado as materialized (
-    select coalesce(max(periodo_indice(f.fecha)), 0) i from firmes f
-     where f.fuente = 'oficial' and (f.subido at time zone 'America/Lima')::date >= periodo_inicio(periodo_indice(f.fecha)) + 14),
-  internas as materialized (
-    select r.codigo registro, nullif(regexp_replace(coalesce(r.numero_pedido::text, ''), '\D', '', 'g'), '')::bigint n_orden,
-           case when coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), btrim(r.asesor)) = btrim(r.asesor) then coalesce(k.id, n.id) else coalesce(n.id, k.id) end persona_id,
-           r.fecha,
-           (select sum(coalesce(p.puntos, 0)) from registro_items i left join productos p on p.lista_id = i.lista and p.codigo = i.codigo where i.registro_id = r.id)
-             * (1 + coalesce((select max(e.pct) from extra e where r.fecha between e.d and e.h), 0) / 100) puntos,
-           case when r.resultado::text = 'rechazado' then 'rechazado'
-                when r.resultado::text = 'observado' then 'observado'
-                when exists (select 1 from hitos h where h.registro_id = r.id and h.tipo::text = 'entregado') then 'entregado'
-                when exists (select 1 from hitos h where h.registro_id = r.id and h.tipo::text = 'despachado') then 'despachado'
-                when r.resultado::text = 'aprobado' then 'aprobado' when coalesce(r.numero_pedido::text, '') ~ '\d' then 'evaluacion' else 'registrado' end estado,
-           r.titular cliente, r.tipo::text = 'credito' credito, coalesce((r.detalle ->> 'tipo_venta') ~* 'autocompra', false) propia,
-           greatest(r.creado_en, (select max(h.creado_en) from hitos h where h.registro_id = r.id and h.tipo::text in ('aprobado', 'observado', 'rechazado', 'despachado', 'entregado'))) visto
-      from registros r
-      left join cod k on k.k = btrim(r.asesor_codigo)
-      left join nom n on n.k = clave_nombre(coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), r.asesor))
-     where r.tipo::text in ('contado', 'credito') and periodo_indice(r.fecha) > (select c.i from cargado c)),
-  todas as (
-    select 'O' || f.n_orden clave, f.n_orden, null::text registro, f.persona_id, f.fecha, f.puntos, false estimado, f.estado, f.cliente, f.credito, f.propia, f.fuente, f.visto, f.suma
-      from firmes f
-    union all
-    select i.registro, i.n_orden, i.registro, i.persona_id, i.fecha, ceil(i.puntos), true, i.estado, i.cliente, i.credito, i.propia, 'interno', i.visto, true
-      from internas i
-     where coalesce(i.puntos, 0) > 0
-       and not exists (select 1 from firmes f where f.n_orden = i.n_orden)
-       and not exists (select 1 from firmes f where i.n_orden is null and f.persona_id = i.persona_id and clave_nombre(f.cliente) = clave_nombre(i.cliente)
-                         and abs(f.fecha - i.fecha) <= 14)),
-  con_marca as (
-    select t.*, coalesce(m.estado, t.estado) est, m.estado is not null marcado, periodo_indice(t.fecha) io,
-           case when m.estado is not null and t.estado in ('registrado', 'evaluacion', 'observado', 'aprobado')
-                 and (t.estado = 'observado' or exists (select 1 from ci_marcas o where o.clave = t.clave and o.estado = 'observado' and o.anulado_en is null)
-                      or (m.creado_en at time zone 'America/Lima')::date > periodo_inicio(periodo_indice(t.fecha) + 1) + 6)
-                then periodo_indice((m.creado_en at time zone 'America/Lima')::date) - (m.creado_en < cierre_real(periodo_indice((m.creado_en at time zone 'America/Lima')::date) - 1))::int end m_ind
-      from todas t left join marca m on m.clave = t.clave and m.creado_en > coalesce(t.visto, '-infinity')),
-  cuenta_de as (
-    select x.*, case when x.est = 'entregado' then 'segura' when x.est in ('despachado', 'rebotado') then case when x.suma then 'camino' else 'pendiente' end
-                     when x.est in ('rechazado', 'cancelado') then 'no' else 'pendiente' end cuenta
-      from con_marca x),
-  final as (                                               -- lo pendiente pasa al período abierto hasta que se resuelva
-    select z.*, case when z.cuenta = 'pendiente' and z.io between a.i - 2 and a.i then greatest(z.io, a.v) when z.cuenta <> 'pendiente' then greatest(z.io, coalesce(z.m_ind, z.io)) else z.io end va
-      from cuenta_de z cross join ahora a)
-  select f.clave, f.n_orden, f.registro, f.persona_id,
-         f.va,
-         f.io, f.fecha, f.puntos::int, f.estimado, f.est, f.cuenta, f.marcado, f.cliente, f.credito, f.propia, f.fuente, f.visto
-    from final f
-   where f.va between p_desde and p_hasta
+  select r -> 'dias' @> to_jsonb(extract(isodow from p)::int) and not (r -> 'feriados' ? p::text) from ci__regla('oficina') r
 $function$;
 
 -- Lo que le falta a cada asesor para Desarrollador de Equipo.
@@ -333,6 +291,27 @@ AS $function$
          case when greatest(fb, gb) < greatest(fa, ga) then fb else fa end, case when greatest(fb, gb) < greatest(fa, ga) then gb else ga end, f.p0, f.g0
     from f
 $function$;
+
+-- Antes de leer el back office: la llave, el lote y qué mirar.
+create or replace function ci__preparar()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+-- Lo que necesita public/cierre/lector.js para leer el back office: una llave que vence sola, el nombre del lote,
+-- qué períodos y listas mirar y qué pedidos ya terminaron (para no abrirlos otra vez).
+declare
+  llave text := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+  act int := periodo_indice(hoy_lima()); v int := ci__vivo();
+begin
+  insert into crm_bo_tokens (token, vence, usos) values (llave, now() + interval '40 minutes', 0);
+  return jsonb_build_object('token', llave, 'lote', 'bo-' || to_char(now() at time zone 'America/Lima', 'YYYY-MM-DD-HH24MI'),
+    'periodos', (select jsonb_agg(jsonb_build_object('id', 184 + i, 'ind', i, 'desde', periodo_inicio(i), 'hasta', periodo_inicio(i) + 13) order by i desc)
+                   from generate_series(case when hoy_lima() - periodo_inicio(act) <= 5 then least(v, act - 1) else v end, act) i where not exists (select 1 from ci_oficial o where o.ind = i)),
+    'listas', (select jsonb_agg(184 + i order by i desc) from generate_series(act - 2, act) i),
+    'listos', (select coalesce(jsonb_agg(c.n_orden order by c.n_orden), '[]') from crm_pedidos c where periodo_indice(ci__fecha(left(c.fecha_ordenado, 10))) >= act - 4 and ci__estado(c.estatus) in ('entregado', 'rechazado', 'cancelado')));
+end $function$;
 
 -- Carreras por los viajes.
 create or replace function ci__viajes(p_ind integer, vol ci_t_vol[], ey ci_t_ey[])
@@ -407,6 +386,220 @@ AS $function$
    where g.ingreso is not null and not g.raiz
      and (periodo_indice(g.ingreso) = periodo_indice(hoy_lima()) or periodo_indice(g.ingreso) not in (select c.ind from cargados c))
      and not exists (select 1 from ci_ingresos i where i.persona_id = g.id and abs(i.fecha - g.ingreso) <= 3)
+$function$;
+
+-- Quiénes están en el GPV de Nelson.
+create or replace function ci__mios(p_ind integer)
+ RETURNS TABLE(persona_id uuid, directo boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  -- Quiénes forman el GPV de Nelson: de él hacia abajo, hasta el primero que ya empezó el período con título
+  with recursive g as materialized (select x.id, x.pat, x.raiz from ci__gente() x),
+  t as materialized (select z.persona_id from (select distinct on (x.persona_id) x.persona_id, x.titulo from ci_titulos x where x.desde_ind < p_ind order by x.persona_id, x.desde_ind desc) z where z.titulo > 0),
+  b as (
+    select g.id, true d from g join g r on r.id = g.pat and r.raiz where g.id not in (select t.persona_id from t)
+    union all
+    select g.id, false from b join g on g.pat = b.id where g.id not in (select t.persona_id from t))
+  select b.id, b.d from b
+$function$;
+
+-- Si la oficina está atendiendo en ese momento y, si no, qué día vuelve.
+create or replace function ci__oficina(p timestamp with time zone DEFAULT now())
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  -- Si Rena Ware está atendiendo en ese momento y, si no, qué día vuelve
+  with x as (select (p at time zone 'America/Lima')::date d, (p at time zone 'America/Lima')::time t, (ci__regla('oficina') ->> 'abre')::time a, (ci__regla('oficina') ->> 'cierra')::time c)
+  select jsonb_build_object('abierta', ci__habil(x.d) and x.t >= x.a and x.t < x.c,
+           'atiende', (select min(g::date) from generate_series(x.d, x.d + 20, interval '1 day') g where ci__habil(g::date) and (g::date > x.d or x.t < x.c)))
+    from x
+$function$;
+
+-- Los pedidos con su período, su estado y si cuentan: segura (entregado), camino (despachado), pendiente o no.
+create or replace function ci__pedidos(p_desde integer, p_hasta integer)
+ RETURNS TABLE(clave text, n_orden bigint, registro text, persona_id uuid, ind integer, ind_orden integer, fecha date, puntos integer, estimado boolean, estado text, cuenta text, marcado boolean, cliente text, credito boolean, propia boolean, fuente text, visto timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with ahora as materialized (select periodo_indice(hoy_lima()) as i, ci__vivo() as v),
+  al as materialized (select c.persona_id, c.misma_que from ci_personas c where c.misma_que is not null),
+  cod as materialized (
+    select distinct on (p.codigo_asesor) p.codigo_asesor k, coalesce(a.misma_que, p.id) id
+      from eq_personas p left join al a on a.persona_id = p.id where p.codigo_asesor is not null
+     order by p.codigo_asesor, p.es_raiz desc),
+  nom as materialized (
+    select distinct on (clave_nombre(p.nombre)) clave_nombre(p.nombre) k, coalesce(a.misma_que, p.id) id
+      from eq_personas p left join al a on a.persona_id = p.id
+     order by clave_nombre(p.nombre), p.es_raiz desc, p.codigo_asesor nulls last),
+  marca as materialized (
+    select distinct on (m.clave) m.clave, m.estado, m.creado_en from ci_marcas m where m.anulado_en is null order by m.clave, m.creado_en desc, m.id desc),
+  regs as materialized (                                   -- lo registrado dice de quién es una autocompra: en la lista del back office sale el patrocinador
+    select nullif(regexp_replace(coalesce(r.numero_pedido::text, ''), '\D', '', 'g'), '')::bigint n_orden, r.fecha, r.titular cliente, clave_nombre(r.titular) ck,
+           case when coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), btrim(r.asesor)) = btrim(r.asesor) then coalesce(k.id, n.id) else coalesce(n.id, k.id) end persona_id,
+           r.tipo::text = 'credito' credito, coalesce((r.detalle ->> 'tipo_venta') ~* 'autocompra', false) propia
+      from registros r
+      left join cod k on k.k = btrim(r.asesor_codigo)
+      left join nom n on n.k = clave_nombre(coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), r.asesor))
+     where r.tipo::text in ('contado', 'credito') and exists (select 1 from ci_ordenes)),
+  firmes as materialized (                                 -- el reporte oficial, con el estado de una lectura posterior si la hay, y lo leído que todavía no está en el reporte
+    select c.n_orden, coalesce(k.id, n.id, kb.id, nb.id) persona_id, coalesce(o.fecha_orden, to_date(left(c.fecha_ordenado, 10), 'DD/MM/YYYY')) fecha, coalesce(o.puntos, c.puntos)::numeric puntos,
+           ci__estado(coalesce(o.estado, c.estatus)) estado, c.cliente, c.credito_contado ~* 'cr[eé]d' credito, coalesce(c.autocompra, false) propia, 'oficial' fuente, greatest(c.updated_at, o.leido_en) visto,
+           c.updated_at subido, coalesce(o.suma, true) suma
+      from crm_pedidos c
+      left join ci_ordenes o on o.n_orden = c.n_orden and (o.leido_en > c.updated_at or ci__estado(o.estado) = ci__estado(c.estatus))
+      left join cod k on k.k = c.id_vendedor::text
+      left join nom n on n.k = clave_nombre(c.vendedor)
+      left join cod kb on kb.k = c.id_vendedor_bo::text    -- si quien compró a precio de asesor no está en la red, los puntos son del vendedor que sale en el back office
+      left join nom nb on nb.k = clave_nombre(c.vendedor_bo)
+     where c.fecha_ordenado ~ '^\d{2}/\d{2}/\d{4}' and coalesce(o.puntos, c.puntos, 0) > 0
+    union all
+    select o.n_orden, coalesce(g.persona_id, k.id, n.id), o.fecha_orden, o.puntos, ci__estado(o.estado), coalesce(o.cliente, g.cliente), g.credito, g.propia, 'backoffice', o.leido_en, null, coalesce(o.suma, true)
+      from ci_ordenes o
+      left join lateral (
+        select x.* from regs x where x.n_orden = o.n_orden or (x.n_orden is null and x.ck = clave_nombre(o.cliente) and abs(x.fecha - o.fecha_orden) <= 14)
+         order by coalesce(x.n_orden = o.n_orden, false) desc, abs(x.fecha - o.fecha_orden) limit 1) g on true
+      left join cod k on k.k = o.id_vendedor::text
+      left join nom n on n.k = clave_nombre(o.vendedor)
+     where coalesce(o.puntos, 0) > 0 and not exists (select 1 from crm_pedidos c where c.n_orden = o.n_orden)),
+  cargado as materialized (
+    select greatest(coalesce(max(periodo_indice(f.fecha)), 0), coalesce((select max(periodo_indice((l.leido_en at time zone 'America/Lima')::date - 2)) - 1 from ci_lecturas l where l.que = 'pedidos'), 0)) i from firmes f
+     where f.fuente = 'oficial' and (f.subido at time zone 'America/Lima')::date >= periodo_inicio(periodo_indice(f.fecha)) + 14),
+  internas as materialized (
+    select r.codigo registro, nullif(regexp_replace(coalesce(r.numero_pedido::text, ''), '\D', '', 'g'), '')::bigint n_orden,
+           case when coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), btrim(r.asesor)) = btrim(r.asesor) then coalesce(k.id, n.id) else coalesce(n.id, k.id) end persona_id,
+           r.fecha,
+           (select sum(coalesce(p.puntos, 0)) from registro_items i left join productos p on p.lista_id = i.lista and p.codigo = i.codigo where i.registro_id = r.id)
+             * (1 + ci__extra(r.fecha) / 100) puntos,
+           case when r.resultado::text = 'rechazado' then 'rechazado'
+                when r.resultado::text = 'observado' then 'observado'
+                when exists (select 1 from hitos h where h.registro_id = r.id and h.tipo::text = 'entregado') then 'entregado'
+                when exists (select 1 from hitos h where h.registro_id = r.id and h.tipo::text = 'despachado') then 'despachado'
+                when r.resultado::text = 'aprobado' then 'aprobado' when coalesce(r.numero_pedido::text, '') ~ '\d' then 'evaluacion' else 'registrado' end estado,
+           r.titular cliente, r.tipo::text = 'credito' credito, coalesce((r.detalle ->> 'tipo_venta') ~* 'autocompra', false) propia,
+           greatest(r.creado_en, (select max(h.creado_en) from hitos h where h.registro_id = r.id and h.tipo::text in ('aprobado', 'observado', 'rechazado', 'despachado', 'entregado'))) visto
+      from registros r
+      left join cod k on k.k = btrim(r.asesor_codigo)
+      left join nom n on n.k = clave_nombre(coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), r.asesor))
+     where r.tipo::text in ('contado', 'credito') and periodo_indice(r.fecha) > (select c.i from cargado c)),
+  todas as (
+    select 'O' || f.n_orden clave, f.n_orden, null::text registro, f.persona_id, f.fecha, f.puntos, false estimado, f.estado, f.cliente, f.credito, f.propia, f.fuente, f.visto, f.suma
+      from firmes f
+    union all
+    select i.registro, i.n_orden, i.registro, i.persona_id, i.fecha, ceil(i.puntos), true, i.estado, i.cliente, i.credito, i.propia, 'interno', i.visto, true
+      from internas i
+     where coalesce(i.puntos, 0) > 0
+       and not exists (select 1 from firmes f where f.n_orden = i.n_orden)
+       and not exists (select 1 from firmes f where i.n_orden is null and (f.persona_id = i.persona_id or i.propia and abs(f.puntos - i.puntos) <= greatest(60, f.puntos * 0.25)) and clave_nombre(f.cliente) = clave_nombre(i.cliente)
+                         and abs(f.fecha - i.fecha) <= 14)),
+  con_marca as (
+    select t.*, coalesce(m.estado, t.estado) est, m.estado is not null marcado, periodo_indice(t.fecha) io,
+           case when m.estado is not null and t.estado in ('registrado', 'evaluacion', 'observado', 'aprobado')
+                 and (t.estado = 'observado' or exists (select 1 from ci_marcas o where o.clave = t.clave and o.estado = 'observado' and o.anulado_en is null)
+                      or (m.creado_en at time zone 'America/Lima')::date > periodo_inicio(periodo_indice(t.fecha) + 1) + 6)
+                then periodo_indice((m.creado_en at time zone 'America/Lima')::date) - (m.creado_en < cierre_real(periodo_indice((m.creado_en at time zone 'America/Lima')::date) - 1))::int end m_ind
+      from todas t left join marca m on m.clave = t.clave and m.creado_en > coalesce(t.visto, '-infinity')),
+  cuenta_de as (
+    select x.*, case when x.est = 'entregado' then 'segura' when x.est = 'despachado' then case when x.suma then 'camino' else 'pendiente' end
+                     when x.est in ('rechazado', 'cancelado') then 'no' else 'pendiente' end cuenta
+      from con_marca x),
+  final as (                                               -- lo pendiente pasa al período abierto hasta que se resuelva
+    select z.*, case when z.cuenta = 'pendiente' and z.est <> 'rebotado' and z.io between a.i - 2 and a.i then greatest(z.io, a.v) when z.cuenta <> 'pendiente' then greatest(z.io, coalesce(z.m_ind, z.io)) else z.io end va
+      from cuenta_de z cross join ahora a)
+  select f.clave, f.n_orden, f.registro, f.persona_id,
+         f.va,
+         f.io, f.fecha, f.puntos::int, f.estimado, f.est, f.cuenta, f.marcado, f.cliente, f.credito, f.propia, f.fuente, f.visto
+    from final f
+   where f.va between p_desde and p_hasta
+$function$;
+
+-- Afiliados personales de cada quien en un rango de períodos. p_todo incluye a los que no tienen código.
+create or replace function ci__afiliados(p_desde integer, p_hasta integer, p_todo boolean)
+ RETURNS TABLE(persona_id uuid, pat uuid, ind integer, fecha date, confirmado boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with z as materialized (
+    select i.*, i.oficial or i.con_codigo or i.ind <= (select coalesce(max(o.ind), 0) from ci_oficial o) ok from ci__ingresos() i where i.ind between p_desde and p_hasta)
+  select z.persona_id, z.pat, z.ind, z.fecha, z.ok from z where z.ok or coalesce(p_todo, false)
+$function$;
+
+-- Hasta qué período conserva su código cada persona: 250 puntos en ventas personales en 13 períodos.
+create or replace function ci__codigos(p_ind integer)
+ RETURNS TABLE(persona_id uuid, vence integer, tiene integer, tiene_todo integer, ultima integer, oficial boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+#variable_conflict use_column
+-- Hasta qué período conserva su código cada persona con lo que ya vendió: se pierde al cerrar el primer período en que
+-- los últimos 13 suman menos de 250 en ventas personales. El período en que se afilió no cuenta.
+-- «oficial»: verdadero si sale en la lista de por desactivarse del back office; nulo si por sus pedidos ya habría vencido pero siguió
+-- activa (salió con volumen después): hay que revisarla en el back office.
+-- «vence» menor que p_ind: ya lo perdió. «tiene» son sus puntos en los 13 períodos que terminan en «vence».
+declare
+  n int := (ci__regla('desactivacion') ->> 'periodos')::int; q int := (ci__regla('desactivacion') ->> 'ppv')::int; lo int := p_ind - 45;
+  hay boolean := exists (select 1 from ci_desactivar d where d.ind = p_ind);
+  r record; a int[]; t int[]; i int; k int; j int; v int; u int; sig int; duda boolean;
+begin
+  for r in
+    with p as materialized (
+      select z.persona_id id, z.ind i, coalesce(sum(z.puntos) filter (where z.cuenta in ('segura', 'camino')), 0)::int a, coalesce(sum(z.puntos) filter (where z.cuenta <> 'no'), 0)::int t
+        from ci__pedidos(lo, p_ind) z where z.persona_id is not null and z.ind between lo and p_ind group by 1, 2),
+    g as materialized (select x.id, periodo_indice(x.ingreso) ing from ci__gente() x where not x.raiz)
+    select g.id, coalesce((select max(c.ind) from ci_ingresos c where c.persona_id = g.id and c.ind <= p_ind), case when g.ing <= p_ind then g.ing end) ing, b.ind baja,
+           exists (select 1 from ci_desactivar d where d.persona_id = g.id and d.ind = p_ind) avisa,
+           (select max(w.ind) from ci_volumen_oficial w where w.persona_id = g.id and w.ind <= p_ind) vista,
+           (select array_agg(p.i order by p.i) from p where p.id = g.id) pi, (select array_agg(p.a order by p.i) from p where p.id = g.id) pa, (select array_agg(p.t order by p.i) from p where p.id = g.id) pt
+      from g left join ci__bajas() b on b.persona_id = g.id
+  loop
+    -- sumas corridas: a[x] es lo vendido hasta el período lo + x - 2
+    a := array_fill(0, array[p_ind + 2 * n + 2 - lo]); t := a; u := null;
+    if r.pi is not null then
+      for i in 1 .. array_length(r.pi, 1) loop a[r.pi[i] - lo + 2] := r.pa[i]; t[r.pi[i] - lo + 2] := r.pt[i]; if r.pa[i] > 0 then u := r.pi[i]; end if; end loop;
+    end if;
+    for i in 2 .. array_length(a, 1) loop a[i] := a[i] + a[i - 1]; t[i] := t[i] + t[i - 1]; end loop;
+    j := r.ing;
+    if j is null and r.pi is not null then select min(x) into j from unnest(r.pi, r.pa) y(x, z) where z > 0; end if;
+    if j is null and not r.avisa and r.baja is null then continue; end if;      -- sin fecha de ingreso ni ventas: no se sabe
+    v := null; duda := false;
+    if r.baja is not null then v := r.baja;
+    elsif r.avisa then v := p_ind;
+    else
+      k := greatest(j + n, lo + n - 1);
+      while v is null loop
+        if k - lo + 2 > array_length(a, 1) then v := k; exit; end if;
+        if a[k - lo + 2] - a[greatest(1, k - n - lo + 2)] < q and not (k = p_ind and hay) then
+          if k < p_ind then                                 -- lo habría perdido: si vendió después, es que volvió a entrar
+            sig := null;
+            if u > k then select min(x) into sig from unnest(r.pi, r.pa) y(x, z) where z > 0 and x > k; end if;
+            if sig is not null then k := sig + n; elsif r.vista > k then duda := true; k := r.vista + 1; else v := k; end if;
+          else v := k; end if;
+        else k := k + 1; end if;
+      end loop;
+    end if;
+    persona_id := r.id; vence := v; ultima := u; oficial := case when not duda then r.avisa end;
+    i := least(v - lo + 2, array_length(a, 1));
+    tiene := a[i] - a[greatest(1, v - n - lo + 2)]; tiene_todo := t[i] - t[greatest(1, v - n - lo + 2)];
+    return next;
+  end loop;
+end $function$;
+
+-- Cuántos días de oficina completos pasaron desde ese momento.
+create or replace function ci__dias_oficina(p_desde timestamp with time zone)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  -- Días de oficina completos que ya pasaron desde ese momento
+  select count(*)::int from generate_series((ci__oficina(p_desde) ->> 'atiende')::date, (now() at time zone 'America/Lima')::date, interval '1 day') g
+   where ci__habil(g::date) and (g::date < (now() at time zone 'America/Lima')::date or (now() at time zone 'America/Lima')::time >= (ci__regla('oficina') ->> 'cierra')::time)
 $function$;
 
 -- Guarda una lectura del back office del período abierto y dice si el tablero cuadra con ella.
@@ -509,17 +702,118 @@ begin
   end loop;
 end $function$;
 
--- Afiliados personales de cada quien en un rango de períodos. p_todo incluye a los que no tienen código.
-create or replace function ci__afiliados(p_desde integer, p_hasta integer, p_todo boolean)
- RETURNS TABLE(persona_id uuid, pat uuid, ind integer, fecha date, confirmado boolean)
- LANGUAGE sql
- STABLE SECURITY DEFINER
+-- Después de leerlo: pasa lo leído a los pedidos y al tablero, y dice qué cambió y si cuadra.
+create or replace function ci__cargar(p_lote text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  with z as materialized (
-    select i.*, i.oficial or i.con_codigo or i.ind <= (select coalesce(max(o.ind), 0) from ci_oficial o) ok from ci__ingresos() i where i.ind between p_desde and p_hasta)
-  select z.persona_id, z.pat, z.ind, z.fecha, z.ok from z where z.ok or coalesce(p_todo, false)
-$function$;
+#variable_conflict use_column
+-- Pasa una lectura del back office (la deja public/cierre/lector.js en crm_bo_staging) a los pedidos, que alimentan post venta, y al tablero.
+-- De un pedido que ya estaba solo cambia lo que cambia en Rena Ware: estado, fechas, guía, puntos y período. Nunca cliente, celular, dirección ni vendedor.
+declare
+  m jsonb; cuando timestamptz; f jsonb; malos jsonb; total int; novedades jsonb; nn int; nc int; i int; r jsonb; v jsonb; raros jsonb; per jsonb := '[]'; primero boolean := true; d record; falta int; c int; idos jsonb;
+begin
+  select s.datos into m from crm_bo_staging s where s.lote = p_lote and s.n_orden = 0 order by s.id desc limit 1;
+  if m is null then raise exception 'No llegó la lectura «%»', p_lote; end if;
+  cuando := (m ->> 'leido_en')::timestamptz;
+  if cuando is null or cuando > now() + interval '5 minutes' then raise exception 'La hora de la lectura no es válida: %', m ->> 'leido_en'; end if;
+  if coalesce(m -> 'raices', '{}') = '{}'::jsonb then raise exception 'La lectura no trae los totales del back office'; end if;
+
+  -- 1) cada pedido, con los nombres de siempre. Lo que no se entendió no entra y se avisa
+  with s as (select distinct on (x.n_orden) x.n_orden n, x.datos d from crm_bo_staging x where x.lote = p_lote and x.n_orden > 0 order by x.n_orden, x.id desc),
+  z as (
+    select s.n, s.d, btrim(regexp_replace(coalesce(s.d ->> 'est', ''), '\s+\d{1,2}/\d{1,2}/\d{4}\s*$', '')) e, ci__fecha(s.d ->> 'ord') ord, ci__fecha(s.d ->> 'bp') bp, (s.d ->> 'pts')::numeric pts, ci__notas(s.d ->> 'notas') nota from s),
+  y as (
+    select z.*, z.e <> '' and z.ord is not null and z.ord <= (cuando at time zone 'America/Lima')::date and z.bp is not null and z.pts is not null and btrim(coalesce(z.d ->> 'vend', '')) <> '' and btrim(coalesce(z.d ->> 'cli', '')) <> '' bien from z)
+  select coalesce(jsonb_agg(jsonb_build_object('n', y.n, 'ord', y.ord, 'ind', periodo_indice(y.ord), 'per', ci__etiqueta(periodo_indice(y.bp)), 'crudo', y.e, 'pts', y.pts::int, 'nota', y.nota, 'd', y.d - 'notas',
+           'est', case when y.e ~* '^entreg' then 'ENTREGADA' when y.e ~* '^despach' then 'DESPACHADA' when y.e ~* '^rechaz' then 'RECHAZADA' when y.e ~* '^(cancel|anul)' then 'CANCELADO' else upper(y.e) end)) filter (where y.bien), '[]'),
+         jsonb_agg(y.n) filter (where not y.bien), count(*)
+    into f, malos, total from y;
+  if total > 3 and jsonb_array_length(coalesce(malos, '[]')) * 2 > total then raise exception 'El back office cambió de forma: no se entienden los pedidos %', malos; end if;
+
+  -- 2) qué cambió desde la última vez, para contárselo a Nelson
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('pedido', x.n, 'cliente', initcap(x.d ->> 'cli'), 'vendedor', initcap(x.d ->> 'vend'), 'puntos', x.pts, 'estado', x.crudo, 'antes', b.antes, 'nuevo', case when b.antes is null then true end)) order by x.ord, x.n)
+    into novedades
+    from jsonb_to_recordset(f) as x(n bigint, ord date, est text, crudo text, pts int, d jsonb)
+    cross join lateral (select coalesce((select o.estado from ci_ordenes o where o.n_orden = x.n and not exists (select 1 from crm_pedidos k where k.n_orden = x.n and k.updated_at > o.leido_en)), (select k.estatus from crm_pedidos k where k.n_orden = x.n)) antes) b
+   where b.antes is null or ci__estado(b.antes) <> ci__estado(x.est);
+
+  -- 3) los pedidos: se actualiza lo que estaba y entra lo nuevo
+  update crm_pedidos k
+     set estatus = x.est, periodo = x.per, puntos = x.pts, fecha_ordenado = to_char(x.ord, 'DD/MM/YYYY'), fecha_comision = coalesce(nullif(x.d ->> 'com', ''), k.fecha_comision),
+         fecha_entrega_aprox = coalesce(nullif(x.d ->> 'apr', ''), k.fecha_entrega_aprox), fecha_despacho = coalesce(nullif(x.d ->> 'desp', ''), k.fecha_despacho), fecha_enviado = coalesce(nullif(x.d ->> 'env', ''), k.fecha_enviado),
+         delivery_date = coalesce(nullif(x.d ->> 'ent', ''), k.delivery_date), gdr = coalesce(nullif(x.d ->> 'gdr', ''), k.gdr), comisionable = coalesce(nullif(upper(btrim(x.d ->> 'comis')), ''), k.comisionable),
+         commissionable_value = coalesce((x.d ->> 'cv')::numeric, k.commissionable_value),
+         notas = case when x.nota is not null and (coalesce(k.notas, '') = '' or k.notas ~ '^Saldo pendiente') then x.nota else k.notas end, updated_at = now()
+    from jsonb_to_recordset(f) as x(n bigint, ord date, per text, est text, pts int, nota text, d jsonb)
+   where x.n = k.n_orden
+     and (k.estatus, k.periodo, k.puntos, k.fecha_ordenado, coalesce(k.fecha_despacho, ''), coalesce(k.fecha_enviado, ''), coalesce(k.delivery_date, ''), coalesce(k.gdr, ''))
+         is distinct from (x.est, x.per, x.pts, to_char(x.ord, 'DD/MM/YYYY'), coalesce(nullif(x.d ->> 'desp', ''), k.fecha_despacho, ''), coalesce(nullif(x.d ->> 'env', ''), k.fecha_enviado, ''),
+                           coalesce(nullif(x.d ->> 'ent', ''), k.delivery_date, ''), coalesce(nullif(x.d ->> 'gdr', ''), k.gdr, ''));
+  get diagnostics nc = row_count;
+  insert into crm_pedidos (n_orden, periodo, fecha_ordenado, fecha_comision, fecha_entrega_aprox, fecha_despacho, fecha_enviado, delivery_date, gdr, estatus, vendedor, id_vendedor, codigo_oficina, almacen, tipo_orden, comisionable, document_type,
+                           commissionable_value, puntos, cliente, direccion, ciudad, celular, email, credito_contado, cuotas, tasa, cupon, deposito, financiado, interes, expenses, total, productos, notas, updated_at)
+  select x.n, x.per, to_char(x.ord, 'DD/MM/YYYY'), coalesce(x.d ->> 'com', ''), coalesce(x.d ->> 'apr', ''), coalesce(x.d ->> 'desp', ''), coalesce(x.d ->> 'env', ''), coalesce(x.d ->> 'ent', ''), coalesce(x.d ->> 'gdr', ''), x.est,
+         initcap(btrim(regexp_replace(x.d ->> 'vend', '\s+', ' ', 'g'))), nullif(x.d ->> 'idv', '')::bigint, 'WV08', upper(btrim(x.d ->> 'alm')), btrim(x.d ->> 'tord'), upper(btrim(x.d ->> 'comis')), upper(btrim(x.d ->> 'doc')),
+         (x.d ->> 'cv')::numeric, x.pts, initcap(btrim(regexp_replace(x.d ->> 'cli', '\s+', ' ', 'g'))), btrim(x.d ->> 'dir'),
+         initcap(btrim(split_part(x.d ->> 'ciu', ',', 1)) || coalesce(', ' || nullif(btrim(split_part(x.d ->> 'ciu', ',', 2)), ''), '')), nullif(regexp_replace(coalesce(x.d ->> 'cel', ''), '\D', '', 'g'), ''), nullif(lower(btrim(x.d ->> 'mail')), ''),
+         case when x.d ->> 'tord' ~* 'finance' then 'Crédito' else 'Contado' end, (x.d ->> 'cuo')::int, (x.d ->> 'tasa')::numeric, (x.d ->> 'cup')::numeric, (x.d ->> 'dep')::numeric, (x.d ->> 'fin')::numeric, (x.d ->> 'inter')::numeric, (x.d ->> 'expe')::numeric,
+         (x.d ->> 'tot')::numeric, x.d ->> 'prod', coalesce(x.nota, case when (x.d ->> 'sal')::numeric > 0 then 'Saldo pendiente S/' || to_char((x.d ->> 'sal')::numeric, 'FM999,990.00') || '.' end), now()
+    from jsonb_to_recordset(f) as x(n bigint, ord date, per text, est text, pts int, nota text, d jsonb)
+   where not exists (select 1 from crm_pedidos k where k.n_orden = x.n);
+  get diagnostics nn = row_count;
+  insert into rw_importaciones (tipo, filas, nuevos, actualizados, periodos) values ('pedidos-backoffice', total, nn, nc, (select array_agg(distinct x.per) from jsonb_to_recordset(f) as x(per text)));
+
+  -- 4) el tablero, período por período; los pedidos de períodos anteriores van con el primero
+  for i in select k::int from jsonb_object_keys(m -> 'raices') k order by 1 loop
+    if exists (select 1 from ci_oficial o where o.ind = i) then continue; end if;
+    r := ci__leer(jsonb_build_object('leido_en', m ->> 'leido_en', 'ind', i, 'raiz', m #> array['raices', i::text], 'reclutas', coalesce(m #> array['reclutas', i::text], '[]'), 'nota', 'Lectura automática',
+      'pedidos', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', x.n::text, 'cod', nullif(x.d ->> 'idv', ''), 'vendedor', x.d ->> 'vend', 'puntos', x.pts, 'estado', x.crudo, 'fecha', x.ord, 'cliente', x.d ->> 'cli',
+                    'desp', ci__fecha(x.d ->> 'desp'), 'ent', ci__fecha(x.d ->> 'ent'),
+                    'nota', case when ci__estado(x.est) in ('observado', 'rechazado') and x.nota is not null
+                                  and (o.nota is null or (select max(to_date(y[1], 'DD/MM/YYYY')) from regexp_matches(x.nota, '(\d{2}/\d{2}/\d{4})', 'g') y) > (o.leido_en at time zone 'America/Lima')::date)
+                                 then left(regexp_replace(x.nota, '\mC\d+:\s*', '', 'g'), 260) end))), '[]')
+                    from jsonb_to_recordset(f) as x(n bigint, ord date, ind int, est text, crudo text, pts int, nota text, d jsonb) left join ci_ordenes o on o.n_orden = x.n
+                   where x.ind = i or (primero and x.ind < i))));
+    primero := false; raros := '[]'; v := m #> array['volumen', i::text];
+
+    -- lo que ya salió y el volumen del back office todavía no cuenta: queda por confirmar hasta que lo sume
+    if v is not null then
+      for d in
+        with t as (select q.persona_id id, sum(q.puntos)::int p from ci__pedidos(i, i) q where q.ind = i and q.cuenta in ('segura', 'camino') and q.persona_id is not null group by 1),
+        g as (select distinct on (clave_nombre(e.nombre)) clave_nombre(e.nombre) k, coalesce(a.misma_que, e.id) id from eq_personas e left join ci_personas a on a.persona_id = e.id order by clave_nombre(e.nombre), e.codigo_asesor nulls last),
+        b0 as (select case when coalesce((x ->> 'raiz')::boolean, false) then (select e.id from eq_personas e where e.es_raiz limit 1) else g.id end id, x ->> 'nombre' nombre, (x ->> 'ppv')::numeric p from jsonb_array_elements(v) x left join g on g.k = clave_nombre(x ->> 'nombre')),
+        b as (select b0.id, min(b0.nombre) nombre, sum(b0.p)::int p from b0 group by b0.id, case when b0.id is null then b0.nombre end)
+        select coalesce(t.id, b.id) id, b.nombre, coalesce(t.p, 0) t, coalesce(b.p, 0) b from t full join b on b.id = t.id where coalesce(t.p, 0) <> coalesce(b.p, 0)
+      loop
+        falta := d.t - d.b;
+        if d.id is not null and falta > 0 then
+          update ci_ordenes o set suma = false where o.n_orden = (select q.n_orden from ci__pedidos(i, i) q where q.persona_id = d.id and q.ind = i and q.cuenta = 'camino' and q.puntos = falta order by q.fecha desc limit 1);
+          if found then continue; end if;
+          if falta = (select sum(q.puntos) from ci__pedidos(i, i) q where q.persona_id = d.id and q.ind = i and q.cuenta = 'camino') then
+            update ci_ordenes o set suma = false where o.n_orden in (select q.n_orden from ci__pedidos(i, i) q where q.persona_id = d.id and q.ind = i and q.cuenta = 'camino');
+            continue;
+          end if;
+        end if;
+        raros := raros || jsonb_build_object('persona', coalesce(d.nombre, (select e.nombre from eq_personas e where e.id = d.id)), 'tablero', d.t, 'back_office', d.b);
+      end loop;
+    end if;
+    select coalesce(sum(q.puntos), 0) into c from ci__pedidos(i, i) q where q.ind = i and q.cuenta in ('segura', 'camino');
+    per := per || jsonb_strip_nulls(jsonb_build_object('periodo', 'P' || periodo_numero(i), 'cuadra', c = (m #>> array['raices', i::text, 'tov'])::int, 'tablero', c, 'back_office', (m #>> array['raices', i::text, 'tov'])::int,
+      'nuevos_back_office', (m #>> array['raices', i::text, 'nuevos'])::int, 'personas_que_no_cuadran', nullif(raros, '[]'), 'pedidos_sin_persona', r -> 'pedidos_sin_persona', 'afiliados_sin_ficha', r -> 'reclutas_sin_ficha'));
+  end loop;
+
+  -- 5) lo que seguía abierto y ya no salió en las listas
+  select jsonb_agg(jsonb_build_object('pedido', k.n_orden, 'cliente', k.cliente, 'estado', k.estatus)) into idos from crm_pedidos k
+   where periodo_indice(ci__fecha(left(k.fecha_ordenado, 10))) >= periodo_indice(hoy_lima()) - 2 and ci__estado(k.estatus) not in ('entregado', 'rechazado', 'cancelado')
+     and not exists (select 1 from jsonb_to_recordset(f) as x(n bigint) where x.n = k.n_orden);
+  update crm_bo_tokens set vence = now() where vence > now();
+
+  return jsonb_strip_nulls(jsonb_build_object('leido', to_char(cuando at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI'), 'pedidos_leidos', total, 'pedidos_nuevos_en_el_sistema', nn, 'pedidos_actualizados', nc, 'novedades', novedades,
+    'mal_leidos', malos, 'no_se_pudieron_abrir', nullif(m -> 'sin_leer', '[]'), 'abiertos_que_no_salieron', idos, 'periodos', per));
+end $function$;
 
 -- Concursos vigentes: quién cumple, cuánto lleva y qué le falta.
 create or replace function ci__concursos(p_ind integer, vol ci_t_vol[], ey ci_t_ey[], p_todo boolean)
@@ -677,11 +971,12 @@ declare
   ini date := periodo_inicio(p_ind); fin date := periodo_inicio(p_ind + 1) - 1; plazo int := coalesce((ci__regla('entrega') ->> 'dias')::int, 7);
   ve ci_t_vol[]; vh ci_t_vol[]; vt ci_t_vol[]; ee ci_t_ey[]; eh ci_t_ey[]; et ci_t_ey[]; ce ci_t_con[]; ch ci_t_con[]; ct ci_t_con[];
   yo uuid; r_av jsonb := ci__regla('avisos'); r_gr jsonb := ci__regla('grupos'); umbral int; cerca int;
-  j_ped jsonb; j_rit jsonb; j_tot jsonb; j_nue jsonb; j_ey jsonb; j_con jsonb; j_asc jsonb; j_car jsonb; j_gru jsonb; j_via jsonb; j_des jsonb; j_rea jsonb; j_cob jsonb; j_ase jsonb; j_act jsonb; j_avi jsonb; j_arr jsonb; j_sub jsonb; j_fal jsonb;
+  j_ped jsonb; j_rit jsonb; j_tot jsonb; j_nue jsonb; j_ey jsonb; j_con jsonb; j_asc jsonb; j_car jsonb; j_gru jsonb; j_via jsonb; j_des jsonb; j_rea jsonb; j_cob jsonb; j_ase jsonb; j_act jsonb; j_avi jsonb; j_arr jsonb; j_sub jsonb; j_fal jsonb; j_cod jsonb;
   res jsonb;
 begin
   umbral := coalesce((r_av ->> 'gpv_para_ascenso')::int, 1250); cerca := coalesce((r_av ->> 'grupo_cerca')::int, 1000);
   select g.id into yo from ci__gente() g where g.raiz limit 1;
+  select jsonb_object_agg(c.persona_id, jsonb_strip_nulls(jsonb_build_object('v', c.vence, 't', c.tiene, 'tt', case when c.tiene_todo <> c.tiene then c.tiene_todo end, 'u', c.ultima, 'r', case when c.oficial is null then true end))) into j_cod from ci__codigos(p_ind) c;
 
   -- puntos, Empiece Ya y concursos, en sus tres lecturas
   select array_agg(row(x.*)::ci_t_vol) into vh from ci__volumen(p_ind - 5, p_ind, false) x;
@@ -729,7 +1024,7 @@ begin
       select 4, jsonb_build_object('t', 'califica', 'p', kt.persona_id) from arr join kt on kt.persona_id = arr.a where arr.clave = q.clave and q.cuenta = 'pendiente') z
      where q.cuenta in ('pendiente', 'camino') group by q.clave)
   select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('k', q.clave, 'n', q.n_orden, 'r', q.registro, 'p', q.persona_id, 'ind', q.ind, 'io', q.ind_orden, 'f', q.fecha, 'pts', q.puntos, 'est', nullif(q.estimado, false),
-           'e', q.estado, 'c', q.cuenta, 'm', nullif(q.marcado, false), 'cli', q.cliente, 'cre', q.credito, 'pro', nullif(q.propia, false), 'fu', q.fuente, 'sos', sos.s,
+           'e', q.estado, 'c', q.cuenta, 'm', nullif(q.marcado, false), 'cli', q.cliente, 'cre', q.credito, 'pro', nullif(q.propia, false), 'fu', q.fuente, 'sos', sos.s, 'of', case when q.cuenta = 'pendiente' then ci__dias_oficina((q.fecha + 1)::timestamp at time zone 'America/Lima') end,
            'nota', (select jsonb_build_object('t', m.nota, 'en', m.creado_en, 'id', m.id, 'e', m.estado) from ci_marcas m where m.clave = q.clave and m.anulado_en is null and (m.creado_en > coalesce(q.visto, '-infinity') or m.estado = q.estado) order by m.creado_en desc limit 1),
            'bo', (select jsonb_build_object('t', o.estado, 'en', o.leido_en, 'desp', o.despachado_el, 'ent', o.entregado_el, 'nota', o.nota, 'falta', case when o.suma is false then true end) from ci_ordenes o where o.n_orden = q.n_orden))) order by q.fecha desc, q.puntos desc),
          (select jsonb_object_agg(z.a, z.c) from (select arr.a, jsonb_agg(arr.clave) c from arr join q x on x.clave = arr.clave and x.cuenta = 'pendiente' where arr.a is not null group by 1) z)
@@ -755,7 +1050,7 @@ begin
       'vendieron', (select count(distinct p.persona_id) from p where p.ind = p_ind and p.cuenta <> 'no'), 'antes_vendieron', (select count(distinct p.persona_id) from p where p.ind = p_ind - 1 and p.cuenta in ('segura', 'camino')))
     into j_rit, j_tot;
 
-  select jsonb_agg(jsonb_build_object('p', n.persona_id, 'pat', n.pat, 'f', n.fecha, 'ok', n.confirmado) order by n.fecha desc, n.persona_id) into j_nue from ci__afiliados(p_ind, p_ind, true) n;
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('p', n.persona_id, 'pat', n.pat, 'f', n.fecha, 'ok', n.confirmado, 'of', case when not n.confirmado then ci__dias_oficina((n.fecha + 1)::timestamp at time zone 'America/Lima') end)) order by n.fecha desc, n.persona_id) into j_nue from ci__afiliados(p_ind, p_ind, true) n;
 
   -- Empiece Ya con la ventana abierta en este período
   with h as materialized (select * from unnest(eh)), t as materialized (select * from unnest(et)), f as materialized (select * from unnest(ee))
@@ -782,11 +1077,11 @@ begin
            case when h.concurso is not null then ci__concurso_json(row(h.*)::ci_t_con) end jh, ci__concurso_json(row(t.*)::ci_t_con) jt
       from t left join h on h.concurso = t.concurso and h.persona_id = t.persona_id left join f on f.concurso = t.concurso and f.persona_id = t.persona_id),
   w as materialized (
-    select u.*, row_number() over (partition by u.concurso order by u.ok desc, u.ok_todo desc, u.motivo is not null, u.parte desc, u.persona_id) pos from u where u.ok or u.ok_todo or u.parte >= 0.12)
+    select u.*, row_number() over (partition by u.concurso order by u.ok desc, u.ok_todo desc, u.motivo is not null, u.parte desc, u.persona_id) pos from u where u.ok or u.ok_todo or u.parte >= 0.05)
   select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', k.id, 'programa', k.programa, 'cat', k.categoria, 'nivel', k.nivel, 'premio', k.premio, 'corto', k.premio_corto, 'regla', k.regla, 'desde', k.desde, 'hasta', k.hasta,
            'ini', periodo_indice(k.desde), 'fin', periodo_indice(k.hasta), 'computo', k.computo, 'pide', k.requisitos, 'duplica', k.duplica_ey, 'grupo', k.grupo, 'orden', k.orden, 'valor', k.valor, 'fuente', k.fuente, 'nota', k.nota,
            'filas', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('p', w.persona_id, 'ok', w.ok, 'ok_todo', w.ok_todo, 'firme', w.firme, 'motivo', w.motivo, 'cerca', nullif(w.cerca, false), 'hoy', w.jh,
-                       'todo', case when w.jt is distinct from w.jh then w.jt end)) order by w.pos) from w where w.concurso = k.id and w.pos <= 15)))
+                       'todo', case when w.jt is distinct from w.jh then w.jt end)) order by w.pos) from w where w.concurso = k.id and w.pos <= 40)))
            order by k.hasta, k.desde desc, k.programa, k.categoria desc, k.orden, k.id)
     into j_con from ci_concursos k where k.activo and p_ind between periodo_indice(k.desde) and periodo_indice(k.hasta);
 
@@ -810,7 +1105,7 @@ begin
              jsonb_agg(jsonb_strip_nulls(jsonb_build_object('p', g.persona_id, 'tipo', g.tipo, 'f', jsonb_build_object('ppv', g.f_ppv, 'gpv', g.f_gpv),
                'ft', (select jsonb_build_object('tipo', x.tipo, 'ppv', x.f_ppv, 'gpv', x.f_gpv) from gt x where x.lider = g.lider and x.linea = g.linea and x.persona_id = g.persona_id and (x.f_ppv, x.f_gpv) is distinct from (g.f_ppv, g.f_gpv)))) order by g.orden) filter (where g.orden <= 3) c
       from g group by 1, 2)
-  select jsonb_agg(jsonb_build_object('p', z.lider, 't', z.t, 'a', case when z.lider = yo then null else z.t + 1 end, 'pide', z.pide, 'ok', z.ok, 'lineas', z.l) order by z.t desc, z.lider)
+  select jsonb_agg(jsonb_build_object('p', z.lider, 't', z.t, 'a', case when z.lider = yo then null else z.t + 1 end, 'pide', z.pide, 'ok', z.ok, 'ok_todo', (select count(distinct x.linea) from gt x where x.lider = z.lider and (x.tipo = 'califica' or x.f_ppv + x.f_gpv = 0)), 'lineas', z.l) order by z.t desc, z.lider)
     into j_gru
     from (select l.lider, ci__titulo(l.lider, p_ind) t, (r_gr ->> ((ci__titulo(l.lider, p_ind) + 1)::text))::int pide, count(*) filter (where l.ok) ok,
                  jsonb_agg(jsonb_build_object('linea', l.linea, 'ok', l.ok, 'caminos', l.c) order by l.ok desc, l.m, l.linea) l
@@ -820,7 +1115,7 @@ begin
 
   -- por desactivarse, para volver a afiliar y quien necesita puntos propios para cobrar lo de su grupo
   select jsonb_build_object('total', count(*), 'callar', count(*) filter (where d.ultimo_gpv is null or p_ind - 1 - d.ultimo_gpv >= 6),
-           'avisar', coalesce(jsonb_agg(jsonb_build_object('p', d.persona_id, 'ultimo', d.ultimo_gpv, 'ppv', coalesce(h.ppv, 0), 'ppv_todo', coalesce(t.ppv, 0), 'falta', greatest(0, (ci__regla('desactivacion') ->> 'ppv')::int - coalesce(h.ppv, 0)), 'gano_ey', d.gano_ey)
+           'avisar', coalesce(jsonb_agg(jsonb_build_object('p', d.persona_id, 'ultimo', d.ultimo_gpv, 'ppv', coalesce(h.ppv, 0), 'ppv_todo', coalesce(t.ppv, 0), 'tiene', (j_cod #>> array[d.persona_id::text, 't'])::int, 'falta', greatest(0, (ci__regla('desactivacion') ->> 'ppv')::int - coalesce((j_cod #>> array[d.persona_id::text, 't'])::int, h.ppv, 0)), 'gano_ey', d.gano_ey)
               order by d.ultimo_gpv desc, d.persona_id) filter (where p_ind - 1 - d.ultimo_gpv < 6), '[]'))
     into j_des from ci_desactivar d left join unnest(vh) h on h.persona_id = d.persona_id and h.ind = p_ind left join unnest(vt) t on t.persona_id = d.persona_id and t.ind = p_ind where d.ind = p_ind;
   select jsonb_agg(jsonb_build_object('p', b.persona_id, 'pat', g.pat, 'gano_ey', d.gano_ey) order by g.pat, b.persona_id) into j_rea
@@ -861,6 +1156,8 @@ begin
       union all
       select jsonb_build_object('t', 'ventas', 'hasta', ci__regla('ventas') ->> 'vigente_hasta') where (ci__regla('ventas') ->> 'vigente_hasta')::date < v_hoy
       union all
+      select jsonb_build_object('t', 'patrocinador', 'quienes', jsonb_agg(g.id order by g.nombre)) from ci__gente() g where not g.raiz and g.pat is null and (j_cod #>> array[g.id::text, 'v'])::int >= p_ind having count(*) > 0
+      union all
       select jsonb_build_object('t', 'ascensos', 'quienes', jsonb_agg(x -> 'p')) from jsonb_array_elements(coalesce(j_sub, '[]')) x where x ? 'por_anotar' having count(*) > 0) z;
   end if;
 
@@ -893,7 +1190,7 @@ begin
             from (select l from jsonb_array_elements(u -> 'lineas') with ordinality o(l, i) where not (l ->> 'ok')::boolean order by i limit greatest(0, (u ->> 'pide')::int - (u ->> 'ok')::int)) q) z
        where (u ->> 'p')::uuid <> yo and (u ->> 't')::int in (2, 3) and z.n >= 1 and ((u ->> 't')::int = 3 or z.m * 1000 <= cerca)
       union all
-      select 'desactivar', (d ->> 'p')::uuid, 1, (d ->> 'falta')::numeric / 1000, fin, jsonb_build_object('f', jsonb_build_object('ppv', d -> 'falta'), 'ultimo', d -> 'ultimo')
+      select 'desactivar', (d ->> 'p')::uuid, 1, (d ->> 'falta')::numeric / 1000, fin, jsonb_build_object('f', jsonb_build_object('ppv', d -> 'falta'), 'ultimo', d -> 'ultimo', 'tiene', nullif((d ->> 'tiene')::int, 0))
         from jsonb_array_elements(j_des -> 'avisar') d where (d ->> 'falta')::int > 0
       union all
       select 'premio', p, case when f = p_ind then 2 else 3 end, esf, hasta, d from (
@@ -910,23 +1207,23 @@ begin
       select 'pedido', (q ->> 'p')::uuid, 1, case q ->> 'e' when 'observado' then 0 when 'rebotado' then 0.01 when 'despachado' then 0.02 when 'registrado' then 0.04 else 0.05 end + case when q ? 'sos' then 0 else 0.1 end,
              case when (q ->> 'ind')::int < p_ind then periodo_inicio((q ->> 'ind')::int + 1) - 1 + plazo else fin end, q
         from jsonb_array_elements(coalesce(j_ped, '[]')) q
-       where (q ->> 'e') in ('observado', 'rebotado') or ((q ->> 'ind')::int < p_ind and q ->> 'c' = 'camino') or ((q ->> 'e') in ('registrado', 'evaluacion') and (q ->> 'f')::date <= v_hoy - 2)
+       where (q ->> 'e') in ('observado', 'rebotado') or ((q ->> 'ind')::int < p_ind and q ->> 'c' = 'camino') or ((q ->> 'e') in ('registrado', 'evaluacion') and (q ->> 'of')::int > 0)
       union all
-      select 'codigo', (n ->> 'p')::uuid, 1, 0.03, fin, jsonb_build_object('pat', n -> 'pat', 'desde', n -> 'f') from jsonb_array_elements(coalesce(j_nue, '[]')) n where not (n ->> 'ok')::boolean)
+      select 'codigo', (n ->> 'p')::uuid, 1, case when (n ->> 'of')::int > 0 then 0.03 else 9 end, fin, jsonb_build_object('pat', n -> 'pat', 'desde', n -> 'f', 'of', n -> 'of') from jsonb_array_elements(coalesce(j_nue, '[]')) n where not (n ->> 'ok')::boolean)
     select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('t', x.t, 'p', x.p, 'g', x.g, 'esf', round(x.esf, 2), 'hasta', x.hasta, 'd', x.d)) order by x.g, x.esf, x.hasta, x.t, x.p) into j_act from x;
   end if;
 
-  res := jsonb_build_object('ind', p_ind, 'actual', act, 'vivo', vivo, 'hoy', v_hoy, 'generado', now(), 'yo', yo,
+  res := jsonb_build_object('ind', p_ind, 'actual', act, 'vivo', vivo, 'hoy', v_hoy, 'generado', now(), 'yo', yo, 'oficina', ci__oficina(),
     'periodo', jsonb_build_object('ind', p_ind, 'n', periodo_numero(p_ind), 'anio', 2026 + p_ind / 26, 'desde', ini, 'hasta', fin, 'abierto', abierto, 'dia', case when abierto then v_hoy - ini + 1 end, 'quedan', case when abierto then fin - v_hoy end, 'entrega', fin + plazo, 'corte', to_char(cierre_real(p_ind) at time zone 'America/Lima', 'YYYY-MM-DD"T"HH24:MI'), 'extra', abierto and p_ind < act),
     'periodos', (select jsonb_agg(jsonb_build_object('ind', i, 'n', periodo_numero(i), 'desde', periodo_inicio(i), 'hasta', periodo_inicio(i + 1) - 1) order by i desc) from generate_series(23, act) i),
-    'lecturas', (select jsonb_object_agg(z.que, jsonb_strip_nulls(jsonb_build_object('en', z.leido_en, 'ind', z.ind, 'ppv', z.ppv, 'gpv', z.gpv, 'tov', z.tov, 'nuevos', z.nuevos))) from (select distinct on (l.que) l.* from ci_lecturas l order by l.que, l.leido_en desc) z),
+    'lecturas', (select jsonb_object_agg(z.que, jsonb_strip_nulls(jsonb_build_object('en', z.leido_en, 'ind', z.ind, 'ppv', z.ppv, 'gpv', z.gpv, 'tov', z.tov, 'nuevos', z.nuevos))) from (select distinct on (l.que) l.* from ci_lecturas l order by l.que, l.ind = p_ind desc nulls last, l.leido_en desc) z),
     'oficial', (select to_jsonb(o) from ci_oficial o where o.ind = p_ind), 'oficial_antes', (select to_jsonb(o) from ci_oficial o where o.ind = p_ind - 1),
     'totales', j_tot, 'ritmo', j_rit, 'pedidos', coalesce(j_ped, '[]'), 'nuevos', coalesce(j_nue, '[]'), 'empiece', coalesce(j_ey, '[]'), 'asegurar', coalesce(j_ase, '[]'), 'concursos', coalesce(j_con, '[]'),
     'ascensos', coalesce(j_asc, '[]'), 'cargos', coalesce(j_car, '[]'), 'grupos', coalesce(j_gru, '[]'), 'viajes', coalesce(j_via, '[]'), 'desactivar', j_des, 'reafiliar', coalesce(j_rea, '[]'), 'subieron', coalesce(j_sub, '[]'), 'por_cargar', coalesce(j_fal, '[]'),
     'cobrar', coalesce(j_cob, '[]'), 'actuar', coalesce(j_act, '[]'), 'avisos', coalesce(j_avi, '{}'),
     'reglas', (select jsonb_object_agg(r.id, r.valor) from ci_reglas r where r.id <> 'empiece_ya') || jsonb_build_object('ediciones', (select jsonb_object_agg(x ->> 'id', x - 'id') from jsonb_array_elements(ci__regla('empiece_ya')) x)));
 
-  -- las personas que salen en algún lado, con quién las patrocina y a quién se le dice lo suyo
+  -- todas las personas, para poder contestar por cualquiera; de las que salen en algún lado, además, a quién se le dice lo suyo y su volumen
   return res || jsonb_build_object('personas', (
     with recursive g as materialized (select * from ci__gente()),
     m as materialized (select distinct (x #>> '{}')::uuid id from jsonb_path_query(res, 'strict $.**') x where jsonb_typeof(x) = 'string' and x #>> '{}' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
@@ -939,13 +1236,24 @@ begin
       select va.id, coalesce(l.avisar_a, g.pat), va.n + 1 from va join lleva l on l.id = va.a join g on g.id = va.a where not l.si and va.n < 15 and coalesce(l.avisar_a, g.pat) is not null),
     dest as materialized (select distinct on (va.id) va.id, va.a from va order by va.id, va.n desc),
     vol as materialized (
-      select coalesce(h.persona_id, t.persona_id) id, coalesce(h.ind, t.ind) ind, h.ppv, h.gpv, h.tov, t.ppv tp, t.gpv tg, t.tov tt from unnest(vh) h full join unnest(vt) t on t.persona_id = h.persona_id and t.ind = h.ind)
-    select jsonb_object_agg(s.id, jsonb_strip_nulls(jsonb_build_object('nombre', g.nombre, 'cod', g.codigo, 'cel', nullif(g.celular, ''), 'pat', g.pat, 't', ci__titulo(g.id, p_ind), 'yo', nullif(g.raiz, false),
+      select coalesce(h.persona_id, t.persona_id) id, coalesce(h.ind, t.ind) ind, h.ppv, h.gpv, h.tov, t.ppv tp, t.gpv tg, t.tov tt from unnest(vh) h full join unnest(vt) t on t.persona_id = h.persona_id and t.ind = h.ind),
+    hist as materialized (select z.persona_id id, jsonb_object_agg(z.ind, z.p) h from (select q.persona_id, q.ind, sum(q.puntos)::int p from ci__pedidos(p_ind - 13, p_ind) q where q.persona_id is not null and q.cuenta in ('segura', 'camino') group by 1, 2) z group by 1),
+    mio as materialized (select x.persona_id id from ci__mios(p_ind) x),
+    ing as materialized (select distinct on (i.persona_id) i.persona_id id, i.fecha from ci_ingresos i order by i.persona_id, i.ind desc),
+    gano as materialized (select w.codigo, max(w.fecha_calificacion) f from eya_asesores w group by 1),
+    eyn as materialized (select distinct on (e.persona_id) e.persona_id id, jsonb_build_object('n', e.nivel, 'en', e.nivel_en) j from unnest(eh) e where e.nivel > 0 and not e.gano_antes order by e.persona_id, e.cohorte desc),
+    ug as materialized (select x.persona_id id, max(x.ind) i from unnest(vh) x where x.gpv > 0 group by 1),
+    act as materialized (select g.id, g.pat from g where not g.raiz and (j_cod #>> array[g.id::text, 'v'])::int >= p_ind),
+    sobre as (select act.id, act.pat p, 1 n from act union all select o.id, g.pat, o.n + 1 from sobre o join g on g.id = o.p where o.n < 30),
+    eq as materialized (select o.p id, count(*)::int n from sobre o where o.p is not null group by 1)
+    select jsonb_object_agg(g.id, jsonb_strip_nulls(jsonb_build_object('nombre', g.nombre, 'cod', g.codigo, 'cel', nullif(g.celular, ''), 'pat', g.pat, 't', nullif(ci__titulo(g.id, p_ind), 0), 'yo', nullif(g.raiz, false),
+             'ing', coalesce(ing.fecha, g.ingreso), 'c', j_cod -> g.id::text, 'mio', case when mio.id is not null then true end, 'g', ug.i, 'eq', eq.n, 'h', hist.h, 'ey', gano.f, 'eyn', eyn.j,
              'llaman', c.llaman, 'nombrar', c.nombrar, 'trato', c.trato, 'gen', c.genero, 'saludo', c.saludo, 'despedida', c.despedida, 'va_a', case when d.a <> s.id then d.a end, 'mueve', c.mueve_equipo, 'nota', c.nota,
              'vol', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ind', v.ind, 'ppv', coalesce(v.ppv, 0), 'gpv', coalesce(v.gpv, 0), 'tov', coalesce(v.tov, 0),
                        'todo', case when (coalesce(v.ppv, 0), coalesce(v.gpv, 0), coalesce(v.tov, 0)) is distinct from (coalesce(v.tp, 0), coalesce(v.tg, 0), coalesce(v.tt, 0)) then jsonb_build_object('ppv', v.tp, 'gpv', v.tg, 'tov', v.tt) end)) order by v.ind desc)
-                       from vol v where v.id = s.id and v.ind > p_ind - 3 and coalesce(v.tt, v.tov, 0) > 0))))
-      from s join g on g.id = s.id left join ci_personas c on c.persona_id = s.id left join dest d on d.id = s.id));
+                       from vol v where v.id = s.id and coalesce(v.tt, v.tov, 0) > 0))))
+      from g left join s on s.id = g.id left join ci_personas c on c.persona_id = s.id left join dest d on d.id = s.id left join ing on ing.id = g.id left join mio on mio.id = g.id left join ug on ug.id = g.id
+      left join eq on eq.id = g.id left join hist on hist.id = g.id left join gano on gano.codigo = g.codigo left join eyn on eyn.id = g.id));
 end $function$;
 
 -- El tablero en filas: una por persona y meta, con lo que tiene, lo que le falta y a quién decírselo. De aquí salen los mensajes y la respuesta del chat.
@@ -988,6 +1296,38 @@ AS $function$
    where (coalesce(p_persona, '') = '' or unaccent_safe(z.p ->> 'nombre') like '%' || unaccent_safe(p_persona) || '%' or unaccent_safe(z.p ->> 'llaman') like '%' || unaccent_safe(p_persona) || '%')
      and (coalesce(p_tema, '') = '' or z.t = p_tema)
    order by z.n
+$function$;
+
+-- Lo que hay que saber de una persona para contestarle. La usa el chat.
+create or replace function ci__ficha(p_nombre text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  -- Lo que hay que saber de una persona para contestarle: puntos, Empiece Ya, ascenso, premios, código y pedidos del período abierto. Hasta 5 que coincidan.
+  with t as materialized (select ci__tablero(ci__vivo()) j),
+  p as materialized (
+    select e.key id, e.value v, (e.value #>> '{c,v}')::int fin, (e.value #>> '{c,t}')::int tiene, (t.j ->> 'ind')::int i
+      from t cross join lateral jsonb_each(t.j -> 'personas') e
+     where btrim(coalesce(p_nombre, '')) <> '' and (select bool_and(clave_nombre(coalesce(e.value ->> 'nombre', '') || ' ' || coalesce(e.value ->> 'llaman', '')) like '%' || w || '%') from regexp_split_to_table(clave_nombre(p_nombre), '\s+') w)
+     order by coalesce((e.value #>> '{c,v}')::int, 0) >= (t.j ->> 'ind')::int desc, e.value ? 'llaman' desc, e.value ->> 'nombre' limit 5)
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+    'persona', p.v ->> 'nombre', 'trato', p.v ->> 'trato', 'titulo', case when coalesce((p.v ->> 't')::int, 0) > 0 then (array['Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver'])[(p.v ->> 't')::int] else 'Asesor' end,
+    'se_afilio', p.v ->> 'ing', 'patrocinador', t.j #>> array['personas', p.v ->> 'pat', 'nombre'], 'en_el_grupo_de_nelson', p.v -> 'mio', 'activos_en_su_equipo', p.v -> 'eq',
+    'codigo', case when p.fin is null then null when p.fin < p.i then jsonb_build_object('activo', false, 'vencio', periodo_inicio(p.fin + 1) - 1)
+                   else jsonb_build_object('activo', true, 'hasta', periodo_inicio(p.fin + 1) - 1, 'tiene', p.tiene, 'le_faltan_para_mantenerlo', greatest(0, (ci__regla('desactivacion') ->> 'ppv')::int - p.tiene), 'revisar_en_back_office', p.v #> '{c,r}') end,
+    'puntos', (select jsonb_agg(jsonb_build_object('periodo', 'P' || periodo_numero((x ->> 'ind')::int), 'personales', x -> 'ppv', 'de_grupo', x -> 'gpv', 'si_se_confirma_lo_pendiente', x -> 'todo')) from jsonb_array_elements(p.v -> 'vol') x),
+    'ventas_personales_por_periodo', p.v -> 'h',
+    'empiece_ya', coalesce((select jsonb_build_object('ya_lo_gano_antes', e -> 'gano_antes', 'hasta', e -> 'hasta', 'nivel_ganado', e -> 'n', 'puntos', e #> '{hoy,ppv}', 'afiliados', jsonb_array_length(e #> '{hoy,af}'), 'le_falta_por_nivel', e #> '{hoy,f}', 'le_falta_si_se_confirma_lo_pendiente', e #> '{todo,f}', 'fecha_en_que_gano', p.v -> 'ey')
+                              from jsonb_array_elements(t.j -> 'empiece') e where e ->> 'p' = p.id limit 1),
+                           case when p.v ? 'ey' or p.v ? 'eyn' then jsonb_build_object('ya_lo_gano', true, 'fecha', p.v -> 'ey', 'nivel', p.v #> '{eyn,n}') else jsonb_build_object('su_plazo_ya_paso', true) end),
+    'ascenso_a_desarrollador', (select jsonb_build_object('de_grupo_en_los_dos_periodos', x #> '{hoy,gpv}', 'personales', x #> '{hoy,ppv}', 'le_falta', x #> '{hoy,f}', 'le_falta_si_se_confirma_lo_pendiente', x #> '{todo,f}') from jsonb_array_elements(t.j -> 'ascensos') x where x ->> 'p' = p.id limit 1),
+    'calificar_en_su_cargo', (select jsonb_build_object('califica', x -> 'ok', 'le_falta', x -> 'f', 'periodo_de_gracia', x -> 'gracia', 'periodos_sin_calificar', x -> 'sin') from jsonb_array_elements(t.j -> 'cargos') x where x ->> 'p' = p.id limit 1),
+    'grupos_para_el_siguiente_titulo', (select jsonb_build_object('tiene', x -> 'ok', 'necesita', x -> 'pide') from jsonb_array_elements(t.j -> 'grupos') x where x ->> 'p' = p.id limit 1),
+    'premios', (select jsonb_agg(jsonb_build_object('concurso', c ->> 'programa', 'premio', c ->> 'premio', 'hasta', c ->> 'hasta', 'ya_lo_gana', f -> 'ok', 'le_falta', coalesce(f #> '{hoy,f}', f #> '{todo,f}'), 'no_participa', f -> 'motivo')) from jsonb_array_elements(t.j -> 'concursos') c cross join jsonb_array_elements(coalesce(c -> 'filas', '[]')) f where f ->> 'p' = p.id),
+    'pedidos', (select jsonb_agg(jsonb_build_object('cliente', q ->> 'cli', 'puntos', q -> 'pts', 'estado', q ->> 'e', 'suma', q ->> 'c' in ('segura', 'camino'), 'fecha', q ->> 'f', 'nota', coalesce(q #>> '{nota,t}', q #>> '{bo,nota}'))) from jsonb_array_elements(t.j -> 'pedidos') q where q ->> 'p' = p.id))))
+    from p cross join t
 $function$;
 
 -- Lo que llama la página. Solo administrador.

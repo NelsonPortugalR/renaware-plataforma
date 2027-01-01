@@ -84,9 +84,30 @@
 
   /* Pestañas */
   .pestanas{position:sticky;top:0;z-index:5;background:var(--fondo);margin:20px -14px 0;padding:0 8px;border-bottom:1px solid var(--borde);
-    display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between}
-  .pestanas a{padding:13px 4px 11px;text-decoration:none;color:var(--suave);font-size:clamp(13px,3.8vw,16px);border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
+    display:flex;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas a{flex:none;padding:13px 4px 11px;text-decoration:none;color:var(--suave);font-size:clamp(13px,3.45vw,16px);border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
   .pestanas a[aria-current]{color:var(--acero);font-weight:700;border-bottom-color:var(--acero-2)}
+
+  /* La meta del período */
+  .objetivos{background:var(--superficie);border:1px solid var(--borde);border-radius:12px;margin-top:10px}
+  .objetivo{padding:13px 14px;border-top:1px solid var(--borde)}
+  .objetivo:first-child{border-top:0}
+  .obj-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .obj-cab h3{font-size:16.5px}
+  .obj-cab .cifra{white-space:nowrap;color:var(--suave);font-size:15.5px}
+  .obj-cab .cifra b{font-size:25px;line-height:1.1;color:var(--tinta)}
+  .objetivo.grande .cifra b{font-size:33px}
+  .objetivo p{margin-top:6px;font-size:15.5px}
+  .objetivo .pila{height:20px;margin:10px 0 8px}
+  .objetivo .bolas{margin-top:9px}
+  .objetivo .bola{width:21px;height:21px}
+  .objetivo.listo .bola.si{background:var(--ok);border-color:var(--ok)}
+  .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .tres > div{border-left:3px solid var(--acero-claro);padding-left:10px}
+  .tres strong{display:block;font-size:25px;line-height:1.1}
+  .tres span{display:block;font-size:14.5px;color:var(--suave)}
+  .destaca{margin-top:12px;padding:9px 12px;border-radius:9px;background:var(--acero-claro);font-size:15.5px}
 
   /* Cuadros de resumen */
   .cuadros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
@@ -153,6 +174,23 @@
   .niveles{margin-top:8px;display:grid;gap:3px;font-size:15.5px}
   .vacio{padding:16px;text-align:center;color:var(--suave)}
 
+  /* Respuestas listas para copiar y códigos por período */
+  .respuesta{padding:12px 14px;border-top:1px solid var(--borde)}
+  .respuesta:first-child{border-top:0}
+  .respuesta h3{font-size:15px;color:var(--suave);font-weight:400}
+  .respuesta .resp{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:3px}
+  .respuesta .resp p{flex:1;white-space:pre-line}
+  .bloque{border:1px solid var(--borde);border-radius:10px;background:var(--superficie);margin-top:10px}
+  .bloque > summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 14px;color:var(--tinta);list-style:none}
+  .bloque > summary::-webkit-details-marker{display:none}
+  .bloque > summary b{font-size:17px}
+  .bloque > summary .cuantos{white-space:nowrap;color:var(--suave);font-size:15px}
+  .bloque > summary .cuantos strong{font-size:21px;color:var(--tinta)}
+  .bloque > summary small{display:block;font-size:14.5px;color:var(--suave)}
+  .bloque[open] > summary{border-bottom:1px solid var(--borde)}
+  .bloque .filas{border:0;border-radius:0 0 10px 10px;margin-top:0}
+  .bloque .resto{padding:10px 14px 12px;border-top:1px solid var(--borde)}
+
   /* Hoja: una persona, un pedido, buscar */
   .hoja{position:fixed;inset:0;z-index:20;background:var(--fondo);overflow:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(40px + env(safe-area-inset-bottom,0px))}
   .hoja:focus{outline:none}
@@ -195,7 +233,7 @@ const SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
 const SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
 const K_STAFF = 'sb-kiexpdaaoegbtesqmaff-auth-token';   // sesión de oficina de la plataforma (mismo dominio)
 const K_COPIA = 'rw_cierre_';                            // última lectura de cada período, solo mientras la pestaña está abierta
-const VISTAS = [['actuar', 'Actuar'], ['empiece', 'Empiece Ya'], ['premios', 'Premios'], ['ascensos', 'Ascensos'], ['pedidos', 'Pedidos']];
+const VISTAS = [['actuar', 'Actuar'], ['empiece', 'Empiece Ya'], ['premios', 'Premios'], ['ascensos', 'Ascensos'], ['pedidos', 'Pedidos'], ['codigos', 'Códigos']];
 const TITULOS = ['Asesor', 'Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver', 'Líder Ejecutivo Gold', 'Líder Ejecutivo Platinum'];
 const ROMANO = ['', 'I', 'II', 'III'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -316,6 +354,21 @@ const conQuien = id => suyos(id) ? 'contigo' : 'con ' + conArt(nom(id));
 const litros = t => t.replace(/(\d(?:\.\d)?) L\b/g, (_, n) => n + (n === '1' ? ' litro' : ' litros')).replace(/ y (Organizador|Juego)/g, ' y el $1').replace(' edición limitada', '');
 const elPremio = t => { t = litros(t); return (/^(bono|viaje|juego|kit|filtro)/i.test(t) ? 'el ' : 'la ') + (/^joyita/i.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)); };
 const P = i => 'P' + ((i % 26) + 1);
+const finDe = i => { const d = dia(D.periodo.desde); d.setDate(d.getDate() + 14 * (i - D.ind) + 13); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const indDe = s => D.ind + Math.floor(entre(D.periodo.desde, s) / 14);
+const fechaLarga = s => fecha(s) + (s.slice(0, 4) === D.hoy.slice(0, 4) ? '' : ' de ' + s.slice(0, 4));
+const esMio = id => !!(D.personas[id] || {}).mio;                       // de su grupo (GPV): hasta quien ya tenía título al empezar el período
+/* Puntaje adicional de hoy: la primera semana del período o un aviso con fechas */
+function extraHoy(){
+  return (D.reglas.puntos_extra || []).map(x => { if (!x.semana) return x; const d = dia(D.periodo.desde), z = n => { const y = new Date(d); y.setDate(y.getDate() + n); return y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0'); };
+    return {pct: x.pct, desde: z(7 * (x.semana - 1)), hasta: z(7 * x.semana - 1)}; }).filter(x => D.periodo.abierto && x.desde <= D.hoy && x.hasta >= D.hoy).sort((a, b) => b.pct - a.pct)[0];
+}
+/* Afiliaciones, ventas por correo y abonos los aprueba Rena Ware en horario de oficina. n: días de oficina que ya pasaron */
+function enOficina(n){
+  const o = D.oficina || {abierta: true}, cuando = o.abierta ? '' : o.atiende === D.hoy ? 'hoy a las 9' : 'el ' + conDia(o.atiende);
+  if (n > 0) return (n === 1 ? 'Ya pasó 1 día' : 'Ya pasaron ' + n + ' días') + ' de oficina: conviene preguntar' + (cuando ? ' ' + cuando : '') + '.';
+  return 'Lo ven en horario de oficina' + (cuando ? ': vuelven ' + cuando : ', de lunes a viernes de 9 a 6') + '.';
+}
 const perEt = () => D.periodo.abierto || D.periodo.anio !== 2026 ? P(D.ind) + '/' + D.periodo.anio : P(D.ind);
 const pedido = k => D.pedidos.find(x => x.k === k);
 const suyos = id => D.personas[id] && D.personas[id].yo;
@@ -393,11 +446,11 @@ function notaPedido(q){
   if (q.nota && q.nota.t) return q.nota.t;
   if (sinSumar(q)) return 'Salió' + (b.desp ? ' el ' + fecha(b.desp) : '') + ', pero el back office todavía no suma sus puntos.';
   if (q.e === 'observado') return b.nota ? 'Créditos: ' + b.nota : 'Créditos lo observó. Hay 14 días para resolverlo.';
-  if (q.c === 'pendiente' && /dep[oó]sito/i.test(b.t || '')) return 'El back office espera que se confirme el depósito.';
-  if (q.e === 'registrado') return 'Registrado ' + hace + ' y todavía sin número de Rena Ware.';
-  if (q.e === 'evaluacion') return 'En evaluación desde ' + hace.replace('hace', 'hace ya') + '.';
-  if (q.e === 'aprobado') return 'Aprobado: falta que lo despachen y lo entreguen.';
-  if (q.e === 'rebotado') return 'En el back office sale «ACH rehusó». Falta confirmar la entrega.';
+  if (q.c === 'pendiente' && /dep[oó]sito/i.test(b.t || '')) return 'El back office espera que se confirme el depósito. ' + enOficina(q.of);
+  if (q.e === 'registrado') return 'Registrado ' + hace + ' y todavía sin número de Rena Ware. ' + enOficina(q.of);
+  if (q.e === 'evaluacion') return 'En evaluación desde ' + hace.replace('hace', 'hace ya') + '. ' + enOficina(q.of);
+  if (q.e === 'aprobado') return 'Aprobado: suma cuando lo despachen.';
+  if (q.e === 'rebotado') return 'Sale «ACH rehusó»: no suma hasta que lo despachen otra vez.';
   if (q.c === 'camino' && q.ind < D.ind) return 'Salió en el ' + P(q.ind) + ' y falta confirmar que lo recibió.';
   return '';
 }
@@ -405,7 +458,7 @@ function notaPedido(q){
 /* ---------- ACTUAR ---------- */
 /* Lo que se repite igual en varias personas va junto, en una sola tarjeta. */
 const JUNTAS = {
-  codigo: {t: 'Afiliados sin código', txt: () => 'Hasta que salgan en el back office, no suman como afiliados.', de: a => 'Se afilió el ' + fechaCorta(a.d.desde) + ' ' + conQuien(a.d.pat)},
+  codigo: {t: 'Afiliados sin código', txt: a => 'Hasta que salgan en el back office, no suman como afiliados. ' + enOficina(a.d.of), de: a => 'Se afilió el ' + fechaCorta(a.d.desde) + ' ' + conQuien(a.d.pat)},
   desactivar: {t: 'Por desactivarse', txt: a => ['Con ', h('strong', {class: 'num'}, mil(a.d.f.ppv) + ' puntos'), ' en ventas personales conservan su código y su equipo.']},
   gracia: {t: 'Período de gracia', txt: a => ['Califican con ', h('strong', {class: 'num'}, faltaTxt(a.d.f)), '.']}};
 function tarjetas(xs){
@@ -436,9 +489,9 @@ function tarjeta(a){
     }
     case 'codigo':
       return caja('Sin código', [h('p', {class: 'falta'}, 'Se afilió el ' + fecha(d.desde) + ' ' + conQuien(d.pat) + '.'),
-        h('p', {class: 'nota'}, 'Hasta que salga en el back office, no suma como afiliado.')], []);
+        h('p', {class: 'nota'}, 'Hasta que salga en el back office, no suma como afiliado. ' + enOficina(d.of))], []);
     case 'desactivar':
-      return caja('Por desactivarse', h('p', {class: 'falta'}, 'Con ', h('strong', {class: 'num'}, mil(d.f.ppv) + ' puntos'), ' en ventas personales conserva su código y su equipo.'));
+      return caja('Por desactivarse', [h('p', {class: 'falta'}, 'Con ', h('strong', {class: 'num'}, mil(d.f.ppv) + ' puntos'), ' en ventas personales conserva su código y su equipo.'), d.tiene ? h('p', {class: 'nota'}, 'Ya tiene ' + mil(d.tiene) + ' de los ' + D.reglas.desactivacion.ppv + ' que pide en 13 períodos.') : null]);
     case 'gracia':
       return caja('Período de gracia', [h('p', {class: 'falta'}, 'Califica con ', h('strong', {class: 'num'}, faltaTxt(d.f)), '.'), siConfirma(d.ft, d.f)]);
     case 'cargo':
@@ -498,21 +551,61 @@ function cuadros(){
   const gan = new Set(), van = [...new Set(D.actuar.filter(a => a.t === 'premio' || a.t === 'viaje').map(a => a.p))];
   D.concursos.forEach(c => (c.filas || []).forEach(f => { if (!f.motivo && f.ok) gan.add(f.p); }));
   const obs = D.pedidos.filter(q => q.c === 'pendiente' && (q.e === 'observado' || q.e === 'rebotado')), pend = D.pedidos.filter(q => q.c === 'pendiente');
-  const mio = D.grupos.find(g => suyos(g.p)), suma = xs => mil(xs.reduce((s, q) => s + q.pts, 0));
-  const c = (n, t, s, v, ancho) => h('a', {class: 'cuadro' + (ancho ? ' ancho' : ''), href: '#' + v}, h('strong', {class: 'num'}, n), h('span', {}, t), h('small', {}, s));
+  const suma = xs => mil(xs.reduce((s, q) => s + q.pts, 0));
+  const c = (n, t, s, v) => h('a', {class: 'cuadro', href: '#' + v}, h('strong', {class: 'num'}, n), h('span', {}, t), h('small', {}, s));
   return h('div', {class: 'cuadros'},
     c(paso.length, 'a un paso de su Empiece Ya', cortes.length ? cortes.map(fin => mayus(fechaCorta(paso.find(e => e.fin === fin).hasta)) + ': ' + varios(paso.filter(e => e.fin === fin).map(e => nom(e.p)), 4)).join('. ') : 'Nadie por ahora', 'empiece'),
     c(asc.length, 'a una venta de ascender', asc.length ? varios(asc.map(a => nom(a.p)), 4) : 'Nadie por ahora', 'ascensos'),
     c(van.length, 'en carrera por un premio', (van.length ? varios(van.map((x, i) => nom(x, i ? 'tú' : 'Tú')), 4) + '. ' : '') + (gan.size ? plural(gan.size, 'persona ya ganó', 'personas ya ganaron') : 'Nadie lo completa todavía'), 'premios'),
-    obs.length ? c(obs.length, obs.length === 1 ? 'pedido por resolver' : 'pedidos por resolver', suma(obs) + ' puntos: ' + varios(obs.map(q => nom(q.p, 'tuyo')), 3), 'pedidos') : c(pend.length, pend.length === 1 ? 'pedido por confirmar' : 'pedidos por confirmar', suma(pend) + ' puntos', 'pedidos'),
-    mio ? c(mio.ok, mio.ok === 1 ? 'de tus grupos ya califica' : 'de tus grupos ya califican', misGrupos(mio, 3), 'ascensos', true) : null);
+    obs.length ? c(obs.length, obs.length === 1 ? 'pedido por resolver' : 'pedidos por resolver', suma(obs) + ' puntos: ' + varios(obs.map(q => nom(q.p, 'tuyo')), 3), 'pedidos') : c(pend.length, pend.length === 1 ? 'pedido por confirmar' : 'pedidos por confirmar', suma(pend) + ' puntos', 'pedidos'));
 }
+/* ---------- SU META: producción total, grupos, Empiece Ya de su grupo y venta personal ---------- */
+function panelMeta(){
+  const p = D.periodo, t = D.totales, m = D.reglas.meta, ab = p.abierto;
+  if (!m) return null;
+  const cuenta = t.entregado + t.camino, todo = cuenta + t.pendiente, tope = Math.max(m.tov, todo), por = n => (n / tope * 100).toFixed(1) + '%', hay = t.pendiente > 0;
+  const seg = (cls, n, txt) => n ? h('span', {class: cls, style: 'width:' + por(n), title: txt + ': ' + mil(n)}) : null, ley = (cls, n, txt) => h('li', {}, h('i', {class: cls}), txt, h('b', {class: 'num'}, mil(n)));
+  const obj = (t, cifra, de, cuerpo, {listo, grande} = {}) => h('div', {class: 'objetivo' + (listo ? ' listo' : '') + (grande ? ' grande' : '')}, h('div', {class: 'obj-cab'}, h('h3', {}, t), h('span', {class: 'cifra num'}, h('b', {}, (listo ? '✓ ' : '') + cifra), ' ' + de)), cuerpo);
+  const puntos = (n, con, de, que) => h('div', {class: 'bolas', role: 'img', 'aria-label': n + ' de ' + de + ' ' + que + (con > n ? '; con lo que está por confirmar, ' + con : '')}, Array.from({length: Math.max(de, n)}, (_, i) => h('span', {class: 'bola' + (i < n ? ' si' : i < con ? ' espera' : '')})));
+  const conLo = (n, con) => con > n ? 'Si se confirma lo pendiente, ' + con + '. ' : '';
+  // grupos
+  const mio = D.grupos.find(g => suyos(g.p)) || {ok: 0, ok_todo: 0, lineas: []};
+  // Empiece Ya de su grupo ganados en este período, y los que están más cerca
+  const ey = D.empiece.filter(e => esMio(e.p) && !e.gano_antes), ya = ey.filter(e => e.n && !e.n_antes && e.en === D.ind), faltaEy = e => { const f = Object.assign({}, ((e.todo || e.hoy).f || [])[0]); delete f.n; return f; };
+  const van = ey.filter(e => !e.n && e.fin >= D.ind).sort((a, b) => esfuerzo(faltaEy(a)) - esfuerzo(faltaEy(b))), conEy = ya.length + van.filter(e => e.todo && e.todo.n).length;
+  // venta personal: en el período, o en promedio con el anterior
+  const v = i => (((D.personas[D.yo] || {}).vol || []).find(x => x.ind === i) || {ppv: 0}), hoy = v(D.ind), antes = v(D.ind - 1).ppv, pide = Math.min(m.ppv, Math.max(0, 2 * m.ppv - antes)), conP = (hoy.todo || hoy).ppv;
+  const porQue = antes > m.ppv ? 'Con los ' + mil(antes) + ' del ' + P(D.ind - 1) + ', este período ' + (ab ? 'pide ' : 'pedía ') + mil(pide) + ' para promediar ' + mil(m.ppv) + '.' : 'En el ' + P(D.ind - 1) + ' hiciste ' + mil(antes) + ': este período ' + (ab ? 'pide' : 'pedía') + ' los ' + mil(m.ppv) + ' completos.';
+  // afiliados nuevos
+  const n = D.nuevos, tuyos = n.filter(x => suyos(x.pat)).length, grupo = n.filter(x => suyos(x.pat) || esMio(x.p)).length, celda = (k, txt) => h('div', {}, h('strong', {class: 'num'}, k), h('span', {}, txt));
+  const of = D.oficial, lp = (D.lecturas || {}).pedidos || (D.lecturas || {}).volumen, bo = ab && lp && lp.ind === D.ind && lp.tov != null ? lp.tov : null, x = extraHoy();
+  return h('section', {class: 'seccion'}, h('h2', {}, ab ? 'Tu meta' : 'Tu meta en el ' + P(D.ind)),
+    x ? h('p', {class: 'destaca'}, 'Hasta el ' + conDia(x.hasta) + ' cada venta suma ' + x.pct + ' % más de puntos.') : null,
+    h('div', {class: 'objetivos'},
+      obj('Producción total', mil(cuenta), 'de ' + mil(m.tov), [
+        h('div', {class: 'pila', role: 'img', 'aria-label': mil(t.entregado) + ' entregados, ' + mil(t.camino) + ' en camino y ' + mil(t.pendiente) + ' por confirmar, de ' + mil(m.tov)},
+          seg('s-entregado', t.entregado, 'Entregados'), seg('s-camino', t.camino, 'En camino'), seg('s-pendiente', t.pendiente, 'Por confirmar'), ab && t.antes_igual ? h('i', {class: 'marca', style: 'left:' + por(t.antes_igual)}) : null),
+        h('ul', {class: 'leyenda'}, ley('s-entregado', t.entregado, 'Entregados'), ley('s-camino', t.camino, 'En camino'), ab || hay ? ley('s-pendiente', t.pendiente, 'Por confirmar') : null, t.caido ? ley('s-caido', t.caido, 'Se cayeron') : null,
+          ab && t.antes_igual ? h('li', {}, h('i', {class: 'raya'}), 'Así iba el ' + P(D.ind - 1), h('b', {class: 'num'}, mil(t.antes_igual))) : null),
+        h('p', {}, cuenta >= m.tov ? 'Llegaste a la meta.' : [ab ? 'Faltan ' : 'Faltaron ', h('strong', {class: 'num'}, mil(m.tov - cuenta)), '.', hay && ab ? ' Si se confirma lo pendiente, ' + mil(Math.max(0, m.tov - todo)) + '.' : ''], ' El ' + P(D.ind - 1) + ' cerró en ' + mil(t.antes) + '.')], {listo: cuenta >= m.tov, grande: true}),
+      obj('Grupos calificados', mio.ok, 'de ' + m.grupos, [puntos(mio.ok, ab ? mio.ok_todo || 0 : 0, m.grupos, 'grupos calificados'),
+        ab && mio.ok < m.grupos ? h('p', {class: 'apoyo'}, conLo(mio.ok, mio.ok_todo), misGrupos(mio, 3), ' ', h('a', {href: '#ascensos'}, 'Ver todos')) : null], {listo: mio.ok >= m.grupos}),
+      obj('Empiece Ya en tu grupo', ya.length, 'de ' + m.empiece_ya, [puntos(ya.length, ab ? conEy : 0, m.empiece_ya, 'Empiece Ya'),
+        ya.length ? h('p', {}, (ya.length === 1 ? 'Lo ganó ' : 'Lo ganaron ') + lista(ya.map(e => conArt(nom(e.p)))) + '.') : null,
+        ab && ya.length < m.empiece_ya ? h('p', {class: 'apoyo'}, conLo(ya.length, conEy), van.length ? 'Lo más cerca: ' + van.slice(0, 3).map(e => nom(e.p) + ', ' + faltaTxt(faltaEy(e)).replace(' en ventas personales', '') + (e.todo ? ' si se confirma su pedido' : '') + ' (' + fechaCorta(e.hasta) + ')').join('; ') + '. ' : 'Nadie de tu grupo tiene el suyo abierto. ', h('a', {href: '#empiece'}, 'Ver todos')) : null], {listo: ya.length >= m.empiece_ya}),
+      obj('Tu venta personal', mil(hoy.ppv), pide ? 'de ' + mil(pide) : '', h('p', {class: hoy.ppv >= pide ? 'apoyo' : ''}, hoy.ppv >= pide ? '' : [ab ? 'Te faltan ' : 'Te faltaron ', h('strong', {class: 'num'}, mil(pide - hoy.ppv)), conP >= pide && ab ? ', que completas si se confirma lo pendiente. ' : '. '], porQue), {listo: hoy.ppv >= pide}),
+      h('div', {class: 'objetivo'}, h('h3', {}, 'Afiliados nuevos'), h('div', {class: 'tres'}, celda(tuyos, 'Tuyos'), celda(grupo, 'De tu grupo'), celda(n.length, 'En total')),
+        h('p', {class: 'apoyo'}, 'Tu grupo incluye los tuyos. ' + (t.sin_codigo ? plural(t.sin_codigo, 'todavía no tiene', 'todavía no tienen') + ' código. ' : '') + 'En el ' + P(D.ind - 1) + (ab ? ' fueron ' : ' habían sido ') + t.antes_nuevos + '.'))),
+    h('div', {class: 'pie-periodo'}, h('span', {}, of ? (of.tov === cuenta ? '✓ Igual que en el back office.' : 'El back office cerró en ' + mil(of.tov) + ': la diferencia son pedidos que cambiaron después.') : bo != null ? (bo === cuenta ? '✓ Igual que en el back office, leído el ' + cuandoHora(lp.en) : 'El back office sumaba ' + mil(bo) + ' cuando se leyó, el ' + cuandoHora(lp.en)) : ab ? 'El back office de este período todavía no se ha leído.' : 'Datos del ' + cuando(D.generado) + '.'),
+      h('button', {class: 'enlace', type: 'button', onclick: () => cargar(true)}, 'Actualizar')));
+}
+const esfuerzo = f => Math.max(f.ppv || 0, f.gpv || 0) / 1000 + (f.af || 0) * .5 + (f.ey || 0) * 1.75 + (f.asc ? 3.5 : 0);
 /* De sus grupos depende con qué título le pagan a Nelson */
 const LINEA = g => g.lineas.filter(l => !l.ok);
 function misGrupos(g, n){ return 'Lo más cerca: ' + LINEA(g).slice(0, n).map(l => camino(l).replace(/: (calificar|ascender) con (.*?) puntos de grupo.*$/, ', $2')).join('; ') + '.'; }
 /* Lo que el tablero no puede saber solo: se carga en cada período */
 function porCargar(){
-  const xs = (D.por_cargar || []).map(x => ({
+  const xs = (D.por_cargar || []).filter(x => x.t !== 'patrocinador').map(x => ({
     cierre: () => 'El cierre del ' + P(x.ind) + ': puntos finales, afiliados, títulos y por desactivarse.',
     concursos: () => 'Los concursos del ' + P(x.ind) + '.',
     bases: () => 'Las bases nuevas del Empiece Ya.',
@@ -524,7 +617,7 @@ function vistaActuar(){
   if (!D.periodo.abierto) return vistaResultado();
   const g = n => tarjetas(D.actuar.filter(a => a.g === n));
   const sec = (clave, t, s, xs, n) => xs.length ? h('section', {class: 'seccion'}, h('h2', {}, t), h('p', {class: 'apoyo'}, s), h('ul', {class: 'lista'}, verMas(clave, xs, n))) : null;
-  const out = [porCargar(), cuadros(),
+  const out = [panelMeta(), porCargar(), cuadros(),
     sec('a1', 'Se puede perder', 'Lo que se cae si nadie lo mueve.', g(1), 7),
     sec('a2', D.periodo.extra ? 'Se cierra el ' + corte(D.periodo) : 'Se cierra el ' + fecha(D.periodo.hasta), 'De lo que necesita menos a lo que necesita más.', g(2), 7),
     sec('a3', 'Sigue abierto después', 'Con plazo más allá de este período.', g(3), 4)];
@@ -538,7 +631,7 @@ function vistaResultado(){
   D.concursos.forEach(c => (c.filas || []).forEach(f => { if (f.ok && !f.motivo && (c.computo === 'por_periodo' || c.fin === D.ind)) con.push([c, f]); }));
   const fila = (id, que, det, falta) => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que'}, que)), det ? h('p', {class: 'apoyo chico'}, det) : null, falta ? h('p', {class: 'chico'}, estado({e: 'despachado'}), ' ' + falta) : null);
   const sin = id => (D.asegurar.find(x => x.p === id) ? 'Depende de un pedido que faltaba entregar. El plazo era el ' + fecha(D.periodo.entrega) + '.' : '');
-  return [h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron su Empiece Ya'), ey.length ? h('div', {class: 'filas'}, ey.map(e => fila(e.p, 'Nivel ' + ROMANO[e.n], (e.n_antes ? 'Sube desde el nivel ' + ROMANO[e.n_antes] + '. ' : '') + mil(e.hoy.ppv) + ' puntos y ' + plural(e.hoy.af.length, 'afiliado', 'afiliados') + '. Se afilió ' + conQuien(e.pat) + '.', sin(e.p)))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+  return [panelMeta(), h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron su Empiece Ya'), ey.length ? h('div', {class: 'filas'}, ey.map(e => fila(e.p, 'Nivel ' + ROMANO[e.n], (e.n_antes ? 'Sube desde el nivel ' + ROMANO[e.n_antes] + '. ' : '') + mil(e.hoy.ppv) + ' puntos y ' + plural(e.hoy.af.length, 'afiliado', 'afiliados') + '. Se afilió ' + conQuien(e.pat) + '.', sin(e.p)))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
     h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron un concurso'), con.length ? h('div', {class: 'filas'}, con.map(([c, f]) => fila(f.p, mayus(c.corto), c.programa + ', ' + c.cat.toLowerCase() + '.', f.firme ? '' : 'Falta confirmar la entrega de sus pedidos.'))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
     h('section', {class: 'seccion'}, h('h2', {}, 'Ascendieron'), (D.subieron || []).length ? h('div', {class: 'filas'}, D.subieron.map(x => fila(x.p, TITULOS[x.a], '', ''))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
     D.pedidos.some(q => q.c === 'camino') ? h('section', {class: 'seccion'}, h('h2', {}, 'Faltaban entregar'), h('div', {class: 'filas'}, D.pedidos.filter(q => q.c === 'camino').map(filaPedido))) : null];
@@ -671,7 +764,7 @@ function seccionMisGrupos(){
   if (!mio) return null;
   const xs = mio.lineas.filter(l => l.ok || mayor(l.caminos[0].f) <= 2700), esc = Object.entries(D.reglas.grupos || {}).map(([t, n]) => [Number(t), n]).concat([[5, 4]]);
   return h('section', {class: 'seccion'}, h('h2', {}, 'Tus grupos calificados'),
-    h('p', {class: 'falta', style: 'margin-top:4px'}, h('strong', {}, mio.ok), ' en este período.'),
+    h('p', {class: 'falta', style: 'margin-top:4px'}, h('strong', {}, mio.ok), (D.reglas.meta ? ' de ' + D.reglas.meta.grupos : '') + ' en este período.'),
     h('p', {class: 'apoyo chico'}, D.oficial_antes && D.oficial_antes.pagado != null ? 'En el ' + P(D.ind - 1) + ' te pagaron como ' + TITULOS[D.oficial_antes.pagado] + '. ' : '', 'Según tus últimos cierres, con 1 grupo te pagan como Líder; ' + esc.filter(x => x[1] > 1).map(([t, n]) => 'con ' + n + ', como ' + TITULOS[t]).join('; ') + '.'),
     xs.length ? h('div', {class: 'filas'}, xs.map(l => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(l.linea, 'Línea ' + deQuien(l.linea)), h('span', {class: 'item-que'}, l.ok ? '✓ Calificada' : '')), l.ok ? null : h('p', {class: 'chico'}, mayus(camino(l)) + '.')))) : null);
 }
@@ -687,6 +780,7 @@ function vistaAscensos(){
   if (!D.periodo.abierto) return ascensosCerrado();
   const um = (D.reglas.avisos || {}).gpv_para_ascenso || 1250, out = [];
   const cerca = D.ascensos.filter(a => Math.max(a.hoy.gpv, a.todo ? a.todo.gpv : 0) >= um), lejos = D.ascensos.filter(a => !cerca.includes(a));
+  out.push(seccionMisGrupos());
   out.push(h('section', {class: 'seccion'}, h('h2', {}, 'A Desarrollador de Equipo'),
     h('p', {class: 'apoyo'}, 'Suma el ' + P(D.ind - 1) + ' y el ' + P(D.ind) + ': ' + mil(D.reglas.ascenso_de.A.gpv) + ' de grupo con ' + mil(D.reglas.ascenso_de.A.ppv) + ' suyos, o ' + mil(D.reglas.ascenso_de.B.gpv) + ' con ' + mil(D.reglas.ascenso_de.B.ppv) + '.'),
     cerca.length ? h('div', {class: 'filas'}, cerca.map(filaAscenso)) : h('p', {class: 'vacio'}, 'Nadie llega a ' + mil(um) + ' puntos de grupo todavía.'),
@@ -705,18 +799,48 @@ function vistaAscensos(){
       c.todo && c.todo.ok && !c.ok ? h('p', {class: 'chico'}, 'Califica si se confirma lo pendiente.') : null,
       h('p', {class: 'apoyo chico'}, c.gracia ? 'Está en su período de gracia.' : c.mocion ? 'Está en moción: necesita el puntaje de ascenso.' : c.sin === 2 ? 'Es su tercer período sin calificar: el del aviso.' : c.sin ? 'Lleva ' + plural(c.sin, 'período', 'períodos') + ' sin calificar.' : ''))))));
 
-  out.push(seccionMisGrupos());
-  const des = D.desactivar || {avisar: []};
-  if (des.total) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Por desactivarse'), h('p', {class: 'apoyo'}, 'Pierden su código al cerrar el ' + P(D.ind) + ' si no llegan a ' + D.reglas.desactivacion.ppv + ' puntos en ventas personales.'),
-    des.avisar.length ? h('div', {class: 'filas'}, des.avisar.map(d => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(d.p), h('span', {class: 'item-que num'}, d.falta ? 'le faltan ' + d.falta : '✓ Ya se mantiene')), h('p', {class: 'apoyo chico'}, 'Tuvo puntos de grupo en el ' + P(d.ultimo) + '.')))) : null,
-    des.callar ? h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'Otras ' + des.callar + ' no tienen puntos de grupo en 6 períodos: se avisa después del cierre, cuando se pueden volver a afiliar.') : null));
+  return out;
+}
+
+/* ---------- CÓDIGOS: quién se desactiva, en este período y en los que vienen ---------- */
+function filaCodigo(id){
+  const p = D.personas[id], c = p.c, pide = D.reglas.desactivacion.ppv, xs = [];
+  if (c.t) xs.push('Tiene ' + mil(c.t) + ' de ' + pide);
+  xs.push(c.u != null ? 'Última venta' + ((p.h || {})[c.u] ? ': ' + mil(p.h[c.u]) : '') + ' en el ' + P(c.u) + ' (' + MESES[dia(finDe(c.u)).getMonth()] + (finDe(c.u).slice(0, 4) === D.hoy.slice(0, 4) ? '' : ' de ' + finDe(c.u).slice(0, 4)) + ')' : 'Sin ventas');
+  if (p.eq) xs.push(plural(p.eq, 'persona activa', 'personas activas') + ' en su equipo');
+  const listo = c.tt >= pide;
+  return h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que num'}, c.t >= pide ? '✓ Ya se mantiene' : 'le faltan ' + mil(pide - c.t))),
+    h('p', {class: 'apoyo chico'}, xs.join(' · ') + '.' + (p.pat ? ' Se afilió ' + conQuien(p.pat) + '.' : '')), listo && c.t < pide ? h('p', {class: 'chico'}, 'Se mantiene si se confirma su pedido.') : null,
+    c.r ? h('p', {class: 'chico'}, 'Revísala en el back office: por sus pedidos ya habría vencido, y sigue activa.') : null);
+}
+function vistaCodigos(){
+  const pide = D.reglas.desactivacion.ppv, act = Object.entries(D.personas).filter(([, p]) => !p.yo && p.c && p.c.v >= D.ind), de = i => act.filter(([, p]) => p.c.v === i);
+  const peso = ([, p]) => (p.g ? 1e6 * (p.g - D.ind + 10) : 0) + (p.eq || 0) * 1e3 + (p.c.t || 0), ordena = xs => xs.slice().sort((a, b) => peso(b) - peso(a) || a[1].nombre.localeCompare(b[1].nombre)).map(x => x[0]);
+  const importa = ([, p]) => p.g || p.eq || p.c.t, N = 6, cuenta = (a, b) => act.filter(([, p]) => p.c.v >= a && p.c.v <= b).length, out = [];
+  out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Quién se desactiva'), h('p', {class: 'apoyo'}, 'El código se pierde al cerrar un período con menos de ' + pide + ' puntos en ventas personales en los últimos 13.'),
+    h('div', {class: 'tres'}, [[act.length, 'Con código activo'], [cuenta(D.ind, D.ind), D.periodo.abierto ? 'Se vencen en este' : 'Se vencían en este'], [cuenta(D.ind + 1, D.ind + 3), 'En los 3 siguientes']].map(([k, x]) => h('div', {}, h('strong', {class: 'num'}, k), h('span', {}, x))))));
+  const bloque = (i, abierto) => {
+    const xs = de(i), a = ordena(xs.filter(importa)), b = ordena(xs.filter(x => !importa(x))), fin = finDe(i);
+    if (!xs.length) return null;
+    return h('details', {class: 'bloque', open: abierto}, h('summary', {}, h('span', {}, h('b', {}, P(i) + ' · ' + fecha(fin)), h('small', {}, a.length ? plural(a.length, 'con equipo, grupo o puntos', 'con equipo, grupo o puntos') : 'Ninguna con equipo')), h('span', {class: 'cuantos'}, h('strong', {class: 'num'}, xs.length), xs.length === 1 ? ' persona' : ' personas')),
+      a.length ? h('div', {class: 'filas'}, verMas('k-' + i, a.map(filaCodigo), 8)) : null,
+      b.length ? h('div', {class: 'resto'}, h('p', {class: 'apoyo chico'}, (a.length ? 'Las demás' : 'Todas') + ', sin equipo ni puntos en los últimos 13 períodos' + (i === D.ind ? ': se les avisa después del cierre, cuando se pueden volver a afiliar.' : ':')),
+        h('p', {class: 'chico', style: 'margin-top:4px'}, b.map((id, k) => [k ? ', ' : '', btnEnlace(id)]), '.')) : null);
+  };
+  out.push(...Array.from({length: N}, (_, k) => bloque(D.ind + k, k === 0)));
+  const lejos = [...new Set(act.map(([, p]) => p.c.v))].filter(i => i >= D.ind + N).sort((a, b) => a - b);
+  if (lejos.length) out.push(h('details', {}, h('summary', {}, 'Más adelante'), lejos.map(i => bloque(i))));
   if (D.reafiliar.length) {
     const por = new Map(); D.reafiliar.forEach(r => { const d = (D.personas[r.p] || {}).va_a || r.pat; if (!por.has(d)) por.set(d, []); por.get(d).push(r.p); });
     out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Se pueden volver a afiliar'), h('p', {class: 'apoyo'}, plural(D.reafiliar.length, 'persona perdió', 'personas perdieron') + ' su código al cerrar el ' + P(D.ind - 1) + '. Cuentan como afiliados nuevos.'),
-      h('details', {}, h('summary', {}, 'Ver la lista por patrocinador'), h('div', {class: 'filas'}, [...por].sort((a, b) => b[1].length - a[1].length).map(([pat, ps]) => h('div', {class: 'fila'}, h('strong', {}, mayus(suyos(pat) ? 'contigo' : nom(pat))), ps.map(x => h('p', {class: 'chico'}, titulo(D.personas[x].nombre) + (D.personas[x].cel ? ' · ' + D.personas[x].cel : '')))))))));
+      h('details', {}, h('summary', {}, 'Ver la lista por patrocinador'), h('div', {class: 'filas'}, [...por].sort((a, b) => b[1].length - a[1].length).map(([pat, ps]) => h('div', {class: 'fila'}, h('strong', {}, mayus(suyos(pat) ? 'contigo' : nom(pat))), ps.map(x => h('p', {class: 'chico'}, btnEnlace(x, titulo(D.personas[x].nombre)), D.personas[x].cel ? ' · ' + D.personas[x].cel : ''))))))));
   }
+  const sin = (D.por_cargar || []).find(x => x.t === 'patrocinador');
+  if (sin) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Falta saber quién los afilió'), h('p', {class: 'apoyo'}, 'Están activos, pero en el sistema no tienen patrocinador. Díselo a Claude en el chat y queda completo.'),
+    h('p', {class: 'chico', style: 'margin-top:6px'}, sin.quienes.map((id, k) => [k ? ', ' : '', btnEnlace(id, titulo(D.personas[id].nombre))]), '.')));
   return out;
 }
+const btnEnlace = (id, t) => h('button', {class: 'enlace', type: 'button', style: 'padding:3px 0', onclick: () => abrirHoja('persona', id)}, t || nom(id));
 
 /* ---------- PEDIDOS ---------- */
 function filaPedido(q){
@@ -735,7 +859,7 @@ function vistaPedidos(){
     g('Entregados', 'Puntos seguros.', q => q.c === 'segura'),
     g('Se cayeron', 'Rechazados o cancelados: se quitaron de todas las cuentas.', q => q.c === 'no')].filter(Boolean);
   if (D.pedidos.some(q => q.est)) out.push(h('p', {class: 'apoyo chico', style: 'margin-top:14px'}, '* Puntos estimados con la lista de precios y el puntaje extra de esos días, hasta que salgan en el back office.'));
-  if (D.nuevos.length) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Afiliados del período · ' + D.nuevos.length), h('div', {class: 'filas'}, D.nuevos.map(n => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(n.p), h('span', {class: 'item-que'}, fechaCorta(n.f))), h('p', {class: 'apoyo chico'}, 'Se afilió ' + conQuien(n.pat) + '. ' + (n.ok ? 'Ya tiene código.' : 'Falta su código: todavía no suma.')))))));
+  if (D.nuevos.length) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Afiliados del período · ' + D.nuevos.length), h('div', {class: 'filas'}, D.nuevos.map(n => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(n.p), h('span', {class: 'item-que'}, fechaCorta(n.f))), h('p', {class: 'apoyo chico'}, 'Se afilió ' + conQuien(n.pat) + (suyos(n.pat) ? '' : esMio(n.p) ? ', en tu grupo' : ', en otro grupo') + '. ' + (n.ok ? 'Ya tiene código.' : 'Falta su código: todavía no suma.')))))));
   return out.length ? out : h('p', {class: 'vacio'}, 'No hay pedidos en este período.');
 }
 
@@ -743,27 +867,14 @@ function vistaPedidos(){
 /* Hasta el corte real, lo pendiente todavía puede contar en el período que cerró */
 const corte = p => { const [d, t] = p.corte.split('T'), h = Number(t.slice(0, 2)); return conDia(d).replace(/ de .*/, '') + ' a las ' + (h % 12 || 12) + ':' + t.slice(3, 5) + (h < 12 ? ' a. m.' : ' p. m.'); };
 function cabecera(corta){
-  const p = D.periodo, t = D.totales, cuenta = t.entregado + t.camino, todo = cuenta + t.pendiente, tope = Math.max(todo, t.antes, 1);
+  const p = D.periodo, t = D.totales, cuenta = t.entregado + t.camino;
   const sel = h('select', {'aria-label': 'Período', onchange: ev => { elegido = Number(ev.target.value) === D.vivo ? null : Number(ev.target.value); cargar(); }},
     D.periodos.map(x => h('option', {value: x.ind, selected: x.ind === D.ind}, 'P' + x.n + ' · al ' + fechaCorta(x.hasta))));
   const q = p.quedan, dias = !p.abierto ? 'Cerró el ' + fecha(p.hasta) : p.extra ? 'Últimas horas' : q === 0 ? 'Hoy cierra' : q === 1 ? 'Queda 1 día' : 'Quedan ' + q + ' días';
-  const seg = (cls, n, txt) => n ? h('span', {class: cls, style: 'width:' + (n / tope * 100).toFixed(1) + '%', title: txt + ': ' + mil(n)}) : null;
-  const ley = (cls, n, txt) => h('li', {}, h('i', {class: cls}), txt, h('b', {class: 'num'}, mil(n)));
-  if (corta) return [h('div', {class: 'reloj'}, h('p', {class: 'dias'}, dias), sel), h('p', {class: 'apoyo chico num', style: 'margin-top:8px'}, mil(cuenta) + ' puntos ' + (p.abierto ? 'ya cuentan' : 'en total') + (t.pendiente ? ' y ' + mil(t.pendiente) + ' están por confirmar' : '') + '.')];
-  const of = D.oficial, lp = (D.lecturas || {}).pedidos || (D.lecturas || {}).volumen, bo = p.abierto && lp && lp.ind === D.ind && lp.tov != null ? lp.tov : null;
+  if (corta) return [h('div', {class: 'reloj'}, h('p', {class: 'dias'}, dias), sel), h('p', {class: 'apoyo chico num', style: 'margin-top:8px'}, mil(cuenta) + (D.reglas.meta ? ' de ' + mil(D.reglas.meta.tov) : '') + ' puntos' + (t.pendiente ? ', y ' + mil(t.pendiente) + ' por confirmar' : '') + '.')];
   return [h('div', {class: 'reloj'}, h('p', {class: 'dias'}, dias), sel),
     p.abierto ? h('div', {class: 'franja', role: 'img', 'aria-label': 'Día ' + p.dia + ' de 14'}, Array.from({length: 14}, (_, i) => h('span', {class: 'dia' + (i + 1 < p.dia ? ' pasado' : i + 1 === p.dia ? ' hoy' : '')}))) : null,
-    h('p', {class: 'apoyo chico'}, p.extra ? 'Cerró el ' + fecha(p.hasta) + ', pero lo que está por confirmar todavía cuenta hasta el ' + corte(p) : p.abierto ? 'Cierra el ' + conDia(p.hasta) + '; el corte real es el ' + corte(p) + ' Se puede entregar hasta el ' + fecha(p.entrega) + '.' : 'Del ' + fecha(p.desde) + ' al ' + fecha(p.hasta) + '. Se entregaba hasta el ' + fecha(p.entrega) + '.'),
-    h('div', {class: 'puntos'}, h('p', {class: 'grande num'}, mil(cuenta), ' ', h('small', {}, p.abierto ? 'puntos ya cuentan' : 'puntos')),
-      h('div', {class: 'pila', role: 'img', 'aria-label': mil(t.entregado) + ' entregados, ' + mil(t.camino) + ' en camino y ' + mil(t.pendiente) + ' por confirmar. El período pasado cerró en ' + mil(t.antes)},
-        seg('s-entregado', t.entregado, 'Entregados'), seg('s-camino', t.camino, 'En camino'), seg('s-pendiente', t.pendiente, 'Por confirmar'), p.abierto && t.antes_igual ? h('i', {class: 'marca', style: 'left:' + (t.antes_igual / tope * 100).toFixed(1) + '%'}) : null),
-      h('ul', {class: 'leyenda'}, ley('s-entregado', t.entregado, 'Entregados'), ley('s-camino', t.camino, 'En camino'), p.abierto || t.pendiente ? ley('s-pendiente', t.pendiente, 'Por confirmar') : null, t.caido ? ley('s-caido', t.caido, 'Se cayeron') : null,
-        p.abierto && t.antes_igual ? h('li', {}, h('i', {class: 'raya'}), 'Así iba el ' + P(D.ind - 1), h('b', {class: 'num'}, mil(t.antes_igual))) : null),
-      h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'El ' + P(D.ind - 1) + ' cerró en ' + mil(t.antes) + '. ',
-        (p.abierto ? 'En este van ' : 'Hubo ') + plural(t.nuevos, 'afiliado', 'afiliados') + (t.sin_codigo ? ' (' + t.sin_codigo + ' sin código)' : '') + ' y ' + plural(t.vendieron, 'persona con venta', 'personas con venta') + '.'),
-      of ? h('p', {class: 'apoyo chico'}, of.tov === cuenta ? '✓ Igual que en el back office.' : 'El back office cerró en ' + mil(of.tov) + ': la diferencia son pedidos que cambiaron después.') : bo != null ? h('p', {class: 'apoyo chico'}, bo === cuenta ? '✓ Igual que en el back office.' : 'Cuando se leyó, el back office sumaba ' + mil(bo) + '.') : null),
-    h('div', {class: 'pie-periodo'}, h('span', {}, p.abierto ? 'Ventas de la plataforma, al momento. ' + (lp && lp.ind >= D.ind ? 'Back office, leído el ' + cuandoHora(lp.en) : 'El back office de este período todavía no se ha leído.') : 'Datos del ' + cuando(D.generado) + '.'),
-      h('button', {class: 'enlace', type: 'button', onclick: () => cargar(true)}, 'Actualizar'))];
+    h('p', {class: 'apoyo chico'}, p.extra ? 'Cerró el ' + fecha(p.hasta) + ', pero lo que está por confirmar todavía cuenta hasta el ' + corte(p) : p.abierto ? 'Cierra el ' + conDia(p.hasta) + '; el corte real es el ' + corte(p) + ' Se puede entregar hasta el ' + fecha(p.entrega) + '.' : 'Del ' + fecha(p.desde) + ' al ' + fecha(p.hasta) + '. Se entregaba hasta el ' + fecha(p.entrega) + '.')];
 }
 
 /* ---------- pintar ---------- */
@@ -774,10 +885,11 @@ function ruta(){
 let vistaPintada = null;
 function pintar(subir){
   if (!D) return;
-  const {v} = ruta(), cuerpo = {actuar: vistaActuar, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos}[v];
+  const {v} = ruta(), cuerpo = {actuar: vistaActuar, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos, codigos: vistaCodigos}[v];
   const nav = h('nav', {class: 'pestanas', 'aria-label': 'Qué ver'}, VISTAS.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, id === 'actuar' && !D.periodo.abierto ? 'Resultado' : t)));
   app.replaceChildren(h('div', {id: 'periodo'}, cabecera(v !== 'actuar')), nav, h('div', {id: 'vista'}, cuerpo()));
   document.title = (VISTAS.find(x => x[0] === v)[1]) + ' · Cierre ' + perEt();
+  const actual = nav.querySelector('[aria-current]'); if (actual && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = actual.offsetLeft - nav.clientWidth / 2 + actual.offsetWidth / 2;
   if (subir && vistaPintada !== v) { const y = nav.offsetTop; if (window.scrollY > y) window.scrollTo(0, y); }
   vistaPintada = v;
 }
@@ -834,18 +946,67 @@ function pintarHoja(){
 }
 const cabHoja = (t, s) => h('div', {class: 'hoja-cab'}, h('div', {}, h('h2', {id: 'hoja-titulo'}, t), s ? h('p', {class: 'apoyo'}, s) : null), h('button', {class: 'icono cerrar', type: 'button', onclick: cerrarHoja}, 'Cerrar'));
 
+/* Lo que más le preguntan, ya contestado con sus datos y en su trato: [a|b] es «tú» o «usted» */
+function respuestas(id){
+  const p = D.personas[id], xs = [], c = p.c, pide = D.reglas.desactivacion.ppv, activo = !c || c.v >= D.ind, fin = fecha(D.periodo.hasta), t = p.t || 0;
+  const v = i => (p.vol || []).find(x => x.ind === i) || {ppv: 0, gpv: 0}, h1 = v(D.ind), h0 = v(D.ind - 1), de = x => x.ppv ? mil(x.ppv) + ' puntos en ventas personales' + (x.gpv > x.ppv ? ' y ' + mil(x.gpv) + ' de grupo' : '') : mil(x.gpv) + ' puntos de grupo';
+  const e = D.empiece.find(x => x.p === id), m = {tuyo: true}, tuyos = s => s.replace(/ tuyos\)/g, ' [tuyos|suyos])'), falta = (f, o) => tuyos(faltaTxt(f, Object.assign({}, m, o)));
+  const ult = c && c.u != null && c.u < D.ind - 1 ? ' [Tu|Su] última venta fue en el periodo que cerró el ' + fechaLarga(finDe(c.u)) + ((p.h || {})[c.u] ? ': ' + mil(p.h[c.u]) + ' puntos' : '') + '.' : '';
+  if (activo) xs.push(['¿Cuántos puntos tengo?', (h1.ppv || h1.gpv ? 'En este periodo [llevas|lleva] ' + de(h1) + '.' : 'En este periodo todavía no [tienes|tiene] puntos.') + (h1.todo ? ' Si se confirma lo pendiente, [llegas|llega] a ' + de(h1.todo) + '.' : '') + (h0.ppv || h0.gpv ? ' En el pasado [hiciste|hizo] ' + de(h0) + '.' : ult)]);
+  // Empiece Ya: si está a tiempo, si ya lo ganó y si puede ganarlo
+  const eds = Object.values(D.reglas.ediciones || {}), desde = eds.map(x => x.excluye_desde || '').sort().pop() || '2024-01-01', gano = p.ey && p.ey >= desde, conBases = p.ing && eds.some(x => x.desde && x.desde <= p.ing);
+  if (!activo) xs.push(['¿Puedo volver? ¿Y el Empiece Ya?', '[Tu|Su] código ya venció. Sí [puedes|puede] volver a [afiliarte|afiliarse], y [entras|entra] como persona nueva. ' + (gano || p.eyn ? 'El Empiece Ya ya lo [ganaste|ganó]' + (p.ey ? ' el ' + fechaLarga(p.ey) : '') + ', así que [correrías|correría] por los concursos del periodo.' : 'También [podrías|podría] ganar [tu|su] Empiece Ya.')]);
+  else if (e && e.gano_antes) xs.push(['¿Puedo ganar el Empiece Ya?', 'El Empiece Ya se gana una sola vez, y [tú ya lo ganaste|usted ya lo ganó]' + (p.ey ? ' el ' + fechaLarga(p.ey) : '') + '. Ahora [corres|corre] por los concursos del periodo.']);
+  else if (e) {
+    const f = Object.assign({}, e.hoy.f[0]), n = f.n, ft = e.todo ? Object.assign({}, (e.todo.f || [])[0]) : null, d = entre(D.hoy, e.hasta); delete f.n; if (ft) delete ft.n;
+    xs.push([e.n ? '¿Qué me falta para el nivel ' + ROMANO[n || 3] + '?' : '¿Qué me falta para mi Empiece Ya?', (e.n ? 'Ya [ganaste|ganó] el nivel ' + ROMANO[e.n] + '! ' : '') + (n ? 'Para ' + (e.n ? 'el nivel ' + ROMANO[n] : 'ganar [tu|su] Empiece Ya') + ' [te|le] ' + faltaVerbo(f) + ' ' + falta(f) + ', hasta el ' + fecha(e.hasta) + (d >= 0 ? ' (' + (d === 0 ? 'es hoy' : d === 1 ? 'queda 1 día' : 'quedan ' + d + ' días') + ')' : '') + '.' + (e.n ? '' : conQue(f.ppv)) : 'Ya [completaste|completó] los tres niveles!')
+      + (ft && e.todo.n > e.n ? ' Si se confirma lo pendiente, ya lo [ganas|gana].' : ft && !nada(ft) && !igual(ft, f) ? ' Si se confirma lo pendiente, solo [te|le] ' + faltaVerbo(ft) + ' ' + falta(ft) + '.' : '')]);
+  } else if (gano || p.eyn) xs.push(['¿Ya gané mi Empiece Ya?', 'Sí, [lo ganaste|lo ganó]' + (p.ey ? ' el ' + fechaLarga(p.ey) : ' en el periodo que cerró el ' + fechaLarga(finDe(p.eyn.en))) + (p.eyn ? ', nivel ' + ROMANO[p.eyn.n] : '') + '. Se gana una sola vez: ahora [corres|corre] por los concursos del periodo.']);
+  else if (p.ing && !p.yo) xs.push(['¿Puedo ganar el Empiece Ya?', 'El Empiece Ya se gana en los 3 primeros periodos, y [tú te afiliaste|usted se afilió] el ' + fechaLarga(p.ing) + ': ese plazo ' + (conBases ? 'terminó el ' + fechaLarga(finDe(indDe(p.ing) + 2)) : 'ya pasó') + '. Ahora [corres|corre] por los concursos del periodo.']);
+  // ascenso y cargo
+  const a = D.ascensos.find(x => x.p === id), g = D.grupos.find(x => x.p === id), car = D.cargos.find(x => x.p === id), A = D.reglas.ascenso_de.A;
+  if (activo && !t) {
+    const f = a && a.hoy.f, ft = a && a.todo && a.todo.f;
+    xs.push(['¿Qué me falta para ascender?', a && nada(f) ? 'Ya [tienes|tiene] el puntaje para Desarrollador de Equipo! Solo falta que se entreguen los pedidos.' : a ? 'Para Desarrollador de Equipo [te|le] faltan ' + falta(f, {grupo: true}) + ', hasta el ' + fin + '. Cuenta lo de este periodo y el pasado.' + (ft && nada(ft) ? ' Si se confirma lo pendiente, ya [asciendes|asciende].' : '')
+      : 'Para Desarrollador de Equipo se necesitan ' + mil(A.gpv) + ' puntos de grupo, con mínimo ' + mil(A.ppv) + ' en ventas personales, sumando dos periodos seguidos.']);
+  } else if (activo && !p.yo) {
+    if (car) xs.push(['¿Ya califico en este periodo?', car.ok ? 'Sí, ya [calificas|califica] en este periodo!' : 'Para calificar [te|le] faltan ' + falta(car.f, {grupo: true}) + ', hasta el ' + fin + '.' + (car.todo && car.todo.ok ? ' Si se confirma lo pendiente, ya [calificas|califica].' : '')]);
+    if (g && g.pide) { const n = g.pide - g.ok, l = g.lineas.filter(x => !x.ok).slice(0, Math.max(n, 1)); xs.push(['¿Qué me falta para ascender?', n <= 0 ? 'Ya [tienes|tiene] los grupos para ' + TITULOS[g.a] + '!' : 'Para ' + TITULOS[g.a] + ' [te|le] ' + (n === 1 ? 'falta ' : 'faltan ') + plural(n, 'grupo calificado', 'grupos calificados') + (g.ok ? ' ([tienes|tiene] ' + g.ok + ')' : '') + '.' + (l.length ? ' Lo más cerca:\n' + l.map(x => '• ' + mayus(camino(x)) + '.').join('\n') : '')]); }
+  }
+  // premios del período en los que puede participar
+  const filas = D.concursos.filter(k => k.computo !== 'viaje' && !(k.pide || {}).asciende_a && k.fin >= D.vivo).map(k => [k, (k.filas || []).find(f => f.p === id)]).filter(x => x[1] && !x[1].motivo), ganados = filas.filter(x => x[1].ok), grupos = new Map();
+  filas.filter(x => !x[1].ok).forEach(x => { const f = (x[1].hoy || enCero(x[0])).f || {}, k = x[0].grupo || x[0].id; if (!nada(f) && (!grupos.has(k) || x[0].orden < grupos.get(k)[0].orden)) grupos.set(k, [x[0], f]); });
+  const cerca = [...grupos.values()].sort((x, y) => esfuerzo(x[1]) - esfuerzo(y[1])).slice(0, 2);
+  if (activo && !p.yo && (ganados.length || cerca.length)) xs.push(['¿Qué premio tengo más cerca?', (ganados.length ? 'Ya [ganaste|ganó] ' + lista(ganados.map(x => elPremio(x[0].corto))) + '! ' : '') + cerca.map(([k, f]) => 'Para ' + elPremio(k.corto) + ' [te|le] ' + faltaVerbo(f) + ' ' + falta(f) + ', hasta el ' + fecha(k.hasta) + '.').join(' ')]);
+  else if (activo && !p.yo && !(e && !e.gano_antes)) { const d = dosPremios(); if (d) xs.push(['¿Qué puedo ganar en este periodo?', d]); }
+  // el código
+  if (c && activo && !p.yo) xs.push(['¿Hasta cuándo está activo mi código?', c.t >= pide ? '[Tu|Su] código está activo y ya [tienes|tiene] lo que pide este periodo.' : (c.v === D.ind ? 'Para mantener [tu|su] código [necesitas|necesita] ' : '[Tu|Su] código está activo. Para mantenerlo [necesitas|necesita] ') + mil(pide - c.t) + ' puntos en ventas personales hasta el ' + fechaLarga(finDe(c.v)) + '.' + (c.t ? ' Ya [tienes|tiene] ' + mil(c.t) + ' de los ' + pide + ' que se piden en 13 periodos.' : '') + (c.tt >= pide ? ' Con [tu|su] pedido por confirmar ya lo [mantienes|mantiene].' : '')]);
+  // sus pedidos
+  const q = D.pedidos.filter(x => x.p === id), como = x => x.c === 'segura' ? 'ya se entregó' + ((x.bo || {}).ent ? ' el ' + fecha(x.bo.ent) : '') : x.c === 'camino' ? 'ya salió' + ((x.bo || {}).desp ? ' el ' + fecha(x.bo.desp) : '') + ' y suma en [tu|su] puntaje' : sinSumar(x) ? 'ya salió, y sus puntos se verán en estos días' : x.e === 'aprobado' ? 'ya está aprobado: suma cuando lo despachen' : x.e === 'observado' ? 'está observado' + (x.nota && x.nota.t ? ': falta la respuesta de Créditos' : (x.bo || {}).nota ? '. Créditos: ' + x.bo.nota.replace(/\.$/, '') : '') : x.e === 'rebotado' ? 'volvió al almacén: suma cuando lo despachen otra vez' : x.c === 'no' ? 'no salió (' + ESTADOS[x.e].n.toLowerCase() + ')' : /dep[oó]sito/i.test((x.bo || {}).t || '') ? 'espera que confirmen el abono. ' + enOficina(0) : 'está en evaluación. ' + enOficina(0);
+  if (q.length) xs.push([q.length === 1 ? '¿Cómo va mi pedido?' : '¿Cómo van mis pedidos?', q.slice(0, 4).map(x => (q.length > 1 ? '• ' : '') + (x.pro ? '[Tu|Su] pedido' : 'El de ' + titulo(x.cli || 'su cliente')) + ' (' + mil(x.pts) + ' puntos) ' + como(x).replace(/\.$/, '') + '.').join('\n')]);
+  const gente = p.yo ? [] : deSuGente(id);
+  if (gente.length) xs.push(['¿Quién de mi equipo está cerca?', gente.map(mayus).join('\n')]);
+  return xs.map(([k, x]) => [k, adaptar(x, !p.yo && (p.trato || 'usted') === 'usted')]);
+}
+function historial(p){
+  const xs = Object.entries(p.h || {}).map(([i, n]) => [Number(i), n]).sort((a, b) => b[0] - a[0]);
+  return xs.length ? h('details', {}, h('summary', {}, 'Sus ventas en los últimos 13 períodos'), h('table', {class: 'tabla num'}, h('tbody', {}, xs.map(([i, n]) => h('tr', {}, h('td', {}, P(i) + ' · ' + fechaLarga(finDe(i))), h('td', {}, mil(n))))))) : null;
+}
+
 function hojaPersona(id){
   const p = D.personas[id];
   if (!p) return null;
   const acts = D.actuar.filter(a => a.p === id), ey = D.empiece.find(e => e.p === id), asc = D.ascensos.find(a => a.p === id), peds = D.pedidos.filter(q => q.p === id);
   const gente = Object.entries(D.personas).filter(([k, x]) => x.pat === id && (x.vol || D.empiece.some(e => e.p === k))).map(([k]) => k);
-  const a = D.avisos[id];
-  return [cabHoja(p.yo ? 'Tú' : titulo(p.nombre), TITULOS[p.t || 0] + (p.pat ? ' · se afilió ' + conQuien(p.pat) : '')),
+  const a = D.avisos[id], fuera = p.c && p.c.v < D.ind, rs = D.periodo.abierto ? respuestas(id) : [];
+  return [cabHoja(p.yo ? 'Tú' : titulo(p.nombre), (fuera ? 'Sin código desde ' + MESES[dia(finDe(p.c.v)).getMonth()] + ' de ' + finDe(p.c.v).slice(0, 4) : TITULOS[p.t || 0]) + (p.pat ? ' · se afilió ' + conQuien(p.pat) + (p.ing ? ' el ' + fechaLarga(p.ing) : '') : '')),
     h('div', {class: 'acciones'}, p.yo ? null : h('button', {class: 'boton fuerte', type: 'button', onclick: () => abrirHoja('mensaje', p.va_a || id)}, p.va_a ? 'Mensaje ' + aQuien(p.va_a) : 'Mensaje'), p.cel ? h('a', {class: 'boton', href: 'https://wa.me/51' + p.cel, target: '_blank', rel: 'noopener'}, 'Abrir su WhatsApp') : null, p.cel ? h('a', {class: 'boton', href: 'tel:+51' + p.cel}, 'Llamar') : null),
     h('dl', {class: 'datos'}, p.cel ? [h('dt', {}, 'Celular'), h('dd', {class: 'num'}, p.cel)] : null, p.cod && p.cod.length < 8 ? [h('dt', {}, 'Código'), h('dd', {class: 'num'}, p.cod)] : null,
-      p.va_a ? [h('dt', {}, 'Lo suyo'), h('dd', {}, 'se le dice ' + aQuien(p.va_a))] : null, a ? [h('dt', {}, 'Le escribiste'), h('dd', {}, 'el ' + cuando(a.en) + (a.tema ? ' (' + a.tema.toLowerCase() + ')' : ''))] : null, p.nota ? [h('dt', {}, 'Nota'), h('dd', {}, p.nota)] : null),
-    p.vol ? h('table', {class: 'tabla num'}, h('thead', {}, h('tr', {}, h('th', {}, 'Período'), h('th', {}, 'Suyos'), h('th', {}, 'De grupo'), h('th', {}, 'Toda su red'))), h('tbody', {}, p.vol.map(v => h('tr', {}, h('td', {}, P(v.ind)), h('td', {}, mil(v.ppv)), h('td', {}, mil(v.gpv)), h('td', {}, mil(v.tov)))),
-      p.vol.filter(v => v.todo).map(v => h('tr', {class: 'apoyo'}, h('td', {}, P(v.ind) + ' si se confirma'), h('td', {}, mil(v.todo.ppv)), h('td', {}, mil(v.todo.gpv)), h('td', {}, mil(v.todo.tov)))))) : null,
+      p.va_a ? [h('dt', {}, 'Lo suyo'), h('dd', {}, 'se le dice ' + aQuien(p.va_a))] : null, a ? [h('dt', {}, 'Le escribiste'), h('dd', {}, 'el ' + cuando(a.en) + (a.tema ? ' (' + a.tema.toLowerCase() + ')' : ''))] : null, p.nota ? [h('dt', {}, 'Nota'), h('dd', {}, p.nota)] : null, p.eq && !p.yo ? [h('dt', {}, 'Su equipo'), h('dd', {}, plural(p.eq, 'persona activa', 'personas activas'))] : null),
+    rs.length ? h('section', {class: 'seccion'}, h('h2', {}, p.yo ? 'En corto' : 'Si te pregunta'), p.yo ? null : h('p', {class: 'apoyo'}, 'Listo para copiar, ' + (p.trato === 'tú' ? 'de tú.' : 'de usted.')),
+      h('div', {class: 'filas'}, rs.map(([k, x]) => h('div', {class: 'respuesta'}, h('h3', {}, k), h('div', {class: 'resp'}, h('p', {}, x), p.yo ? null : h('button', {class: 'boton', type: 'button', 'aria-label': 'Copiar: ' + k, onclick: ev => copiar(x, ev.currentTarget)}, 'Copiar')))))) : null,
+    p.vol ? h('table', {class: 'tabla num'}, h('thead', {}, h('tr', {}, h('th', {}, 'Período'), h('th', {}, 'Suyos'), h('th', {}, 'De grupo'), h('th', {}, 'Toda su red'))), h('tbody', {}, p.vol.slice(0, 6).map(v => h('tr', {}, h('td', {}, P(v.ind)), h('td', {}, mil(v.ppv)), h('td', {}, mil(v.gpv)), h('td', {}, mil(v.tov)))),
+      p.vol.filter(v => v.todo && v.ind === D.ind).map(v => h('tr', {class: 'apoyo'}, h('td', {}, P(v.ind) + ' si se confirma'), h('td', {}, mil(v.todo.ppv)), h('td', {}, mil(v.todo.gpv)), h('td', {}, mil(v.todo.tov)))))) : null, historial(p),
     acts.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Qué le falta'), h('ul', {class: 'lista'}, acts.map(tarjeta).filter(Boolean))) : null,
     ey && !acts.some(x => x.t === 'ey') ? h('section', {class: 'seccion'}, h('h2', {}, 'Su Empiece Ya'), h('p', {class: 'apoyo'}, ey.gano_antes ? 'Ya lo había ganado antes.' : 'Hasta el ' + fecha(ey.hasta) + '.'), ey.gano_antes ? null : h('div', {class: 'filas'}, filaEmpiece(ey))) : null,
     asc && !acts.some(x => x.t === 'ascenso') ? h('section', {class: 'seccion'}, h('h2', {}, 'Para Desarrollador de Equipo'), h('div', {class: 'filas'}, filaAscenso(asc))) : null,
@@ -875,11 +1036,11 @@ function hojaPedido(k){
 
 function hojaBuscar(){
   const res = h('div', {class: 'filas'}), campo = h('input', {class: 'campo', type: 'search', placeholder: 'Nombre o celular', autofocus: true, autocomplete: 'off', 'aria-label': 'Buscar a una persona', oninput: () => ver()});
-  const todos = Object.entries(D.personas).map(([id, p]) => ({id, p, t: limpia(p.nombre + ' ' + (p.llaman || '') + ' ' + (p.cel || '') + ' ' + (p.cod || ''))})).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre));
+  const fuera = x => x.p.c && x.p.c.v < D.ind ? 1 : 0, todos = Object.entries(D.personas).map(([id, p]) => ({id, p, t: limpia(p.nombre + ' ' + (p.llaman || '') + ' ' + (p.cel || '') + ' ' + (p.cod || ''))})).sort((a, b) => fuera(a) - fuera(b) || a.p.nombre.localeCompare(b.p.nombre));
   const ver = () => { const q = limpia(campo.value.trim()).split(/\s+/).filter(Boolean), xs = todos.filter(x => q.every(w => x.t.includes(w))).slice(0, 30);
-    res.replaceChildren(...(xs.length ? xs.map(x => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(x.id, titulo(x.p.nombre)), h('span', {class: 'item-que'}, x.p.llaman || '')))) : [h('p', {class: 'vacio'}, 'No sale nadie con ese nombre en este período.')])); };
+    res.replaceChildren(...(xs.length ? xs.map(x => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(x.id, titulo(x.p.nombre)), h('span', {class: 'item-que'}, fuera(x) ? 'Sin código' : x.p.llaman || '')))) : [h('p', {class: 'vacio'}, 'No hay nadie con ese nombre en tu red.')])); };
   ver();
-  return [cabHoja('Buscar', 'Quienes se mueven en este período'), campo, res];
+  return [cabHoja('Buscar', 'Cualquier persona de tu red, con las respuestas a lo que más preguntan'), campo, res];
 }
 
 /* ---------- el mensaje: un borrador con la forma de hablar de Nelson ---------- */
@@ -944,7 +1105,10 @@ function textoEy(id, a){
 }
 function propio(id){                                      // su meta, en una burbuja
   const a = D.actuar.filter(x => x.p === id && !['pedido', 'codigo'].includes(x.t)).sort((x, y) => orden(x) - orden(y))[0];
-  if (!a) return null;
+  if (!a) {                                               // sin una meta a la vista, pero con el código por vencer en este período o en el próximo
+    const c = (D.personas[id] || {}).c, n = D.reglas.desactivacion.ppv;
+    return c && c.v >= D.ind && c.v <= D.ind + 1 && c.t < n ? 'Con una venta personal de mínimo ' + mil(n - c.t) + ' puntos, hasta el ' + fecha(finDe(c.v)) + ', [mantienes|mantiene] [tu|su] código' + ((D.personas[id] || {}).eq ? ' y [tu|su] equipo' : '') + '!' : null;
+  }
   const d = a.d, f = d.f || {}, pts = mayor(f), fin = fecha(D.periodo.hasta);
   switch (a.t) {
     case 'ey': return textoEy(id, a);
@@ -994,7 +1158,7 @@ function borrador(id){
   const p = D.personas[id] || {}, usted = (p.trato || 'usted') === 'usted', g = p.gen === 'm' ? 'o' : 'a', llama = (p.llaman || titulo((p.nombre || '').split(/\s+/)[0]));
   const saludo = (p.saludo || 'Estimad' + g + ' ' + llama + ', buenos días 🙌🏻').replace(/buenos días/i, x => x[0] === 'B' ? mayus(saludoDeHora()) : saludoDeHora());
   const adios = p.despedida || 'Quedo atento, cualquier duda estimad' + g + ' ' + llama + ' 🙌🏻';
-  const B = [], meta = propio(id), gente = deSuGente(id), extra = (D.reglas.puntos_extra || []).find(x => x.desde <= D.hoy && x.hasta >= D.hoy);
+  const B = [], meta = propio(id), gente = deSuGente(id), extra = extraHoy();
   if (meta) B.push(meta); else if (!gente.length) { const d = dosPremios(); if (d) B.push(d); }
   if (B.length && extra) B[0] += '\n\nHasta ' + (extra.hasta === D.hoy ? 'hoy ' : 'el ') + conDia(extra.hasta).replace(/ de .*/, '') + ' cada venta suma ' + extra.pct + '% más de puntos.';
   if (gente.length) B.push((B.length ? 'Por cierto, [te|le] comento que ' : 'Para [comentarte|comentarle] que ') + gente.join('\n\nY '));

@@ -3,3 +3,8 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+
+# El lector se carga dentro de la pestaña del back office de Rena Ware, que es otro sitio
+/cierre/lector.js
+  Access-Control-Allow-Origin: https://peru.renaware.com
+  Cache-Control: no-cache

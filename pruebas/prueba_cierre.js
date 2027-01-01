@@ -2,6 +2,7 @@
 // Supabase simulado. Todas las personas y cifras de aquí son inventadas.
 // Recorre el tablero como Nelson: dónde actuar, Empiece Ya, premios, ascensos y pedidos; cambia el estado de un pedido,
 // arma un mensaje y lo anota como enviado, mira un período cerrado, y prueba sin sesión, sin permiso y sin internet.
+// También su meta, quién se desactiva en los próximos períodos, las respuestas listas de la ficha, el 15 % y el horario de oficina.
 // Correr: node pruebas/prueba_cierre.js [carpeta_capturas]   (necesita playwright; si está global:
 //         NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js)
 const {chromium} = require('playwright');
@@ -13,39 +14,43 @@ const ok = (c, t, extra) => { total++; console.log((c ? '✔ ' : '✗ ') + t + (
 
 /* ---------- datos inventados, con la forma que devuelve ci_tablero ---------- */
 const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
-const [YO, ROSA, ANA, LUZ, PEDRO, IRIS, BETO, NORMA1, NORMA2, NIDIA] = Array.from({length: 10}, (_, i) => id(i + 1));
+const [YO, ROSA, ANA, LUZ, PEDRO, IRIS, BETO, NORMA1, NORMA2, NIDIA, OLGA, DORA, SOFIA] = Array.from({length: 13}, (_, i) => id(i + 1));
+const cod = (v, t, u, mas) => Object.assign({v, t}, u == null ? {} : {u}, mas);
 const persona = (nombre, pat, mas) => Object.assign({nombre, pat, t: 0}, mas);
 const vol = (ind, ppv, gpv, todo) => Object.assign({ind, ppv, gpv, tov: gpv}, todo ? {todo} : {});
 const PERSONAS = {
-  [YO]: {nombre: 'Empresa de Prueba', t: 5, yo: true},
-  [ROSA]: persona('ROSA DE PRUEBA UNO', YO, {t: 1, cel: '900000001', llaman: 'Rosa', nombrar: 'Rosa', trato: 'tú', gen: 'f', saludo: 'Rosa, buenos días 🙌🏻', despedida: 'Me avisas cualquier cosa Rosa 🤝'}),
-  [ANA]: persona('ANA DE PRUEBA DOS', YO, {cel: '900000002', llaman: 'Sra. Ana', nombrar: 'la Sra. Ana', trato: 'usted', gen: 'f', saludo: 'Estimada Sra. Ana, buenos días 🙌🏻', despedida: 'Quedo atento, cualquier duda estimada Sra. Ana 🙌🏻', vol: [vol(26, 0, 0, {ppv: 0, gpv: 1148, tov: 1148}), vol(25, 1100, 2480)]}),
-  [LUZ]: persona('LUZ DE PRUEBA TRES', ANA, {cel: '900000003', llaman: 'Luz', nombrar: 'Luz', trato: 'tú', gen: 'f', saludo: 'Luz, buenos días 🙌🏻', despedida: 'Me avisas cualquier cosa Luz 🤝', vol: [vol(25, 698, 698)]}),
-  [PEDRO]: persona('PEDRO DE PRUEBA CUATRO', ANA, {cel: '900000004', llaman: 'Sr. Pedro', nombrar: 'el Sr. Pedro', trato: 'usted', gen: 'm', saludo: 'Estimado Sr. Pedro, buenos días 🙌🏻', despedida: 'Quedo atento, estimado Sr. Pedro 🙌🏻', vol: [vol(26, 0, 0, {ppv: 1148, gpv: 1148, tov: 1148})]}),
-  [IRIS]: persona('IRIS DE PRUEBA CINCO', ROSA, {cel: '900000005'}),
+  [YO]: {nombre: 'Empresa de Prueba', t: 5, yo: true, eq: 11, h: {25: 749, 26: 669}, vol: [vol(26, 669, 669, {ppv: 669, gpv: 1817, tov: 1817}), vol(25, 749, 7188)]},
+  [ROSA]: persona('ROSA DE PRUEBA UNO', YO, {t: 1, ing: '2026-11-20', ey: '2026-12-09', c: cod(37, 0, 25), eq: 3, h: {25: 800}, cel: '900000001', llaman: 'Rosa', nombrar: 'Rosa', trato: 'tú', gen: 'f', saludo: 'Rosa, buenos días 🙌🏻', despedida: 'Me avisas cualquier cosa Rosa 🤝'}),
+  [ANA]: persona('ANA DE PRUEBA DOS', YO, {mio: true, ing: '2025-03-04', ey: '2025-04-02', c: cod(38, 0, 25), eq: 2, g: 25, h: {12: 300, 25: 1100}, cel: '900000002', llaman: 'Sra. Ana', nombrar: 'la Sra. Ana', trato: 'usted', gen: 'f', saludo: 'Estimada Sra. Ana, buenos días 🙌🏻', despedida: 'Quedo atento, cualquier duda estimada Sra. Ana 🙌🏻', vol: [vol(26, 0, 0, {ppv: 0, gpv: 1148, tov: 1148}), vol(25, 1100, 2480)]}),
+  [LUZ]: persona('LUZ DE PRUEBA TRES', ANA, {mio: true, ing: '2026-12-12', c: cod(38, 0, 25), g: 25, h: {25: 698}, cel: '900000003', llaman: 'Luz', nombrar: 'Luz', trato: 'tú', gen: 'f', saludo: 'Luz, buenos días 🙌🏻', despedida: 'Me avisas cualquier cosa Luz 🤝', vol: [vol(25, 698, 698)]}),
+  [PEDRO]: persona('PEDRO DE PRUEBA CUATRO', ANA, {mio: true, ing: '2026-12-20', c: cod(38, 0, null, {tt: 1148}), cel: '900000004', llaman: 'Sr. Pedro', nombrar: 'el Sr. Pedro', trato: 'usted', gen: 'm', saludo: 'Estimado Sr. Pedro, buenos días 🙌🏻', despedida: 'Quedo atento, estimado Sr. Pedro 🙌🏻', vol: [vol(26, 0, 0, {ppv: 1148, gpv: 1148, tov: 1148})]}),
+  [IRIS]: persona('IRIS DE PRUEBA CINCO', ROSA, {cel: '900000005', ing: '2026-12-28', c: cod(39, 0)}),
   [BETO]: persona('BETO DE PRUEBA SEIS', ROSA, {llaman: 'Beto', nombrar: 'Beto', trato: 'tú', gen: 'm', va_a: ROSA, vol: [vol(25, 993, 993)]}),
-  [NORMA1]: persona('NORMA PRIMERA SALAS INVENTO', YO, {llaman: 'Norma', nombrar: 'Norma Salas', trato: 'tú', gen: 'f', cel: '900000006'}),
-  [NORMA2]: persona('NORMA SEGUNDA VEGA INVENTO', YO, {llaman: 'Norma', nombrar: 'Norma Vega', trato: 'usted', gen: 'f', cel: '900000007'}),
-  [NIDIA]: persona('NIDIA DE PRUEBA SIETE', ROSA, {cel: '900000008'})};
+  [NORMA1]: persona('NORMA PRIMERA SALAS INVENTO', YO, {mio: true, ing: '2025-09-01', c: cod(26, 64, 15), g: 25, eq: 4, h: {15: 64}, llaman: 'Norma', nombrar: 'Norma Salas', trato: 'tú', gen: 'f', cel: '900000006'}),
+  [NORMA2]: persona('NORMA SEGUNDA VEGA INVENTO', YO, {mio: true, ing: '2025-10-01', c: cod(26, 0, 12), g: 24, llaman: 'Norma', nombrar: 'Norma Vega', trato: 'usted', gen: 'f', cel: '900000007'}),
+  [NIDIA]: persona('NIDIA DE PRUEBA SIETE', ROSA, {cel: '900000008', ing: '2026-12-29', c: cod(39, 0)}),
+  [OLGA]: persona('OLGA DE PRUEBA OCHO', YO, {mio: true, cel: '900000009', ing: '2026-01-12', c: cod(27, 123, 22, {r: true}), eq: 6, h: {18: 52, 22: 71}}),
+  [DORA]: persona('DORA DE PRUEBA NUEVE', ANA, {cel: '900000010', ing: '2025-08-02', ey: '2025-09-10', c: cod(24, 0, 11)}),
+  [SOFIA]: persona('SOFIA DE PRUEBA DIEZ', null, {ing: '2026-01-20', c: cod(26, 0)})};
 const NIVELES = [{n: 1, ppv: 750, afiliados: 2}, {n: 2, ppv: 1500, afiliados: 3}, {n: 3, ppv: 750, gpv: 3500, afiliados: 4, asciende: true}];
 const REGLAS = {avisos: {gpv_para_ascenso: 1250}, grupos: {2: 1, 3: 2, 4: 3}, ventas: {chica: 516, gourmet: 1074, grande: 1150, mediana: 750, chicos: [{nombre: 'una botella filtrante', puntos: 80}]},
-  cargo_de: {gpv: 2000, ppv: 50, gpv_gracia: 1000}, ascenso_de: {A: {gpv: 3500, ppv: 750}, B: {gpv: 4000, ppv: 100}}, desactivacion: {ppv: 250, periodos: 13}, puntos_extra: [],
-  ediciones: {una: {nombre: 'Edición de prueba', niveles: NIVELES, premios: {1: 'ollita de 1.5 L y 24 bisturís', 2: 'ollita de 1.5 L y multicooker', 3: 'todo'}}}};
+  cargo_de: {gpv: 2000, ppv: 50, gpv_gracia: 1000}, ascenso_de: {A: {gpv: 3500, ppv: 750}, B: {gpv: 4000, ppv: 100}}, desactivacion: {ppv: 250, periodos: 13}, puntos_extra: [{pct: 15, semana: 1}], meta: {tov: 20000, grupos: 4, empiece_ya: 3, ppv: 500},
+  ediciones: {una: {desde: '2026-11-26', excluye_desde: '2024-01-01', nombre: 'Edición de prueba', niveles: NIVELES, premios: {1: 'ollita de 1.5 L y 24 bisturís', 2: 'ollita de 1.5 L y multicooker', 3: 'todo'}}}};
 const f1 = [{n: 1, ppv: 52, af: 2}, {n: 2, ppv: 802, af: 3}];
 const PEDIDO = e => ({k: 'O1', n: 1, p: PEDRO, ind: 26, io: 25, f: '2026-12-22', pts: 1148, e, c: {observado: 'pendiente', entregado: 'segura', rechazado: 'no'}[e], cli: 'Pedro de Prueba Cuatro', cre: true, pro: true, fu: 'oficial',
-  sos: e === 'observado' ? [{t: 'ey', p: PEDRO, n: 1}, {t: 'ascenso', p: ANA}] : undefined, nota: {t: 'Falta la respuesta de Créditos.', en: '2026-12-30T22:00:00Z', id: 1, e}});
+  of: e === 'observado' ? 7 : undefined, sos: e === 'observado' ? [{t: 'ey', p: PEDRO, n: 1}, {t: 'ascenso', p: ANA}] : undefined, nota: {t: 'Falta la respuesta de Créditos.', en: '2026-12-30T22:00:00Z', id: 1, e}});
 function tablero(ind, e){
   const abierto = ind === 26, pen = e === 'observado', ent = e === 'entregado';
   const concurso = (x, filas) => Object.assign({cat: 'Personal', desde: '2026-12-24', hasta: '2027-01-06', ini: 26, fin: 26, computo: 'por_periodo', orden: 1, regla: '', filas}, x);
   const fila = (p, hoy, todo) => Object.assign({p, ok: false, ok_todo: false, firme: false, hoy}, todo ? {todo} : {});
   const av = (ppv, af, f, det) => ({ppv, gpv: ppv, af, ey: 0, f, parte: .4, det: det || [{ind, ppv, gpv: ppv, af, ey: 0}]});
-  const J = {ind, actual: 26, vivo: 26, hoy: '2026-12-31', generado: '2026-12-31T23:00:00Z', yo: YO,
+  const J = {ind, actual: 26, vivo: 26, hoy: '2026-12-31', generado: '2026-12-31T23:00:00Z', yo: YO, oficina: {abierta: false, atiende: '2027-01-04'},
     periodo: {ind, n: ind % 26 + 1, anio: 2026 + Math.floor(ind / 26), desde: abierto ? '2026-12-24' : '2026-12-10', hasta: abierto ? '2027-01-06' : '2026-12-23', abierto, dia: abierto ? 8 : null, quedan: abierto ? 6 : null, entrega: abierto ? '2027-01-13' : '2026-12-30', corte: abierto ? '2027-01-08T11:00' : '2026-12-25T11:00', extra: false},
     periodos: [{ind: 26, n: 1, desde: '2026-12-24', hasta: '2027-01-06'}, {ind: 25, n: 26, desde: '2026-12-10', hasta: '2026-12-23'}],
     lecturas: {pedidos: {en: '2026-12-27T02:00:00Z', ind: 25}}, oficial: abierto ? null : {ind: 25, tov: 8816}, oficial_antes: {ind: ind - 1, tov: 7340, pagado: 2},
-    totales: {entregado: ent ? 1148 : abierto ? 0 : 8816, camino: abierto ? 669 : 0, pendiente: pen && abierto ? 1148 : 0, caido: e === 'rechazado' ? 1148 : 0, antes: abierto ? 8816 : 7340, antes_igual: 4344, nuevos: 2, sin_codigo: 1, vendieron: 2},
+    totales: {entregado: ent ? 1148 : abierto ? 0 : 8816, camino: abierto ? 669 : 0, pendiente: pen && abierto ? 1148 : 0, caido: e === 'rechazado' ? 1148 : 0, antes: abierto ? 8816 : 7340, antes_igual: 4344, nuevos: 2, sin_codigo: 1, vendieron: 2, antes_nuevos: 7},
     ritmo: {hoy: [], todo: [], antes: []}, pedidos: abierto ? [PEDIDO(e), {k: 'R2', r: 'R2', p: YO, ind: 26, io: 26, f: '2026-12-26', pts: 669, est: true, e: 'despachado', c: 'camino', cli: 'cliente de prueba', cre: false}] : [],
-    nuevos: abierto ? [{p: IRIS, pat: ROSA, f: '2026-12-28', ok: false}, {p: NIDIA, pat: ROSA, f: '2026-12-29', ok: false}] : [],
+    nuevos: abierto ? [{p: IRIS, pat: ROSA, f: '2026-12-28', ok: false, of: 2}, {p: NIDIA, pat: ROSA, f: '2026-12-29', ok: false, of: 1}, {p: PEDRO, pat: ANA, f: '2026-12-29', ok: true}, {p: OLGA, pat: YO, f: '2026-12-30', ok: true}] : [],
     empiece: [{p: BETO, pat: ROSA, coh: 24, fin: 26, hasta: '2027-01-06', ed: 'una', n: 0, firme: 0, hoy: {ppv: 993, gpv: 993, af: [], f: [{n: 1, af: 2}]}},
       {p: LUZ, pat: ANA, coh: 25, fin: 27, hasta: '2027-01-20', ed: 'una', n: 0, firme: 0, hoy: {ppv: 698, gpv: 698, af: [], f: f1}},
       {p: PEDRO, pat: ANA, coh: 25, fin: 27, hasta: '2027-01-20', ed: 'una', n: 0, firme: 0, hoy: {ppv: ent ? 1148 : 0, gpv: 0, af: [], f: [{n: 1, ppv: ent ? 0 : 750, af: 2}]}, todo: pen ? {ppv: 1148, gpv: 1148, af: [], n: 0, f: [{n: 1, af: 2}]} : undefined},
@@ -58,13 +63,13 @@ function tablero(ind, e){
       concurso({id: 'rep', programa: 'Concurso de dos períodos', cat: 'Afiliaciones', desde: '2026-12-24', hasta: '2027-01-20', fin: 27, computo: 'cada_periodo', premio: 'Botella de acero', corto: 'botella de acero', pide: {afiliados: 3}}, [fila(NORMA2, {ppv: 0, gpv: 0, af: 3, ey: 0, f: {}, parte: .5, det: [{ind: 26, ppv: 0, gpv: 0, af: 3, ey: 0}]})])] : [],
     ascensos: [{p: ANA, antes: {ppv: 1100, gpv: 2480}, hoy: ent ? {ppv: 1100, gpv: 3628, ruta: 'A', f: {ppv: 0, gpv: 0}} : {ppv: 1100, gpv: 2480, ruta: 'A', f: {ppv: 0, gpv: 1020}}, todo: pen ? {ppv: 1100, gpv: 3628, ruta: 'A', f: {ppv: 0, gpv: 0}} : undefined}],
     cargos: [{p: ROSA, t: 1, ok: false, ppv: 0, gpv: 0, antes: {ppv: 0, gpv: 2400}, f: {ppv: 50, gpv: 1600}, sin: 2, promedia: true}],
-    grupos: [{p: YO, t: 5, a: null, pide: null, ok: 0, lineas: [{linea: ANA, ok: false, caminos: [{p: ANA, tipo: 'ascender', f: {ppv: 0, gpv: 1020}}]}, {linea: ROSA, ok: false, caminos: [{p: ROSA, tipo: 'calificar', f: {ppv: 50, gpv: 1600}}]}]}],
-    viajes: [], desactivar: {total: 3, callar: 1, avisar: [{p: NORMA1, ultimo: 25, ppv: 0, falta: 250}, {p: NORMA2, ultimo: 24, ppv: 0, falta: 250}]}, reafiliar: [], subieron: abierto ? [] : [{p: ROSA, a: 1}], por_cargar: [], cobrar: [],
+    grupos: [{p: YO, t: 5, a: null, pide: null, ok: 0, ok_todo: pen ? 1 : 0, lineas: [{linea: ANA, ok: false, caminos: [{p: ANA, tipo: 'ascender', f: {ppv: 0, gpv: 1020}}]}, {linea: ROSA, ok: false, caminos: [{p: ROSA, tipo: 'calificar', f: {ppv: 50, gpv: 1600}}]}]}],
+    viajes: [], desactivar: {total: 3, callar: 1, avisar: [{p: NORMA1, ultimo: 25, ppv: 0, tiene: 64, falta: 186}, {p: NORMA2, ultimo: 24, ppv: 0, tiene: 0, falta: 250}]}, reafiliar: [{p: DORA, pat: ANA}], subieron: abierto ? [] : [{p: ROSA, a: 1}], por_cargar: [{t: 'patrocinador', quienes: [SOFIA]}], cobrar: [],
     avisos: {[LUZ]: {en: '2026-12-30T12:00:00Z', tema: 'Inicio del período', id: 1}}, reglas: REGLAS, personas: PERSONAS, actuar: []};
   if (abierto) J.actuar = [
     pen ? {t: 'pedido', p: PEDRO, g: 1, esf: 0, hasta: '2027-01-06', d: PEDIDO(e)} : null,
-    {t: 'codigo', p: IRIS, g: 1, esf: .03, hasta: '2027-01-06', d: {pat: ROSA, desde: '2026-12-28'}}, {t: 'codigo', p: NIDIA, g: 1, esf: .03, hasta: '2027-01-06', d: {pat: ROSA, desde: '2026-12-29'}},
-    {t: 'desactivar', p: NORMA1, g: 1, esf: .25, hasta: '2027-01-06', d: {f: {ppv: 250}, ultimo: 25}}, {t: 'desactivar', p: NORMA2, g: 1, esf: .25, hasta: '2027-01-06', d: {f: {ppv: 250}, ultimo: 24}},
+    {t: 'codigo', p: IRIS, g: 1, esf: .03, hasta: '2027-01-06', d: {pat: ROSA, desde: '2026-12-28', of: 2}}, {t: 'codigo', p: NIDIA, g: 1, esf: .03, hasta: '2027-01-06', d: {pat: ROSA, desde: '2026-12-29', of: 1}},
+    {t: 'desactivar', p: NORMA1, g: 1, esf: .19, hasta: '2027-01-06', d: {f: {ppv: 186}, ultimo: 25, tiene: 64}}, {t: 'desactivar', p: NORMA2, g: 1, esf: .25, hasta: '2027-01-06', d: {f: {ppv: 250}, ultimo: 24}},
     {t: 'cargo', p: ROSA, g: 1, esf: 1.6, hasta: '2027-01-06', d: {f: {ppv: 50, gpv: 1600}, t: 1, sin: 2, antes: {ppv: 0, gpv: 2400}, promedia: true}},
     {t: 'ey', p: BETO, g: 2, esf: 1, hasta: '2027-01-06', d: {n: 1, f: {af: 2}, af: 0, ppv: 993, ed: 'una', tiene: 0}},
     {t: 'ascenso', p: ANA, g: 2, esf: 1.02, hasta: '2027-01-06', d: {f: J.ascensos[0].hoy.f, ft: pen ? {ppv: 0, gpv: 0} : undefined, gpv: J.ascensos[0].hoy.gpv, ppv: 1100, antes: {ppv: 1100, gpv: 2480}, ped: ['O1']}},
@@ -125,15 +130,23 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
   ok(S.llamadas[0].fn === 'ci_tablero' && !('p_ind' in S.llamadas[0].a) && S.llamadas[0].aut === 'Bearer tok-admin', 'pide el período abierto con la sesión de la plataforma', S.llamadas[0]);
   t = await txt(page);
   ok(t.includes('Quedan 6 días') && t.includes('Cierra el miércoles 6 de enero; el corte real es el viernes 8 a las 11:00 a. m. Se puede entregar hasta el 13 de enero.'), 'dice cuánto queda, cuándo cierra, el corte real y hasta cuándo se entrega', t.slice(0, 400));
-  ok(/669\s*puntos ya cuentan/.test(t) && /Por confirmar\s*1,148/.test(t) && /Así iba el P26\s*4,344/.test(t), 'separa lo que ya cuenta de lo que está por confirmar y lo compara con el período pasado');
+  ok(/Producción total\s*669 de 20,000/.test(t) && /Por confirmar\s*1,148/.test(t) && /Así iba el P26\s*4,344/.test(t) && t.includes('Faltan 19,331. Si se confirma lo pendiente, 18,183. El P26 cerró en 8,816.'), 'la producción total va contra la meta de 20,000, con lo que está por confirmar y cómo iba el período pasado', t.slice(300, 900));
+  ok(/Grupos calificados\s*0 de 4/.test(t) && t.includes('Si se confirma lo pendiente, 1. Lo más cerca: Sra. Ana, 1,020; Rosa, 1,600.'), 'los grupos van contra 4, con los que están más cerca', t.slice(600, 1200));
+  ok(/Empiece Ya en tu grupo\s*0 de 3/.test(t) && t.includes('Lo más cerca: Sr. Pedro, 2 afiliados si se confirma su pedido (20 ene); Luz, 52 puntos y 2 afiliados (20 ene).') && !/Lo más cerca: [^.]*Beto/.test(t), 'los Empiece Ya cuentan solo los de su grupo: Beto, que está debajo de alguien con título, no', t.slice(800, 1500));
+  ok(/Tu venta personal\s*✓ 669 de 251/.test(t) && t.includes('Con los 749 del P26, este período pide 251 para promediar 500.'), 'la venta personal se promedia con el período anterior', t.slice(1000, 1600));
+  ok(/1\s*Tuyos\s*2\s*De tu grupo\s*4\s*En total/.test(t) && t.includes('En el P26 fueron 7.'), 'cuenta los afiliados nuevos suyos, de su grupo y en total', t.slice(1200, 1800));
   ok(t.includes('todavía no se ha leído'), 'avisa que el back office de este período no se ha leído');
   const cuadros = await page.locator('.cuadro').allInnerTexts();
   ok(/^2\s*a un paso de su Empiece Ya\s*6 ene: Beto\. 20 ene: Luz/.test(cuadros[0]), 'el primer cuadro dice quién está por terminar su Empiece Ya y cuándo', cuadros[0]);
   ok(/^1\s*a una venta de ascender\s*Sra\. Ana/.test(cuadros[1]) && /^1\s*pedido por resolver\s*1,148 puntos: Sr\. Pedro/.test(cuadros[3]), 'los otros dicen quién asciende y qué pedido hay que resolver', cuadros);
-  ok(cuadros[4].includes('0') && cuadros[4].includes('Sra. Ana, 1,020; Rosa, 1,600'), 'el ancho dice qué grupos tiene más cerca de calificar', cuadros[4]);
+  const pide = async (antes, hoy) => page.evaluate(([a, h]) => { D.personas[D.yo].vol = [{ind: 26, ppv: h, gpv: h, tov: h}, {ind: 25, ppv: a, gpv: a, tov: a}]; pintar(); const o = [...document.querySelectorAll('.objetivo')].find(x => x.textContent.includes('Tu venta personal')); return o.innerText.replace(/\s+/g, ' '); }, [antes, hoy]);
+  const p900 = await pide(900, 0), p400 = await pide(400, 0), p1100 = await pide(1100, 0);
+  ok(p900.includes('0 de 100') && p900.includes('Te faltan 100') && p400.includes('0 de 500') && p400.includes('los 500 completos') && p1100.includes('✓ 0') && !p1100.includes('Te faltan'), 'si hizo 900 le faltan 100; si hizo 400, los 500 completos; con 1,100 ya está', [p900, p400, p1100]);
+  await page.evaluate(() => { D.personas[D.yo].vol = [{ind: 26, ppv: 669, gpv: 669, tov: 669, todo: {ppv: 669, gpv: 1817, tov: 1817}}, {ind: 25, ppv: 749, gpv: 7188, tov: 7188}]; pintar(); }); t = await txt(page);
+  ok(!t.includes('más de puntos') && t.includes('Ya pasaron 2 días de oficina: conviene preguntar el lunes 4 de enero.') , 'pasada la primera semana no ofrece el 15 %, y de una afiliación sin código dice cuándo preguntar', t.slice(1500, 2600));
   ok(['Se puede perder', 'Se cierra el 6 de enero', 'Sigue abierto después'].every((x, i, xs) => t.includes(x) && (!i || t.indexOf(x) > t.indexOf(xs[i - 1]))), 'ordena en: se puede perder, se cierra y sigue abierto');
   ok(t.includes('Si sale: completa los puntos de su Empiece Ya (nivel I) y la Sra. Ana asciende a Desarrollador de Equipo.'), 'el pedido observado dice qué depende de él');
-  ok(t.includes('Afiliados sin código') && t.includes('Iris Prueba') && t.includes('Por desactivarse') && t.includes('Norma Salas') && t.includes('Norma Vega'), 'junta en una tarjeta lo que se repite y distingue a dos personas con el mismo nombre', t.slice(900, 2200));
+  ok(t.includes('Afiliados sin código') && t.includes('Iris Prueba') && t.includes('Por desactivarse') && t.includes('Norma Salas') && t.includes('Norma Vega') && t.includes('Ya tiene 64 de los 250 que pide en 13 períodos.'), 'junta en una tarjeta lo que se repite y distingue a dos personas con el mismo nombre', t.slice(900, 2200));
   ok(t.includes('Se le dice a Rosa'), 'dice con quién hablar cuando a esa persona no se le escribe');
   ok(t.includes('Asciende si se confirma el pedido del Sr. Pedro (1,148).'), 'a quien asciende con lo pendiente le dice con qué pedido');
   ok(t.includes('Conserva su cargo con 1,600 puntos de grupo (mínimo 50 suyos).') && t.includes('Le escribiste el 30 dic'), 'muestra el cargo en riesgo y el último mensaje');
@@ -144,8 +157,9 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
   for (const [v, dice] of [
     ['empiece', ['Cierra el 6 de enero', 'Cierra el 20 de enero', 'Faltan 52 puntos en ventas personales y 2 afiliados para el nivel I.', 'Si se confirma lo pendiente, le faltan 2 afiliados.', '1 persona en cero', 'de la Sra. Ana']],
     ['premios', ['Solo cuenta este período.', 'Suma 2 períodos:', 'Dura 3 períodos:', 'Te faltan 623 puntos en ventas personales y 3 afiliados.', 'P26: 600 · P1: 500', 'Ya cumplió en el P1. Le falta repetirlo en el P2.', '1 persona no participa', 'Ver quién está por ascender']],
-    ['ascensos', ['Le faltan 1,020 puntos de grupo.', 'P26: 2,480 · P1: 0', 'Es su tercer período sin calificar', 'Tus grupos calificados', 'En el P26 te pagaron como Líder', 'Por desactivarse', 'Otras 1 no tienen']],
-    ['pedidos', ['Por resolver · 1,148', 'En camino · 669', '669 *', 'Puntos estimados', 'Vendiste tú', 'Afiliados del período · 2', 'Falta su código: todavía no suma.']]]) {
+    ['ascensos', ['Le faltan 1,020 puntos de grupo.', 'P26: 2,480 · P1: 0', 'Es su tercer período sin calificar', 'Tus grupos calificados', '0 de 4 en este período.', 'En el P26 te pagaron como Líder']],
+    ['pedidos', ['Por resolver · 1,148', 'En camino · 669', '669 *', 'Puntos estimados', 'Vendiste tú', 'Afiliados del período · 4', 'Falta su código: todavía no suma.', 'Se afilió con la Sra. Ana, en tu grupo. Ya tiene código.', 'Se afilió con Rosa, en otro grupo.']],
+    ['codigos', ['Con código activo', 'P1 · 6 de enero', '3 personas', 'le faltan 186', 'Tiene 64 de 250', '4 personas activas en su equipo', 'P2 · 20 de enero', 'Se pueden volver a afiliar', 'Falta saber quién los afilió', 'Sofia De Prueba Diez']]]) {
     await page.click('.pestanas a[href="#' + v + '"]'); await page.waitForTimeout(80); t = await txt(page);
     const faltan = dice.filter(x => !t.includes(x));
     ok(!faltan.length && await page.locator('.pestanas a[aria-current]').innerText() !== 'Actuar', 'la pestaña «' + v + '» dice lo suyo', faltan);
@@ -175,7 +189,21 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
   ok(t.includes('Ana De Prueba Dos') && t.includes('900000002') && /P26\s*1,100\s*2,480/.test(t) && t.includes('Sus afiliados') && t.includes('Sr. Pedro'), 'la ficha trae celular, puntos por período y sus afiliados', t);
   ok(await page.getAttribute('#hoja a:has-text("WhatsApp")', 'href') === 'https://wa.me/51900000002', 'abre su WhatsApp con su número');
   await page.goBack(); await page.waitForTimeout(100); ok(await page.locator('#hoja').evaluate(x => x.classList.contains('oculto')), 'el botón de atrás del celular cierra la ficha');
-  await page.click('#btn-buscar'); await page.fill('#hoja input', 'véga'); t = await txt(page, '#hoja .filas');
+  /* ---------- la ficha contesta lo que más le preguntan ---------- */
+  const ficha = async p => { await page.evaluate(x => { location.hash = 'actuar/persona/' + x; }, p); await page.waitForTimeout(120); return txt(page, '#hoja'); };
+  t = await ficha(LUZ);
+  ok(t.includes('Listo para copiar, de tú.') && t.includes('En este periodo todavía no tienes puntos. En el pasado hiciste 698 puntos en ventas personales.') && t.includes('Para ganar tu Empiece Ya te faltan 52 puntos en ventas personales y 2 afiliados, hasta el 20 de enero (quedan 20 días). Con una botella filtrante ya tienes los puntos.'), 'contesta cuántos puntos tiene y qué le falta para su Empiece Ya, de tú', t.slice(0, 1500));
+  ok(t.includes('Tu código está activo. Para mantenerlo necesitas 250 puntos en ventas personales hasta el 23 de junio de 2027.'), 'y hasta cuándo está activo su código', t.slice(700, 2000));
+  await foto(page, '09-ficha');
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']); await page.locator('#hoja .respuesta', {hasText: 'Empiece Ya'}).first().getByRole('button').click(); await page.waitForSelector('#hoja >> text=Copiado ✓');
+  const copiado = await page.evaluate(() => navigator.clipboard.readText()); ok(copiado.startsWith('Para ganar tu Empiece Ya te faltan 52 puntos') && !/[\[\]|]/.test(copiado), 'con un toque queda copiada', copiado);
+  t = await ficha(ANA); ok(t.includes('de usted') && t.includes('Sí, lo ganó el 2 de abril de 2025.') && t.includes('Para Desarrollador de Equipo le faltan 1,020 puntos de grupo, hasta el 6 de enero de 2027.'.replace(' de 2027', '')) && t.includes('Si se confirma lo pendiente, ya asciende.') && !/\b(tienes|te faltan|tuyos)\b/.test(t.split('Qué le falta')[0]), 'a quien ya ganó se lo dice con la fecha, y de usted', t.slice(0, 1800));
+  t = await ficha(PEDRO); ok(t.includes('Su pedido (1,148 puntos) está observado: falta la respuesta de Créditos.') && t.includes('Con su pedido por confirmar ya lo mantiene.'), 'dice cómo va su pedido', t.slice(0, 1800));
+  t = await ficha(DORA); ok(t.includes('Sin código desde diciembre de 2026') && t.includes('Su código ya venció. Sí puede volver a afiliarse, y entra como persona nueva. El Empiece Ya ya lo ganó el 10 de septiembre de 2025, así que correría por los concursos del periodo.'), 'a quien perdió su código le dice si puede volver y si corre por el Empiece Ya', t);
+  t = await ficha(IRIS); ok(!/undefined|NaN|null|\[object/.test(t), 'la ficha de alguien sin movimiento tampoco trae datos vacíos', t);
+  await page.evaluate(() => { location.hash = 'actuar'; }); await page.waitForSelector('#hoja.oculto', {state: 'attached'});
+  await page.click('#btn-buscar'); await page.fill('#hoja input', 'dora'); t = await txt(page, '#hoja .filas'); ok(/Dora De Prueba Nueve\s*Sin código/.test(t), 'busca también a quien ya no tiene código', t);
+  await page.fill('#hoja input', 'véga'); t = await txt(page, '#hoja .filas');
   ok(t.includes('Norma Segunda Vega Invento') && !t.includes('Salas'), 'busca sin importar tildes ni mayúsculas', t); await page.click('#hoja .cerrar');
 
   /* ---------- cambiar el estado de un pedido valida o quita los puntos ---------- */
@@ -192,7 +220,8 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
   S.llamadas.length = 0; await page.selectOption('.reloj select', '25'); await page.waitForSelector('text=Cerró el 23 de diciembre');
   ok(S.llamadas[0].a.p_ind === 25, 'pide el período elegido', S.llamadas[0]);
   await page.click('.pestanas a[href="#actuar"]'); await page.waitForSelector('text=Ganaron su Empiece Ya'); t = await txt(page);
-  ok(t.includes('Resultado') && t.includes('✓ Igual que en el back office.') && t.includes('Ganaron su Empiece Ya') && /Rosa\s*Nivel I/.test(t) && /Ascendieron\s*Rosa\s*Desarrollador de Equipo/.test(t), 'un período cerrado muestra quién ganó, quién ascendió y que cuadra', t); await foto(page, '05-cerrado');
+  ok(t.includes('Resultado') && t.includes('✓ Igual que en el back office.') && t.includes('Ganaron su Empiece Ya') && /Rosa\s*Nivel I/.test(t) && /Ascendieron\s*Rosa\s*Desarrollador de Equipo/.test(t), 'un período cerrado muestra quién ganó, quién ascendió y que cuadra', t);
+  ok(t.includes('Tu meta en el P26') && /8,816 de 20,000/.test(t) && t.includes('Faltaron 11,184.'), 'y cómo quedó su meta', t.slice(0, 900)); await foto(page, '05-cerrado');
   ok(!/undefined|NaN|null|\[object/.test(t) && await sinDesborde(page), 'sin datos vacíos ni desborde');
   S.modo = 'falla'; await page.click('text=Actualizar'); await page.waitForSelector('[role=alert]:visible'); t = await txt(page);
   ok(t.includes('Algo falló en la base') && t.includes('Ganaron su Empiece Ya'), 'si falla al actualizar, lo dice y deja a la vista lo que ya estaba'); S.modo = 'bien'; await ctx.close();
@@ -203,6 +232,13 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
   await page.waitForSelector('.pestanas');
   await page.evaluate(() => { D.por_cargar = [{t: 'cierre', ind: 25}, {t: 'concursos', ind: 26}, {t: 'ventas', hasta: '2027-01-06'}]; pintar(); });
   t = await txt(page); ok(t.includes('Falta cargar') && t.includes('El cierre del P26') && t.includes('Los concursos del P1.'), 'avisa qué falta cargar para el período nuevo'); await foto(page, '06-oscuro');
+  await page.evaluate(() => { D.por_cargar = []; D.periodo.desde = '2026-12-28'; D.oficina = {abierta: true, atiende: '2026-12-31'}; Object.assign(D.actuar.find(a => a.t === 'codigo').d, {of: 0}); D.actuar = D.actuar.filter(a => a.p !== '00000000-0000-4000-8000-000000000010'); pintar(); });
+  t = await txt(page); ok(t.includes('Hasta el domingo 3 de enero cada venta suma 15 % más de puntos.') && t.includes('Lo ven en horario de oficina, de lunes a viernes de 9 a 6.'), 'en la primera semana del período recuerda el 15 %', t.slice(0, 600));
+  ok((await page.evaluate(x => borrador(x).join(' '), LUZ)).includes('cada venta suma 15% más de puntos'), 'y también lo dice en los mensajes');
+  await page.evaluate(() => { D.periodo.desde = '2026-12-24'; D.reglas.puntos_extra.push({pct: 20, desde: '2026-12-31', hasta: '2027-01-02'}); pintar(); }); t = await txt(page); ok(t.includes('Hasta el sábado 2 de enero cada venta suma 20 % más de puntos.'), 'un aviso adicional con fechas también se recuerda', t.slice(0, 600));
+  await page.evaluate(() => { D.pedidos[0].e = 'rebotado'; delete D.pedidos[0].nota; pintar(); location.hash = 'pedidos'; }); await page.waitForTimeout(120); t = await txt(page); ok(t.includes('Por resolver · 1,148') && t.includes('Sale «ACH rehusó»: no suma hasta que lo despachen otra vez.'), 'lo que rehusó no suma y queda por resolver', t.slice(0, 700));
+  await page.evaluate(() => { location.hash = 'codigos'; }); await page.waitForTimeout(120); await page.locator('.bloque', {hasText: 'P2 · 20 de enero'}).locator('summary').click(); t = await txt(page); ok(t.includes('le faltan 127') && t.includes('Revísala en el back office: por sus pedidos ya habría vencido, y sigue activa.'), 'avisa de quien hay que revisar en el back office', t); await foto(page, '10-codigos');
+  await page.evaluate(() => { location.hash = 'actuar'; }); await page.waitForTimeout(120);
   await page.evaluate(() => { D.por_cargar = []; D.periodo.extra = true; D.periodo.quedan = -1; D.periodo.dia = 15; pintar(); });
   t = await txt(page); ok(t.includes('Últimas horas') && t.includes('todavía cuenta hasta el viernes 8 a las 11:00 a. m.') && t.includes('Se cierra el viernes 8 a las 11:00 a. m.'), 'entre el cierre y el corte real avisa que lo pendiente todavía cuenta', t.slice(0, 500));
   ok(await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(14, 23, 32)', 'en modo oscuro usa su propia paleta'); await ctx.close();
@@ -216,14 +252,14 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
     D.pedidos.push({k: 'O3', n: 3, p: nidia, ind: 26, io: 26, f: '2026-12-29', pts: 1236, e: 'despachado', c: 'pendiente', cli: 'nidia de prueba siete', cre: true, pro: true, fu: 'backoffice', sos: [{t: 'ey', p: nidia, n: 1}], bo: {t: 'Despachadas', en, desp: '2026-12-30', falta: true}},
       {k: 'O4', n: 4, p: nidia, ind: 26, io: 26, f: '2026-12-31', pts: 736, e: 'evaluacion', c: 'pendiente', cli: 'otro de prueba', cre: false, fu: 'backoffice', bo: {t: 'Deposito Pendiente De Confirmar', en}});
     D.totales.pendiente += 1972; pintar(); }, NIDIA);
-  t = await txt(page); ok(t.includes('✓ Igual que en el back office.') && t.includes('Back office, leído el 31 dic, 10:14 p. m.') && !t.includes('m..'), 'en el período abierto dice si cuadra con el back office y a qué hora se leyó', t.slice(0, 900));
+  t = await txt(page); ok(t.includes('✓ Igual que en el back office, leído el 31 dic, 10:14 p. m.') && !t.includes('m..'), 'en el período abierto dice si cuadra con el back office y a qué hora se leyó', t.slice(0, 900));
   ok(t.includes('Créditos: faltan los ingresos.'), 'el pedido observado trae lo que pidió Créditos');
   await page.click('.pestanas a[href="#pedidos"]'); await page.waitForSelector('#vista >> text=Despachado, sin sumar'); t = await txt(page);
   ok(t.includes('Despachado, sin sumar') && t.includes('Salió el 30 de diciembre, pero el back office todavía no suma sus puntos.') && t.includes('Cuando sume: completa los puntos de su Empiece Ya (nivel I).') && t.indexOf('Despachado, sin sumar') < t.indexOf('En camino · 669'), 'lo despachado que el back office todavía no suma queda por confirmar y lo explica', t);
-  ok(t.includes('El back office espera que se confirme el depósito.'), 'y dice cuando falta confirmar el depósito');
+  ok(t.includes('El back office espera que se confirme el depósito. Lo ven en horario de oficina: vuelven el lunes 4 de enero.'), 'y dice cuando falta confirmar el depósito y cuándo lo ven');
   await page.locator('#vista .quien', {hasText: 'Cliente'}).first().click(); await page.waitForSelector('#hoja .opciones'); t = await txt(page, '#hoja');
   ok(/Despachado\s*28 de diciembre/.test(t) && t.includes('«Despachadas», leído el 31 dic, 10:14 p. m.') && !/undefined|NaN|null/.test(t), 'la ficha del pedido trae sus fechas', t); await foto(page, '08-back-office'); ok(await sinDesborde(page), 'sin desborde'); await page.click('#hoja .cerrar');
-  await page.evaluate(() => { D.lecturas.pedidos.tov = 500; pintar(); }); t = await txt(page); ok(t.includes('Cuando se leyó, el back office sumaba 500.') || !t.includes('✓ Igual'), 'si no cuadra, no dice que cuadra'); await ctx.close();
+  await page.evaluate(() => { D.lecturas.pedidos.tov = 500; location.hash = 'actuar'; }); await page.waitForTimeout(120); t = await txt(page); ok(t.includes('El back office sumaba 500 cuando se leyó') && !t.includes('✓ Igual'), 'si no cuadra, no dice que cuadra'); await ctx.close();
   ({ctx, page} = await abrir({ancho: 1100})); await page.waitForSelector('.pestanas'); ok(await sinDesborde(page), 'en la computadora tampoco se desborda'); await foto(page, '07-ancho'); await ctx.close();
 
   const raras = [...new Set(S.llamadas.map(x => x.fn))].filter(x => !PERMITIDAS.includes(x));
