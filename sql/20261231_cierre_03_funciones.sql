@@ -1178,7 +1178,7 @@ begin
              'vol', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ind', v.ind, 'ppv', coalesce(v.ppv, 0), 'gpv', coalesce(v.gpv, 0), 'tov', coalesce(v.tov, 0),
                        'todo', case when (coalesce(v.ppv, 0), coalesce(v.gpv, 0), coalesce(v.tov, 0)) is distinct from (coalesce(v.tp, 0), coalesce(v.tg, 0), coalesce(v.tt, 0)) then jsonb_build_object('ppv', v.tp, 'gpv', v.tg, 'tov', v.tt) end)) order by v.ind desc)
                        from vol v where v.id = s.id and coalesce(v.tt, v.tov, 0) > 0))))
-      from g left join s on s.id = g.id left join ci_personas c on c.persona_id = s.id left join dest d on d.id = s.id left join ing on ing.id = g.id left join mio on mio.id = g.id left join ug on ug.id = g.id
+      from g left join s on s.id = g.id left join ci_personas c on c.persona_id = g.id left join dest d on d.id = s.id left join ing on ing.id = g.id left join mio on mio.id = g.id left join ug on ug.id = g.id
       left join eq on eq.id = g.id left join hist on hist.id = g.id left join gano on gano.codigo = g.codigo left join eyn on eyn.id = g.id));
 end $function$;
 
