@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0E3A5B">
+<title>Cierre del período · Equipo Arequipa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+  :root{
+    --fondo:#F3F5F7; --superficie:#FFFFFF; --tinta:#15232E; --suave:#51606C;
+    --acero:#0E3A5B; --acero-2:#2A6A99; --acero-claro:#D9E3EB; --sobre-acero:#FFFFFF;
+    --borde:#CBD5DD; --alto:#B3261E; --medio:#9A6200; --info:#7A8792; --ok:#1F7A4D;
+    --fuente:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+    --fondo:#0E1720; --superficie:#15212B; --tinta:#E7EEF3; --suave:#A3B3BF;
+    --acero:#8DBDE2; --acero-2:#C2DDF1; --acero-claro:#22384A; --sobre-acero:#0E1720;
+    --borde:#2B3C49; --alto:#F2948C; --medio:#E5B54F; --info:#8E9EAA; --ok:#6CC49A;
+    color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --fondo:#0E1720; --superficie:#15212B; --tinta:#E7EEF3; --suave:#A3B3BF;
+    --acero:#8DBDE2; --acero-2:#C2DDF1; --acero-claro:#22384A; --sobre-acero:#0E1720;
+    --borde:#2B3C49; --alto:#F2948C; --medio:#E5B54F; --info:#8E9EAA; --ok:#6CC49A;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{margin:0;background:var(--fondo);color:var(--tinta);font-family:var(--fuente);font-size:17px;line-height:1.45;
+    padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  h1{font-size:19px;line-height:1.2;margin:0;font-weight:700}
+  h2{font-size:21px;line-height:1.25;margin:0;font-weight:700;color:var(--acero)}
+  h3{font-size:17.5px;line-height:1.3;margin:0;font-weight:700}
+  p{margin:0}
+  a{color:var(--acero-2)}
+  ul{margin:0;padding:0;list-style:none}
+  button,select,input,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--acero-2);outline-offset:2px}
+  .apoyo{color:var(--suave)}
+  .chico{font-size:15px}
+  .num{font-variant-numeric:tabular-nums}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .oculto{display:none !important}
+
+  .barra{background:var(--fondo);padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;align-items:center;gap:10px}
+  .barra h1{flex:1;color:var(--acero)}
+  .icono{background:none;border:1px solid var(--borde);border-radius:9px;padding:8px 11px;font-size:15px;color:var(--acero-2);cursor:pointer;text-decoration:none;white-space:nowrap}
+  .icono:hover{background:var(--acero-claro)}
+  .marco{width:100%;max-width:720px;margin:0 auto;padding:4px 14px calc(40px + env(safe-area-inset-bottom,0px))}
+
+  /* El período */
+  .reloj{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap}
+  .reloj .dias{font-size:27px;line-height:1.15;font-weight:700;color:var(--acero)}
+  .reloj select{border:1px solid var(--borde);border-radius:9px;background:var(--superficie);padding:8px 10px;max-width:100%}
+  .franja{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:26px;margin:12px 0 7px}
+  .dia{display:block;height:10px;border-radius:3px;background:var(--acero-claro)}
+  .dia.pasado{background:var(--acero)}
+  .dia.hoy{height:26px;background:var(--acero-2)}
+
+  .puntos{margin-top:18px}
+  .puntos .grande{font-size:34px;line-height:1.1;font-weight:700}
+  .puntos .grande small{font-size:17px;font-weight:400;color:var(--suave)}
+  .pila{position:relative;height:22px;border-radius:5px;background:var(--acero-claro);margin:12px 0 6px;overflow:hidden;display:flex;gap:2px}
+  .pila span{display:block;height:100%}
+  .s-entregado{background:var(--ok)}
+  .s-camino{background:var(--acero-2)}
+  .s-pendiente{background:repeating-linear-gradient(135deg,var(--acero-2) 0 2px,transparent 2px 7px);box-shadow:inset 0 0 0 1px var(--acero-2)}
+  .s-caido{background:var(--alto)}
+  .pila .marca{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--tinta);box-shadow:0 0 0 2px var(--fondo)}
+  .leyenda i.raya{width:3px;height:15px;border-radius:0;margin:0 5px;background:var(--tinta)}
+  .leyenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px 14px;font-size:15px}
+  .leyenda li{display:flex;align-items:center;gap:7px}
+  .leyenda i{width:13px;height:13px;border-radius:3px;flex:none}
+  .leyenda b{margin-left:auto}
+  .pie-periodo{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:12px;font-size:14.5px;color:var(--suave)}
+  .enlace{background:none;border:0;padding:6px 0;color:var(--acero-2);text-decoration:underline;cursor:pointer;text-align:left}
+
+  /* Pestañas */
+  .pestanas{position:sticky;top:0;z-index:5;background:var(--fondo);margin:20px -14px 0;padding:0 8px;border-bottom:1px solid var(--borde);
+    display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between}
+  .pestanas a{padding:13px 4px 11px;text-decoration:none;color:var(--suave);font-size:clamp(13px,3.8vw,16px);border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
+  .pestanas a[aria-current]{color:var(--acero);font-weight:700;border-bottom-color:var(--acero-2)}
+
+  /* Cuadros de resumen */
+  .cuadros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .cuadro{display:block;background:var(--superficie);border:1px solid var(--borde);border-radius:10px;padding:12px 13px;text-decoration:none;color:var(--tinta)}
+  .cuadro:hover{background:var(--acero-claro)}
+  .cuadro strong{display:block;font-size:29px;line-height:1.1}
+  .cuadro span{display:block;font-size:15.5px;font-weight:700;color:var(--acero);margin-top:2px}
+  .cuadro.ancho{grid-column:1/-1}
+  .cuadro small{display:block;font-size:14px;color:var(--suave);margin-top:2px}
+
+  .seccion{margin-top:28px}
+  .seccion > p.apoyo{margin-top:3px;font-size:15.5px}
+  .lista{display:grid;gap:10px;margin-top:12px}
+  .item{background:var(--superficie);border-left:5px solid var(--info);border-radius:3px 10px 10px 3px;padding:13px 15px 13px}
+  .item.alto{border-left-color:var(--alto)} .item.medio{border-left-color:var(--medio)} .item.ok{border-left-color:var(--ok)} .item.azul{border-left-color:var(--acero-2)}
+  .item-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .item-cab .quien{background:none;border:0;padding:0;font-weight:700;font-size:17.5px;text-align:left;cursor:pointer;color:var(--tinta);text-decoration:underline;text-decoration-color:var(--borde);text-underline-offset:4px}
+  .item-cab .quien:hover{text-decoration-color:var(--acero-2)}
+  .item-que{font-size:14.5px;color:var(--suave);text-align:right}
+  .item p{margin-top:5px}
+  .item .falta{font-size:17.5px}
+  .item .nota{color:var(--suave);font-size:15.5px}
+  .efecto{display:block;margin-top:7px;padding:8px 10px;border-radius:8px;background:var(--acero-claro);font-size:15.5px}
+  .renglones{margin-top:8px}
+  .renglones li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--borde)}
+  .renglones li:last-child{padding-bottom:0}
+  .renglones .quien{background:none;border:0;padding:0;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--borde);text-underline-offset:4px}
+  .renglones small{display:block;font-size:14.5px}
+  .item-pie{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:10px}
+  .item-pie .apoyo{font-size:14.5px;flex:1 1 150px}
+  .acciones{display:flex;gap:8px;flex-wrap:wrap}
+  .boton{display:inline-block;border:1px solid var(--acero-2);border-radius:9px;background:none;padding:8px 13px;font-size:15.5px;color:var(--acero-2);cursor:pointer;text-decoration:none;text-align:center}
+  .boton:hover{background:var(--acero-claro)}
+  .boton.fuerte{background:var(--acero);border-color:var(--acero);color:var(--sobre-acero);font-weight:700}
+  .boton:disabled{opacity:.55;cursor:default}
+  .mas{display:block;width:100%;margin-top:10px;background:none;border:1px dashed var(--borde);border-radius:10px;padding:11px;color:var(--acero-2);cursor:pointer}
+
+  /* Avance de una meta */
+  .metas{display:grid;gap:7px;margin-top:9px}
+  .meta{display:grid;grid-template-columns:78px 1fr minmax(96px,auto);gap:10px;align-items:center;font-size:14.5px}
+  .meta .riel{position:relative;height:9px;border-radius:5px;background:var(--acero-claro);overflow:hidden;display:flex}
+  .meta .riel span{height:100%}
+  .meta .lleno{background:var(--acero-2)} .meta.listo .lleno{background:var(--ok)}
+  .meta .espera{background:repeating-linear-gradient(135deg,var(--acero-2) 0 2px,transparent 2px 6px)}
+  .meta .cuanto{text-align:right;color:var(--suave);white-space:nowrap}
+  .bolas{display:flex;gap:6px}
+  .bola{width:15px;height:15px;border-radius:50%;border:2px solid var(--acero-2)}
+  .bola.si{background:var(--acero-2)} .meta.listo .bola.si{background:var(--ok);border-color:var(--ok)}
+  .bola.espera{background:repeating-linear-gradient(135deg,var(--acero-2) 0 2px,transparent 2px 5px)}
+
+  .filas{background:var(--superficie);border:1px solid var(--borde);border-radius:10px;margin-top:12px;overflow:hidden}
+  .fila{padding:12px 14px;border-top:1px solid var(--borde)}
+  .fila:first-child{border-top:0}
+  .fila .item-cab .quien{font-size:17px}
+  .estado{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;white-space:nowrap}
+  .estado i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--info)}
+  .estado.segura i{background:var(--ok)} .estado.camino i{background:var(--acero-2)} .estado.no i{background:var(--alto);border-radius:2px}
+  .estado.pendiente i{background:none;border:2px solid var(--acero-2)} .estado.ojo i{background:var(--medio);border-radius:2px;transform:rotate(45deg)}
+  .suma{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .suma span{border:1px solid var(--borde);border-radius:999px;padding:2px 10px;font-size:14px;color:var(--suave)}
+  .suma span.actual{border-color:var(--acero-2);color:var(--acero);font-weight:700}
+  details{margin-top:12px}
+  summary{cursor:pointer;color:var(--acero-2);padding:6px 0}
+  .niveles{margin-top:8px;display:grid;gap:3px;font-size:15.5px}
+  .vacio{padding:16px;text-align:center;color:var(--suave)}
+
+  /* Hoja: una persona, un pedido, buscar */
+  .hoja{position:fixed;inset:0;z-index:20;background:var(--fondo);overflow:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(40px + env(safe-area-inset-bottom,0px))}
+  .hoja:focus{outline:none}
+  .hoja > div{max-width:720px;margin:0 auto}
+  .hoja-cab{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+  .hoja-cab > div{flex:1}
+  .datos{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15.5px;margin-top:10px}
+  .datos dt{color:var(--suave)} .datos dd{margin:0}
+  table.tabla{width:100%;border-collapse:collapse;margin-top:10px;font-size:15.5px}
+  .tabla th{font-weight:400;color:var(--suave);text-align:right;padding:5px 0;border-bottom:1px solid var(--borde)}
+  .tabla td{text-align:right;padding:6px 0;border-bottom:1px solid var(--borde)}
+  .tabla th:first-child,.tabla td:first-child{text-align:left}
+  .burbuja{background:var(--superficie);border:1px solid var(--borde);border-radius:12px;border-bottom-left-radius:4px;padding:11px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .burbuja-pie{display:flex;gap:8px;margin:6px 0 14px}
+  .campo{width:100%;border:2px solid var(--borde);border-radius:11px;padding:11px 13px;background:var(--superficie)}
+  .campo:focus{border-color:var(--acero-2);outline:none}
+  .opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}
+  .opciones .boton{text-align:left;padding:11px 13px}
+  .opciones .boton[aria-pressed="true"]{background:var(--acero-claro);font-weight:700}
+  .acceso{padding:40px 20px;text-align:center;display:grid;gap:12px}
+  .aviso-error{background:var(--superficie);border-left:5px solid var(--alto);border-radius:3px 10px 10px 3px;padding:13px 15px;margin-top:14px}
+  .cargando{padding:60px 20px;text-align:center;color:var(--suave)}
+  .tenue{opacity:.6}
+  @media (min-width:640px){.leyenda{grid-template-columns:repeat(4,auto);justify-content:space-between} .leyenda b{margin-left:6px} .cuadros{grid-template-columns:repeat(4,1fr)} .pestanas{justify-content:start;gap:14px}}
+</style>
+</head>
+<body>
+<header class="barra" id="barra">
+  <a class="icono" href="../" aria-label="Volver a la plataforma">‹ Inicio</a>
+  <h1>Cierre del período</h1>
+  <button class="icono" type="button" id="btn-buscar">Buscar</button>
+</header>
+<main class="marco" id="app"></main>
+<div class="hoja oculto" id="hoja" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo"></div>
+<div class="sr" aria-live="polite" id="aviso"></div>
+<noscript>Activa JavaScript para ver el cierre.</noscript>
+<script>
+'use strict';
+const SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
+const SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
+const K_STAFF = 'sb-kiexpdaaoegbtesqmaff-auth-token';   // sesión de oficina de la plataforma (mismo dominio)
+const K_COPIA = 'rw_cierre_';                            // última lectura de cada período, solo mientras la pestaña está abierta
+const VISTAS = [['actuar', 'Actuar'], ['empiece', 'Empiece Ya'], ['premios', 'Premios'], ['ascensos', 'Ascensos'], ['pedidos', 'Pedidos']];
+const TITULOS = ['Asesor', 'Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver', 'Líder Ejecutivo Gold', 'Líder Ejecutivo Platinum'];
+const ROMANO = ['', 'I', 'II', 'III'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const ESTADOS = {
+  registrado: {n: 'Registrado', c: 'pendiente'}, evaluacion: {n: 'En evaluación', c: 'pendiente'}, observado: {n: 'Observado', c: 'ojo'}, aprobado: {n: 'Aprobado', c: 'pendiente'},
+  despachado: {n: 'En camino', c: 'camino'}, rebotado: {n: 'ACH rehusó', c: 'ojo'}, entregado: {n: 'Entregado', c: 'segura'}, rechazado: {n: 'Rechazado', c: 'no'}, cancelado: {n: 'Cancelado', c: 'no'}};
+const app = document.getElementById('app'), hoja = document.getElementById('hoja'), aviso = document.getElementById('aviso'), barra = document.getElementById('barra');
+
+/* ---------- utilidades ---------- */
+function h(tag, attrs, ...hijos){
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+function leer(k, d = localStorage){ try { return JSON.parse(d.getItem(k)); } catch (e) { return null; } }
+function guardar(k, v, d = localStorage){ try { d.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const mil = n => Math.round(n || 0).toLocaleString('en-US');
+const dia = s => { const [a, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(a, m - 1, d); };
+const fecha = s => { const d = dia(s); return d.getDate() + ' de ' + MESES[d.getMonth()]; };
+const fechaCorta = s => { const d = dia(s); return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); };
+const conDia = s => DIAS[dia(s).getDay()] + ' ' + fecha(s);
+const cuando = iso => { const d = new Date(iso); return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); };
+const entre = (a, b) => Math.round((dia(b) - dia(a)) / 864e5);
+const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+const lista = xs => { xs = xs.filter(Boolean); if (xs.length < 2) return xs.join(''); const u = xs[xs.length - 1]; return xs.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(u) ? ' e ' : ' y ') + u; };
+const varios = (xs, n) => xs.length > n + 1 ? xs.slice(0, n).join(', ') + ' y ' + (xs.length - n) + ' más' : lista(xs);
+const oLista = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' o ' + xs[xs.length - 1];
+const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+const limpia = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/* ---------- sesión (la misma del hub) ---------- */
+async function api(ruta, {method = 'GET', body, token} = {}){
+  const r = await fetch(SB_URL + ruta, {method,
+    headers: {'apikey': SB_KEY, 'Authorization': 'Bearer ' + (token || SB_KEY), 'Content-Type': 'application/json'},
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  const txt = await r.text();
+  let data = null;
+  try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+  if (!r.ok) {
+    const err = new Error((data && (data.motivo || data.message || data.msg || data.error_description || data.error)) || ('Error ' + r.status));
+    err.status = r.status; throw err;
+  }
+  return data;
+}
+async function sesionVigente(){
+  let s = leer(K_STAFF);
+  if (!s || !s.access_token) return null;
+  if (s.expires_at - 60 < Date.now() / 1000) {
+    try {
+      s = await api('/auth/v1/token?grant_type=refresh_token', {method: 'POST', body: {refresh_token: s.refresh_token}});
+      if (!s.expires_at) s.expires_at = Math.floor(Date.now() / 1000) + (s.expires_in || 3600);
+      guardar(K_STAFF, s);
+    } catch (e) {
+      if (e instanceof TypeError) throw e;
+      try { localStorage.removeItem(K_STAFF); } catch (x) {}
+      return null;
+    }
+  }
+  return s;
+}
+async function rpc(nombre, args){
+  const s = await sesionVigente();
+  if (!s) { const e = new Error('Sin sesión'); e.status = 401; throw e; }
+  return api('/rest/v1/rpc/' + nombre, {method: 'POST', body: args || {}, token: s.access_token});
+}
+function mensajeError(err){
+  const m = (err && err.message) || '';
+  if (err instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No hay conexión. Revisa tu internet e intenta de nuevo.';
+  return m || 'Algo falló. Intenta de nuevo.';
+}
+
+/* ---------- los datos ---------- */
+let D = null;            // lo que devuelve ci_tablero
+let elegido = null;      // índice del período que se mira; null es el abierto
+let cargando = false, abiertos = {}, dentro = 0;
+
+function apellido(n){
+  let t = n.toUpperCase().replace(/\s+/g, ' ').trim().replace(/\s+(VDA\.?\s+)?DE\s+\S+$/, '').split(' ');
+  return t.length >= 3 ? t[t.length - 2] : t[t.length - 1];
+}
+const titulo = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+let repetidos = {};
+function prepararNombres(){
+  repetidos = {};
+  const suyo = a => ((a.d || {}).f || {}).ppv || 0;
+  D.actuar.sort((a, b) => a.g - b.g || a.esf - b.esf || suyo(a) - suyo(b));
+  for (const p of Object.values(D.personas)) {
+    const b = limpia((p.llaman || p.nombre.split(/\s+/)[0]).replace(/^(Sra?\.)\s+/, ''));
+    if (p.llaman || p.vol) repetidos[b] = (repetidos[b] || 0) + 1;
+  }
+}
+/* Cómo se le dice en pantalla: como la llama Nelson, con su apellido si hay dos iguales. */
+function nom(id, yo = 'Tú'){
+  const p = D.personas[id];
+  if (!p) return 'Sin nombre';
+  if (p.yo) return yo;
+  const base = p.llaman || titulo(p.nombre.split(/\s+/)[0]);
+  const clave = limpia(base.replace(/^(Sra?\.)\s+/, ''));
+  if (p.llaman && !(repetidos[clave] > 1)) return base;
+  return p.llaman && / /.test(p.nombrar || '') && !/^(la|el) Sra?\./.test(p.nombrar) ? p.nombrar : base + ' ' + titulo(apellido(p.nombre));
+}
+const conArt = n => n.replace(/^Sr\. /, 'el Sr. ').replace(/^Sra\. /, 'la Sra. ');
+const quien = id => suyos(id) ? 'tú' : conArt(nom(id));
+const deQuien = id => suyos(id) ? 'tuyo' : ('de ' + conArt(nom(id))).replace(/^de el /, 'del ');
+const aQuien = id => suyos(id) ? 'a ti' : ('a ' + conArt(nom(id))).replace(/^a el /, 'al ');
+const conQuien = id => suyos(id) ? 'contigo' : 'con ' + conArt(nom(id));
+const litros = t => t.replace(/(\d(?:\.\d)?) L\b/g, (_, n) => n + (n === '1' ? ' litro' : ' litros')).replace(/ y (Organizador|Juego)/g, ' y el $1').replace(' edición limitada', '');
+const elPremio = t => { t = litros(t); return (/^(bono|viaje|juego|kit|filtro)/i.test(t) ? 'el ' : 'la ') + (/^joyita/i.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)); };
+const P = i => 'P' + ((i % 26) + 1);
+const perEt = () => D.periodo.abierto || D.periodo.anio !== 2026 ? P(D.ind) + '/' + D.periodo.anio : P(D.ind);
+const pedido = k => D.pedidos.find(x => x.k === k);
+const suyos = id => D.personas[id] && D.personas[id].yo;
+const le = id => suyos(id) ? 'Te' : 'Le';
+const contest = id => D.concursos.find(c => c.id === id);
+
+/* «1,020 puntos de grupo (mínimo 750 suyos) y 2 afiliados» */
+function faltaTxt(f, {grupo = false, tuyo = false} = {}){
+  const xs = [], suyo = tuyo ? 'tuyos' : 'suyos';
+  if (f.gpv && f.ppv) xs.push(f.gpv > f.ppv ? mil(f.gpv) + ' puntos de grupo (mínimo ' + mil(f.ppv) + ' ' + suyo + ')' : mil(f.ppv) + ' puntos en ventas personales');
+  else if (f.gpv) xs.push(mil(f.gpv) + ' puntos de grupo');
+  else if (f.ppv) xs.push(mil(f.ppv) + (grupo ? ' puntos ' + suyo : ' puntos en ventas personales'));
+  if (f.af) xs.push(plural(f.af, 'afiliado', 'afiliados'));
+  if (f.ey) xs.push(f.ey + ' Empiece Ya');
+  if (f.gan) xs.push(plural(f.gan, 'ganadora del bono Personal', 'ganadoras del bono Personal'));
+  if (f.asc) xs.push('ascender a Desarrollador de Equipo');
+  return lista(xs);
+}
+const cuantoFalta = f => (f.af || 0) + (f.ey || 0) + (f.gan || 0) + (f.ppv ? 2 : 0) + (f.gpv ? 2 : 0) + (f.asc ? 1 : 0);
+const faltaVerbo = f => cuantoFalta(f) === 1 ? 'falta' : 'faltan';
+/* Lo que le quedaría por lograr si sale todo lo que está por confirmar */
+const siSale = (f, o = {}) => 'Si se confirma lo pendiente, ' + (o.tuyo ? 'te ' : 'le ') + faltaVerbo(f) + ' ' + faltaTxt(f, o) + '.';
+const nada = f => !f || !Object.values(f).some(Boolean);
+const igual = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
+
+/* ---------- piezas ---------- */
+const btnPersona = (id, txt) => h('button', {class: 'quien', type: 'button', onclick: () => abrirHoja('persona', id)}, txt || nom(id));
+function medidor(rotulo, tiene, todo, meta){
+  const a = Math.min(1, tiene / meta), b = Math.min(1, Math.max(todo, tiene) / meta);
+  return h('div', {class: 'meta' + (tiene >= meta ? ' listo' : '')}, h('span', {}, rotulo),
+    h('span', {class: 'riel', role: 'img', 'aria-label': mil(tiene) + ' de ' + mil(meta) + (todo > tiene ? '; con lo que está por confirmar, ' + mil(todo) : '')},
+      h('span', {class: 'lleno', style: 'width:' + (a * 100).toFixed(1) + '%'}), b > a ? h('span', {class: 'espera', style: 'width:' + ((b - a) * 100).toFixed(1) + '%'}) : null),
+    h('span', {class: 'cuanto num'}, mil(tiene) + ' / ' + mil(meta)));
+}
+function bolas(rotulo, tiene, todo, meta){
+  return h('div', {class: 'meta' + (tiene >= meta ? ' listo' : '')}, h('span', {}, rotulo),
+    h('span', {class: 'bolas', role: 'img', 'aria-label': tiene + ' de ' + meta + (todo > tiene ? '; con lo que está por confirmar, ' + todo : '')},
+      Array.from({length: meta}, (_, i) => h('span', {class: 'bola' + (i < tiene ? ' si' : i < todo ? ' espera' : '')}))),
+    h('span', {class: 'cuanto num'}, tiene + ' / ' + meta));
+}
+function estado(x){
+  const e = ESTADOS[x.e] || ESTADOS.evaluacion;
+  return h('span', {class: 'estado ' + e.c}, h('i'), e.n);
+}
+function verMas(clave, nodos, n){
+  if (nodos.length <= n + 1 || abiertos[clave]) return nodos;
+  const btn = h('button', {class: 'mas', type: 'button', onclick: () => { abiertos[clave] = true; btn.replaceWith(...nodos.slice(n)); }}, 'Ver los otros ' + (nodos.length - n));
+  return [...nodos.slice(0, n), btn];
+}
+function pie(id, botones){
+  const p = D.personas[id] || {}, a = D.avisos[p.va_a || id], xs = [];
+  if (p.va_a) xs.push('Se le dice ' + aQuien(p.va_a));
+  if (a) xs.push((p.va_a ? 'le escribiste el ' : 'Le escribiste el ') + cuando(a.en));
+  return h('div', {class: 'item-pie'}, h('span', {class: 'apoyo'}, xs.join(' · ')), h('div', {class: 'acciones'}, botones));
+}
+const btnMensaje = id => suyos(id) ? null : h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('mensaje', (D.personas[id] || {}).va_a || id)}, 'Mensaje');
+const edicion = id => D.reglas.ediciones[id] || {premios: {}, niveles: []};
+const pideNivel = (ed, n) => edicion(ed).niveles.find(x => x.n === n) || {};
+
+/* ---------- lo que se completa con un pedido ---------- */
+function efectos(q){
+  return (q.sos || []).map(s => {
+    const suyo = s.p === q.p, el = quien(s.p);
+    if (s.t === 'ey') return (suyo ? 'completa los puntos de ' + (suyos(s.p) ? 'tu' : 'su') : el + ' completa los puntos de su') + ' Empiece Ya (nivel ' + ROMANO[s.n] + ')';
+    if (s.t === 'ascenso') return (suyo ? 'asciende' : el + ' asciende') + ' a Desarrollador de Equipo';
+    if (s.t === 'califica') return (suyo ? 'califica' : el + (suyos(s.p) ? ' calificas' : ' califica')) + ' en su cargo';
+    if (s.t === 'premio') { const c = contest(s.c); return (suyos(s.p) ? 'llegas' : 'llega') + ' a los puntos para ' + elPremio(c ? c.corto : 'premio'); }
+  }).filter(Boolean);
+}
+function notaPedido(q){
+  const d = entre(q.f, D.hoy), hace = d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
+  if (q.nota && q.nota.t) return q.nota.t;
+  if (q.e === 'observado') return 'Créditos lo observó. Hay 14 días para resolverlo.';
+  if (q.e === 'registrado') return 'Registrado ' + hace + ' y todavía sin número de Rena Ware.';
+  if (q.e === 'evaluacion') return 'En evaluación desde ' + hace.replace('hace', 'hace ya') + '.';
+  if (q.e === 'aprobado') return 'Aprobado: falta que lo despachen y lo entreguen.';
+  if (q.e === 'rebotado') return 'En el back office sale «ACH rehusó». Falta confirmar la entrega.';
+  if (q.c === 'camino' && q.ind < D.ind) return 'Salió en el ' + P(q.ind) + ' y falta confirmar que lo recibió.';
+  return '';
+}
+
+/* ---------- ACTUAR ---------- */
+/* Lo que se repite igual en varias personas va junto, en una sola tarjeta. */
+const JUNTAS = {
+  codigo: {t: 'Afiliados sin código', txt: () => 'Hasta que salgan en el back office, no suman como afiliados.', de: a => 'Se afilió el ' + fechaCorta(a.d.desde) + ' ' + conQuien(a.d.pat)},
+  desactivar: {t: 'Por desactivarse', txt: a => ['Con ', h('strong', {class: 'num'}, mil(a.d.f.ppv) + ' puntos'), ' en ventas personales conservan su código y su equipo.']},
+  gracia: {t: 'Período de gracia', txt: a => ['Califican con ', h('strong', {class: 'num'}, faltaTxt(a.d.f)), '.']}};
+function tarjetas(xs){
+  const out = [], hechas = {};
+  for (const a of xs) {
+    const j = JUNTAS[a.t], igualA = j ? xs.filter(x => x.t === a.t && (a.t === 'codigo' || igual(x.d.f, a.d.f) && !x.d.ft)) : [];
+    if (igualA.length < 2) { if (!hechas[a.t + a.p]) out.push(tarjeta(a)); continue; }
+    if (hechas[a.t + a.p]) continue;
+    igualA.forEach(x => { hechas[x.t + x.p] = true; });
+    out.push(h('li', {class: 'item ' + (a.g === 1 ? 'alto' : a.g === 2 ? 'medio' : 'azul')}, h('div', {class: 'item-cab'}, h('h3', {}, j.t), h('span', {class: 'item-que'}, igualA.length + ' personas')), h('p', {}, j.txt(a)),
+      h('ul', {class: 'renglones'}, igualA.map(x => { const av = D.avisos[x.p], det = j.de ? j.de(x) : av ? 'Le escribiste el ' + cuando(av.en) : '';
+        return h('li', {}, h('div', {}, btnPersona(x.p), det ? h('small', {class: 'apoyo'}, det) : null), a.t === 'codigo' ? null : btnMensaje(x.p)); }))));
+  }
+  return out.filter(Boolean);
+}
+function tarjeta(a){
+  const d = a.d || {}, id = a.p, cls = a.t === 'ascenso' && nada(d.f) ? 'ok' : a.g === 1 ? 'alto' : a.g === 2 ? 'medio' : 'azul', te = suyos(id);
+  const caja = (que, cuerpo, botones) => h('li', {class: 'item ' + cls}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que'}, que)), cuerpo, pie(id, botones || btnMensaje(id)));
+  const siConfirma = (ft, f, grupo) => ft && !igual(ft, f) ? (nada(ft) ? null : h('p', {class: 'nota'}, siSale(ft, {grupo, tuyo: te}))) : null;
+  switch (a.t) {
+    case 'pedido': {
+      const ef = efectos(d), tarde = d.ind < D.ind;
+      return caja([estado(d)], [
+        h('p', {class: 'falta'}, 'Pedido de ', h('strong', {class: 'num'}, mil(d.pts) + ' puntos'), d.cli && !d.pro ? ', de ' + titulo(d.cli) : ''),
+        h('p', {class: 'nota'}, notaPedido(d), tarde && d.sos ? ' Para que valga el premio, tenía que entregarse hasta el ' + fecha(a.hasta) + '.' : ''),
+        ef.length ? h('span', {class: 'efecto'}, d.c === 'camino' ? 'De este pedido depende: ' + lista(ef) + '.' : 'Si sale: ' + lista(ef) + '.') : null],
+        [h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('pedido', d.k)}, 'Cambiar estado'), btnMensaje(id)]);
+    }
+    case 'codigo':
+      return caja('Sin código', [h('p', {class: 'falta'}, 'Se afilió el ' + fecha(d.desde) + ' ' + conQuien(d.pat) + '.'),
+        h('p', {class: 'nota'}, 'Hasta que salga en el back office, no suma como afiliado.')], []);
+    case 'desactivar':
+      return caja('Por desactivarse', h('p', {class: 'falta'}, 'Con ', h('strong', {class: 'num'}, mil(d.f.ppv) + ' puntos'), ' en ventas personales conserva su código y su equipo.'));
+    case 'gracia':
+      return caja('Período de gracia', [h('p', {class: 'falta'}, 'Califica con ', h('strong', {class: 'num'}, faltaTxt(d.f)), '.'), siConfirma(d.ft, d.f)]);
+    case 'cargo':
+      return caja('Tercer período sin calificar', [h('p', {class: 'falta'}, 'Conserva su cargo con ', h('strong', {class: 'num'}, faltaTxt(d.f)), '.'),
+        d.promedia ? h('p', {class: 'nota'}, 'Se promedia con los ' + mil(d.antes.gpv) + ' del ' + P(D.ind - 1) + '.') : null, siConfirma(d.ft, d.f)]);
+    case 'ey': {
+      const n = d.n, q = pideNivel(d.ed, n), e = D.empiece.find(x => x.p === id) || {}, t = e.todo || e.hoy || {af: []};
+      return caja('Empiece Ya ' + ROMANO[n] + ' · ' + fechaCorta(a.hasta), [h('p', {class: 'falta'}, le(id) + ' ' + faltaVerbo(d.f) + ' ', h('strong', {class: 'num'}, faltaTxt(d.f)), '.'),
+        h('div', {class: 'metas'}, medidor('Puntos', d.ppv, t.ppv || 0, q.ppv), bolas('Afiliados', d.af, (t.af || []).length, q.afiliados)), siConfirma(d.ft, d.f),
+        h('p', {class: 'nota'}, (d.tiene ? 'Ya tiene el nivel ' + ROMANO[d.tiene] + '. ' : '') + 'Gana ' + premioEy(d.ed, n) + '.')]);
+    }
+    case 'ascenso': {
+      const peds = (d.ped || []).map(pedido).filter(Boolean), sube = d.ft && nada(d.ft), asc = D.ascensos.find(x => x.p === id) || {};
+      if (nada(d.f)) return caja('✓ Asciende', [h('p', {class: 'falta'}, 'Ya tiene el puntaje para ', h('strong', {}, 'Desarrollador de Equipo'), '. Lo que falta es que se entreguen sus pedidos.' + (premioAscenso(1) ? ' Gana ' + premioAscenso(1) + '.' : '')),
+        d.arrastra ? h('p', {class: 'nota'}, 'Con su ascenso, ' + lista(d.arrastra.map(quien)) + (d.arrastra.length > 1 ? ' ascienden' : ' asciende') + ' a Líder.') : null]);
+      return caja('Por ascender', [h('p', {class: 'falta'}, le(id) + ' faltan ', h('strong', {class: 'num'}, faltaTxt(d.f, {grupo: true, tuyo: te})), ' para Desarrollador de Equipo.'),
+        h('div', {class: 'metas'}, medidor('De grupo', d.gpv, asc.todo ? asc.todo.gpv : d.gpv, d.gpv + d.f.gpv)),
+        sube ? h('span', {class: 'efecto'}, 'Asciende si se ' + (peds.length === 1 ? 'confirma el pedido ' + deQuien(peds[0].p) + ' (' + mil(peds[0].pts) + ')' : 'confirman los pedidos de su grupo') + '.') : siConfirma(d.ft, d.f, true),
+        h('p', {class: 'nota'}, premioAscenso(1) ? 'Gana ' + premioAscenso(1) + '. ' : '', d.antes && d.antes.gpv ? 'Sus ' + mil(d.antes.gpv) + ' del ' + P(D.ind - 1) + ' cuentan solo hasta el ' + fecha(a.hasta) + '. ' : '', d.arrastra ? 'Con su ascenso, ' + lista(d.arrastra.map(quien)) + (d.arrastra.length > 1 ? ' ascienden' : ' asciende') + ' a Líder.' : '')]);
+    }
+    case 'lider': {
+      const faltan = d.pide - d.ok, sin = faltan - d.lineas.length;
+      return caja('A ' + TITULOS[d.a], [h('p', {class: 'falta'}, le(id) + ' ' + (faltan === 1 ? 'falta ' : 'faltan '), h('strong', {}, plural(faltan, 'grupo calificado', 'grupos calificados')), d.ok ? ' (ya tiene ' + d.ok + ')' : '', '. Lo más cerca:'),
+        h('ul', {class: 'niveles'}, d.lineas.map(l => h('li', {}, '• ' + camino(l))), sin > 0 ? h('li', {}, '• ' + plural(sin, 'grupo más, desde cero', 'grupos más, desde cero')) : null)]);
+    }
+    case 'premio': {
+      const c = contest(d.c) || {pide: {}}, y = d.hoy || VACIO, t = d.todo || y;
+      return caja(c.programa, [h('p', {class: 'falta'}, le(id) + ' ' + faltaVerbo(d.f) + ' ', h('strong', {class: 'num'}, faltaTxt(d.f)), ' para ' + elPremio(c.corto || 'premio') + '.'), metasPremio(c, y, t), siConfirma(d.ft, d.f)]);
+    }
+    case 'viaje':
+      return caja(mayus(d.destino), textoViaje(Object.assign({p: id}, d)));
+    case 'ey_cero':
+      return h('li', {class: 'item ' + cls}, h('div', {class: 'item-cab'}, h('h3', {}, plural(d.quienes.length, 'persona en cero', 'personas en cero')), h('span', {class: 'item-que'}, 'Empiece Ya · ' + fechaCorta(a.hasta))),
+        h('p', {}, 'Cada una necesita ' + faltaTxt(d.f) + ', y su plazo termina el ' + fecha(a.hasta) + '.'),
+        h('div', {class: 'suma'}, d.quienes.map(x => h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('persona', x)}, nom(x)))));
+  }
+  return null;
+}
+const VACIO = {ppv: 0, gpv: 0, af: 0, ey: 0, gan: 0};
+const mayor = f => Math.max(f.gpv || 0, f.ppv || 0);
+/* «Sra. Carmen o Rosa: calificar con 1,000 puntos de grupo» */
+function camino(l){
+  const c = l.caminos.slice().sort((a, b) => mayor(a.f) - mayor(b.f) || (a.f.ppv || 0) - (b.f.ppv || 0)), par = c.filter(x => x.tipo === c[0].tipo && igual(x.f, c[0].f));
+  return oLista(par.map(x => nom(x.p))) + ': ' + (c[0].tipo === 'ascender' ? 'ascender' : 'calificar') + ' con ' + faltaTxt(c[0].f) + (c[0].ft && nada(Object.assign({}, c[0].ft, {tipo: null})) ? '. Lo logra si se confirma lo pendiente' : '');
+}
+function textoViaje(v){
+  const k = v.pide - v.lleva.length, ey = h('strong', {}, k + ' Empiece Ya');
+  if (v.tipo === 'nivel_iii') return [h('p', {class: 'falta'}, 'Tiene ' + v.lleva.length + ' de ' + v.pide + (v.lleva.length ? ' (' + lista(v.lleva.map(x => nom(x))) + ')' : '') + '. Le faltan ', ey, ' hasta el ' + fecha(v.ey_hasta) + '.')];
+  const c = v.califica_n - v.califico;
+  return [h('p', {class: 'falta'}, 'Ascendió en el ' + P(v.desde_ind) + '. Le falta calificar ', h('strong', {}, plural(c, 'período', 'períodos')), ' con ' + mil(v.gpv_min) + ' puntos de grupo' + (c > 1 ? ' en cada uno' : '') + ' (' + (v.quedan === 1 ? 'queda 1' : 'quedan ' + v.quedan) + ', hasta el ' + fecha(v.hasta) + '), y ', ey, ' hasta el ' + fecha(v.ey_hasta) + '.'),
+    h('p', {class: 'nota'}, 'En total pide ' + mil(v.gpv_total) + ' puntos de grupo; lleva ' + mil(v.gpv_lleva) + '.')];
+}
+function aUnPaso(e){ const f = (e.hoy.f || [])[0]; return !e.gano_antes && e.n === 0 && f && !f.gpv && !f.asc && (f.ppv || 0) < 100 && (f.af || 0) <= 2; }
+function cuadros(){
+  const paso = D.empiece.filter(aUnPaso), cortes = [...new Set(paso.map(e => e.fin))].sort((a, b) => a - b);
+  const asc = D.ascensos.filter(a => !a.en_ey && mayor(a.hoy.f) <= D.reglas.ventas.gourmet);
+  const gan = new Set(), van = [...new Set(D.actuar.filter(a => a.t === 'premio' || a.t === 'viaje').map(a => a.p))];
+  D.concursos.forEach(c => (c.filas || []).forEach(f => { if (!f.motivo && f.ok) gan.add(f.p); }));
+  const obs = D.pedidos.filter(q => q.c === 'pendiente' && (q.e === 'observado' || q.e === 'rebotado')), pend = D.pedidos.filter(q => q.c === 'pendiente');
+  const mio = D.grupos.find(g => suyos(g.p)), suma = xs => mil(xs.reduce((s, q) => s + q.pts, 0));
+  const c = (n, t, s, v, ancho) => h('a', {class: 'cuadro' + (ancho ? ' ancho' : ''), href: '#' + v}, h('strong', {class: 'num'}, n), h('span', {}, t), h('small', {}, s));
+  return h('div', {class: 'cuadros'},
+    c(paso.length, 'a un paso de su Empiece Ya', cortes.length ? cortes.map(fin => mayus(fechaCorta(paso.find(e => e.fin === fin).hasta)) + ': ' + varios(paso.filter(e => e.fin === fin).map(e => nom(e.p)), 4)).join('. ') : 'Nadie por ahora', 'empiece'),
+    c(asc.length, 'a una venta de ascender', asc.length ? varios(asc.map(a => nom(a.p)), 4) : 'Nadie por ahora', 'ascensos'),
+    c(van.length, 'en carrera por un premio', (van.length ? varios(van.map((x, i) => nom(x, i ? 'tú' : 'Tú')), 4) + '. ' : '') + (gan.size ? plural(gan.size, 'persona ya ganó', 'personas ya ganaron') : 'Nadie lo completa todavía'), 'premios'),
+    obs.length ? c(obs.length, obs.length === 1 ? 'pedido por resolver' : 'pedidos por resolver', suma(obs) + ' puntos: ' + varios(obs.map(q => nom(q.p, 'tuyo')), 3), 'pedidos') : c(pend.length, pend.length === 1 ? 'pedido por confirmar' : 'pedidos por confirmar', suma(pend) + ' puntos', 'pedidos'),
+    mio ? c(mio.ok, mio.ok === 1 ? 'de tus grupos ya califica' : 'de tus grupos ya califican', misGrupos(mio, 3), 'ascensos', true) : null);
+}
+/* De sus grupos depende con qué título le pagan a Nelson */
+const LINEA = g => g.lineas.filter(l => !l.ok);
+function misGrupos(g, n){ return 'Lo más cerca: ' + LINEA(g).slice(0, n).map(l => camino(l).replace(/: (calificar|ascender) con (.*?) puntos de grupo.*$/, ', $2')).join('; ') + '.'; }
+/* Lo que el tablero no puede saber solo: se carga en cada período */
+function porCargar(){
+  const xs = (D.por_cargar || []).map(x => ({
+    cierre: () => 'El cierre del ' + P(x.ind) + ': puntos finales, afiliados, títulos y por desactivarse.',
+    concursos: () => 'Los concursos del ' + P(x.ind) + '.',
+    bases: () => 'Las bases nuevas del Empiece Ya.',
+    ventas: () => 'Los puntos de las listas nuevas: las cargadas vencieron el ' + fecha(x.hasta) + '.',
+    ascensos: () => 'El ascenso de ' + lista(x.quienes.map(quien)) + '.'}[x.t] || (() => x.t))());
+  return xs.length ? h('div', {class: 'item medio', style: 'margin-top:16px'}, h('h3', {}, 'Falta cargar'), h('ul', {class: 'niveles'}, xs.map(x => h('li', {}, '• ' + x))), h('p', {}, 'Pídeselo a Claude en el chat: «carga el cierre en el tablero».')) : null;
+}
+function vistaActuar(){
+  if (!D.periodo.abierto) return vistaResultado();
+  const g = n => tarjetas(D.actuar.filter(a => a.g === n));
+  const sec = (clave, t, s, xs, n) => xs.length ? h('section', {class: 'seccion'}, h('h2', {}, t), h('p', {class: 'apoyo'}, s), h('ul', {class: 'lista'}, verMas(clave, xs, n))) : null;
+  const out = [porCargar(), cuadros(),
+    sec('a1', 'Se puede perder', 'Lo que se cae si nadie lo mueve.', g(1), 7),
+    sec('a2', D.periodo.extra ? 'Se cierra el ' + corte(D.periodo) : 'Se cierra el ' + fecha(D.periodo.hasta), 'De lo que necesita menos a lo que necesita más.', g(2), 7),
+    sec('a3', 'Sigue abierto después', 'Con plazo más allá de este período.', g(3), 4)];
+  if (D.cobrar.length) out.push(h('details', {}, h('summary', {}, plural(D.cobrar.length, 'persona necesita', 'personas necesitan') + ' puntos propios para cobrar lo de su grupo'),
+    h('div', {class: 'filas'}, D.cobrar.map(c => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(c.p), h('span', {class: 'item-que num'}, 'le faltan ' + c.falta)), h('p', {class: 'apoyo chico'}, 'Su grupo tendría ' + mil(c.gpv_todo) + ' puntos si se confirma lo pendiente.'))))));
+  return out;
+}
+/* Período cerrado: qué se ganó y qué falta asegurar */
+function vistaResultado(){
+  const ey = D.empiece.filter(e => e.en === D.ind && e.n && !e.gano_antes), asc = [], con = [];
+  D.concursos.forEach(c => (c.filas || []).forEach(f => { if (f.ok && !f.motivo && (c.computo === 'por_periodo' || c.fin === D.ind)) con.push([c, f]); }));
+  const fila = (id, que, det, falta) => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que'}, que)), det ? h('p', {class: 'apoyo chico'}, det) : null, falta ? h('p', {class: 'chico'}, estado({e: 'despachado'}), ' ' + falta) : null);
+  const sin = id => (D.asegurar.find(x => x.p === id) ? 'Depende de un pedido que faltaba entregar. El plazo era el ' + fecha(D.periodo.entrega) + '.' : '');
+  return [h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron su Empiece Ya'), ey.length ? h('div', {class: 'filas'}, ey.map(e => fila(e.p, 'Nivel ' + ROMANO[e.n], (e.n_antes ? 'Sube desde el nivel ' + ROMANO[e.n_antes] + '. ' : '') + mil(e.hoy.ppv) + ' puntos y ' + plural(e.hoy.af.length, 'afiliado', 'afiliados') + '. Se afilió ' + conQuien(e.pat) + '.', sin(e.p)))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+    h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron un concurso'), con.length ? h('div', {class: 'filas'}, con.map(([c, f]) => fila(f.p, mayus(c.corto), c.programa + ', ' + c.cat.toLowerCase() + '.', f.firme ? '' : 'Falta confirmar la entrega de sus pedidos.'))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+    h('section', {class: 'seccion'}, h('h2', {}, 'Ascendieron'), (D.subieron || []).length ? h('div', {class: 'filas'}, D.subieron.map(x => fila(x.p, TITULOS[x.a], '', ''))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+    D.pedidos.some(q => q.c === 'camino') ? h('section', {class: 'seccion'}, h('h2', {}, 'Faltaban entregar'), h('div', {class: 'filas'}, D.pedidos.filter(q => q.c === 'camino').map(filaPedido))) : null];
+}
+
+/* ---------- EMPIECE YA ---------- */
+function filaEmpiece(e){
+  const f = e.hoy.f[0], t = e.todo, ft = t && t.f[0], n = f ? f.n : 3, q = pideNivel(e.ed, n), fx = Object.assign({}, f); delete fx.n;
+  const fy = ft ? Object.assign({}, ft) : null; if (fy) delete fy.n;
+  return h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(e.p), h('span', {class: 'item-que'}, e.n ? 'Ya ganó el ' + ROMANO[e.n] : suyos(e.pat) ? 'afiliación tuya' : deQuien(e.pat))),
+    f ? h('p', {class: 'falta'}, D.periodo.abierto ? 'Faltan ' : 'Le faltaron ', h('strong', {class: 'num'}, faltaTxt(fx)), ' para el nivel ' + ROMANO[n] + '.') : h('p', {class: 'falta'}, 'Completó los tres niveles.'),
+    f ? h('div', {class: 'metas'}, medidor('Puntos', e.hoy.ppv, t ? t.ppv : 0, q.ppv), bolas('Afiliados', e.hoy.af.length, t ? t.af.length : 0, q.afiliados)) : null,
+    fy && t.n === e.n && !igual(fy, fx) ? h('p', {class: 'apoyo chico'}, siSale(fy, {tuyo: suyos(e.p)})) : null,
+    t && t.n > e.n ? h('p', {class: 'chico'}, 'Si se confirma lo pendiente, gana el nivel ' + ROMANO[t.n] + '.') : null,
+    e.n && e.firme < e.n ? h('p', {class: 'chico'}, 'Falta entregar un pedido para asegurarlo.') : null,
+    e.sin_codigo ? h('p', {class: 'apoyo chico'}, 'Su afiliación todavía no sale en el back office.') : null);
+}
+function vistaEmpiece(){
+  const vivos = D.empiece.filter(e => !e.gano_antes), antes = D.empiece.filter(e => e.gano_antes), out = [];
+  const ganados = vivos.filter(e => e.n && e.en === D.ind);
+  if (ganados.length) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Ganados en este período'), h('div', {class: 'filas'}, ganados.map(filaEmpiece))));
+  const cerrado = !D.periodo.abierto;
+  for (const fin of [...new Set(vivos.map(e => e.fin))].filter(x => !cerrado || x <= D.ind).sort((a, b) => a - b)) {
+    const g = vivos.filter(e => e.fin === fin && !(e.n && (e.en === D.ind || cerrado))), q = e => { const t = e.todo || e.hoy; return e.hoy.ppv || e.hoy.af.length || t.ppv || t.af.length; };
+    const peso = e => { const f = ((e.todo || e.hoy).f || [])[0] || {}; return (f.ppv || 0) / 1000 + (f.af || 0) * .5 + (f.asc ? 3.5 : 0) + (e.n ? 1 : 0); };
+    const con = g.filter(q).sort((a, b) => peso(a) - peso(b)), cero = g.filter(e => !q(e));
+    if (!g.length) continue;
+    const n1 = pideNivel(g[0].ed, 1);
+    out.push(h('section', {class: 'seccion'}, h('h2', {}, (cerrado ? 'No llegaron: cerró el ' : 'Cierra el ') + fecha(g[0].hasta)),
+      h('p', {class: 'apoyo'}, cerrado ? 'Fue su último período.' : fin === D.ind ? 'Es su último período.' : 'Les ' + (fin - D.ind === 1 ? 'queda este período y el próximo.' : 'quedan este período y los ' + (fin - D.ind) + ' siguientes.')),
+      con.length ? h('div', {class: 'filas'}, con.map(filaEmpiece)) : null,
+      cero.length ? h('details', {open: !con.length || cero.length < 4}, h('summary', {}, plural(cero.length, 'persona en cero', 'personas en cero')), h('p', {class: 'apoyo chico'}, 'Cada una ' + (cerrado ? 'necesitaba ' : 'necesita ') + mil(n1.ppv) + ' puntos y ' + n1.afiliados + ' afiliados.'),
+        h('div', {class: 'suma'}, cero.map(e => h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('persona', e.p)}, nom(e.p))))) : null));
+  }
+  if (cerrado && vivos.some(e => e.fin > D.ind)) out.push(h('p', {class: 'apoyo', style: 'margin-top:20px'}, 'A quienes todavía les queda plazo los ves en el período abierto.'));
+  const ed = edicion((vivos[vivos.length - 1] || {}).ed);
+  if (ed.niveles.length) out.push(h('details', {}, h('summary', {}, 'Qué pide y qué se gana'), h('ul', {class: 'niveles'}, ed.niveles.map(n => h('li', {}, h('strong', {}, 'Nivel ' + ROMANO[n.n] + ': '), mil(n.ppv) + ' puntos' + (n.asciende ? ', ascender a Desarrollador de Equipo' : n.gpv ? ', ' + mil(n.gpv) + ' de grupo' : '') + ' y ' + n.afiliados + ' afiliados. Gana ' + premioEy(D.empiece.length ? (vivos[vivos.length - 1] || {}).ed : '', n.n) + '.')))));
+  if (vivos.some(e => e.sin_bases)) out.unshift(h('p', {class: 'aviso-error'}, 'Hay personas que ingresaron después de las últimas bases cargadas. Sus premios están calculados con las anteriores: falta cargar las nuevas.'));
+  if (antes.length) out.push(h('details', {}, h('summary', {}, plural(antes.length, 'persona ya lo había ganado', 'personas ya lo habían ganado')), h('p', {class: 'apoyo'}, lista(antes.map(e => nom(e.p))) + '. No corren otra vez, pero sí cuentan como afiliados.')));
+  return out.length ? out : h('p', {class: 'vacio'}, 'Nadie tiene su Empiece Ya abierto.');
+}
+
+/* ---------- PREMIOS ---------- */
+function metasPremio(c, y, t){
+  const q = c.pide || {}, xs = [];
+  if (q.ppv) xs.push(medidor('Puntos', y.ppv || 0, t.ppv || 0, q.ppv));
+  if (q.gpv) xs.push(medidor('De grupo', y.gpv || 0, t.gpv || 0, q.gpv));
+  const hoyP = d => c.computo === 'cada_periodo' ? ((d.det || []).slice(-1)[0] || {}) : d;
+  if (q.afiliados) xs.push(bolas('Afiliados', hoyP(y).af || 0, hoyP(t).af || 0, q.afiliados));
+  if (q.ganadores_ey) xs.push(bolas('Empiece Ya', hoyP(y).ey || 0, hoyP(t).ey || 0, q.ganadores_ey));
+  if (q.ganadoras) xs.push(bolas('Ganadoras', y.gan || 0, t.gan || 0, q.ganadoras.n));
+  return h('div', {class: 'metas'}, xs);
+}
+function pideTxt(c){
+  const q = c.pide || {}, xs = [];
+  if (q.ppv) xs.push(mil(q.ppv) + ' puntos en ventas personales');
+  if (q.gpv) xs.push(mil(q.gpv) + ' puntos de grupo');
+  if (q.afiliados) xs.push(plural(q.afiliados, 'afiliado', 'afiliados') + (c.computo === 'cada_periodo' ? ' en cada período' : ''));
+  if (q.ganadores_ey) xs.push(q.ganadores_ey + ' Empiece Ya de sus afiliados' + (c.computo === 'cada_periodo' ? ' en cada período' : ''));
+  if (q.ganadoras) xs.push(q.ganadoras.n + ' ganadoras del bono Personal en su grupo');
+  return (xs.length && c.computo !== 'viaje' ? mayus(lista(xs)) : (c.regla || '').replace(/ de GPV/g, ' puntos de grupo')).replace(/\.$/, '');
+}
+/* Quien todavía no tiene nada confirmado: le falta todo lo que pide el concurso */
+const enCero = c => Object.assign({det: [], f: {af: c.pide.afiliados || 0, ey: c.pide.ganadores_ey || 0, gan: (c.pide.ganadoras || {}).n || 0, gpv: c.pide.gpv || 0, ppv: c.pide.ppv || 0}}, VACIO);
+function vistaPremios(){
+  const progs = new Map();
+  D.concursos.forEach(c => { if (!progs.has(c.programa)) progs.set(c.programa, []); progs.get(c.programa).push(c); });
+  const out = [];
+  for (const [prog, cs] of progs) {
+    const c0 = cs[0], n = c0.fin - c0.ini + 1, cats = new Map();
+    cs.forEach(c => { if (!cats.has(c.cat)) cats.set(c.cat, []); cats.get(c.cat).push(c); });
+    out.push(h('section', {class: 'seccion'}, h('h2', {}, prog),
+      h('p', {class: 'apoyo'}, (c0.fin < D.vivo ? 'Cerró el ' : 'Hasta el ') + fecha(c0.hasta) + '. ' + (n === 1 ? 'Solo cuenta este período.' : cs.some(c => c.computo === 'acumulado') ? 'Suma ' + n + ' períodos:' : 'Dura ' + n + ' períodos:')),
+      n > 1 ? h('div', {class: 'suma'}, Array.from({length: n}, (_, i) => h('span', {class: c0.ini + i === D.ind ? 'actual' : ''}, P(c0.ini + i)))) : null,
+      [...cats].map(([cat, ls]) => categoria(cat, ls.slice().sort((a, b) => a.orden - b.orden)))));
+  }
+  const iii = D.viajes.filter(v => v.tipo === 'nivel_iii');
+  if (iii.length) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Viaje por el nivel III'), h('p', {class: 'apoyo'}, 'Para quien ganó el nivel III de su Empiece Ya.'),
+    h('div', {class: 'filas'}, iii.map(v => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(v.p), h('span', {class: 'item-que'}, mayus(v.destino))), textoViaje(v), h('div', {class: 'metas'}, bolas('Empiece Ya', v.lleva.length, 0, v.pide)))))));
+  return out.length ? out : h('p', {class: 'vacio'}, 'No hay concursos cargados para este período.');
+}
+function categoria(cat, ls){
+  const cab = [h('h3', {style: 'margin-top:16px'}, cat), h('ul', {class: 'niveles'}, ls.map(c => h('li', {}, h('strong', {}, (c.nivel && ls.length > 1 ? c.nivel + ': ' : '') + litros(c.premio) + '. '), pideTxt(c) + '.' + (c.duplica ? ' Con ' + c.duplica + ' Empiece Ya de sus afiliados, se duplica.' : ''))))];
+  const pone = (...x) => h('div', {}, cab, x);
+  if (ls[0].computo === 'viaje') {
+    const v = D.viajes.filter(x => x.tipo === 'ascenso');
+    return pone(v.length ? h('div', {class: 'filas'}, v.map(x => h('div', {class: 'fila' + (x.posible ? '' : ' tenue')}, h('div', {class: 'item-cab'}, btnPersona(x.p), h('span', {class: 'item-que'}, x.posible ? 'En carrera' : 'Ya no le alcanza')), textoViaje(x)))) : h('p', {class: 'apoyo chico'}, 'Todavía no asciende nadie en estas fechas.'));
+  }
+  if (ls.some(c => c.pide && c.pide.asciende_a)) {
+    const ya = ls.flatMap(c => (c.filas || []).filter(f => f.ok).map(f => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(f.p), h('span', {class: 'item-que'}, f.motivo ? 'No lo recibe' : 'Ganó')), h('p', {class: 'apoyo chico'}, f.motivo ? mayus(f.motivo) + '.' : litros(c.premio) + '.'))));
+    return pone(ya.length ? h('div', {class: 'filas'}, ya) : null, h('p', {class: 'chico', style: 'margin-top:8px'}, h('a', {href: '#ascensos'}, 'Ver quién está por ascender')));
+  }
+  const gente = new Map(), fuera = new Map(), cerro = ls[0].fin < D.vivo;
+  ls.forEach(c => (c.filas || []).forEach(f => {
+    if (f.motivo) { if (!gente.has(f.p)) fuera.set(f.p, f.motivo); return; }
+    const g = gente.get(f.p) || {ok: null, va: null};
+    if (f.ok) g.ok = [c, f]; else if (!g.va) g.va = [c, f];
+    gente.set(f.p, g);
+  }));
+  const filas = [...gente].sort((a, b) => (b[1].ok ? 1 : 0) - (a[1].ok ? 1 : 0) || parte(b[1].va) - parte(a[1].va));
+  const fila = ([id, g]) => {
+    const [c, f] = g.va || g.ok, y = f.hoy || enCero(c), t = f.todo || y, fh = y.f || {}, yaEsta = g.ok && !g.va;
+    const suma = c.computo === 'acumulado' || c.computo === 'cada_periodo', clave = c.pide.ppv ? 'ppv' : c.pide.gpv ? 'gpv' : 'af';
+    return h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que'}, g.ok ? '✓ Ganó ' + elPremio(g.ok[0].corto) : c.nivel && ls.length > 1 ? c.nivel : '')),
+      g.ok && !g.ok[1].firme ? h('p', {class: 'chico'}, 'Falta entregar sus pedidos para asegurarlo.') : null,
+      yaEsta ? null : c.computo === 'cada_periodo' && nada(fh) ? h('p', {class: 'falta'}, 'Ya cumplió en el ' + P(D.ind) + '. Le falta repetirlo ' + (c.fin - D.ind === 1 ? 'en el ' + P(c.fin) : 'hasta el ' + P(c.fin)) + '.') : [h('p', {class: 'falta'}, le(id) + ' ' + (cerro ? faltaVerbo(fh) === 'falta' ? 'faltó' : 'faltaron' : faltaVerbo(fh)) + ' ', h('strong', {class: 'num'}, faltaTxt(fh)), '.'), metasPremio(c, y, t),
+        f.todo && f.ok_todo ? h('p', {class: 'chico'}, 'Si se confirma lo pendiente, ' + (suyos(id) ? 'lo ganas.' : 'lo gana.')) : f.todo && f.todo.f && !igual(f.todo.f, fh) ? h('p', {class: 'apoyo chico'}, siSale(f.todo.f, {tuyo: suyos(id)})) : null],
+      suma ? h('p', {class: 'apoyo chico num'}, (y.det || t.det || []).map(d => P(d.ind) + ': ' + (c.computo === 'cada_periodo' ? (d.af >= (c.pide.afiliados || 0) && d.ey >= (c.pide.ganadores_ey || 0) ? '✓ cumplió' : c.pide.afiliados ? d.af + ' de ' + c.pide.afiliados : d.ey + ' de ' + c.pide.ganadores_ey) : mil(d[clave]))).join(' · ')) : null);
+  };
+  const caja = xs => h('div', {class: 'filas'}, xs.map(fila)), ganaron = filas.filter(x => x[1].ok), resto = filas.filter(x => !x[1].ok);
+  return pone(cerro ? [ganaron.length ? caja(ganaron) : h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'Nadie lo ganó.'), resto.length ? h('details', {}, h('summary', {}, 'Quiénes llevaban avance (' + resto.length + ')'), caja(resto)) : null]
+      : filas.length ? h('div', {class: 'filas'}, verMas('c-' + ls[0].id, filas.map(fila), 4)) : h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'Nadie lleva avance todavía.'),
+    fuera.size ? h('details', {}, h('summary', {}, plural(fuera.size, 'persona no participa', 'personas no participan')), h('p', {class: 'apoyo chico'}, [...fuera].map(([p, m]) => nom(p) + ': ' + m).join('. ') + '.')) : null);
+}
+const parte = x => x ? Math.max(((x[1].todo || {}).parte) || 0, ((x[1].hoy || {}).parte) || 0) : 0;
+
+/* ---------- ASCENSOS ---------- */
+function filaAscenso(a){
+  const f = a.hoy.f, t = a.todo, peds = t ? D.pedidos.filter(q => q.c === 'pendiente' && (q.sos || []).some(s => s.t === 'ascenso' && s.p === a.p)) : [];
+  const listo = nada(f);
+  return h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(a.p), h('span', {class: 'item-que'}, a.en_ey ? 'Primero su Empiece Ya' : '')),
+    listo ? h('p', {class: 'falta'}, h('strong', {}, 'Ya tiene el puntaje.'), ' Hay que cuidar que se entreguen sus pedidos.') : h('p', {class: 'falta'}, 'Le faltan ', h('strong', {class: 'num'}, faltaTxt(f, {grupo: true})), '.'),
+    h('div', {class: 'metas'}, medidor('De grupo', a.hoy.gpv, t ? t.gpv : 0, a.hoy.gpv + f.gpv || 1), medidor('Suyos', a.hoy.ppv, t ? t.ppv : 0, a.hoy.ruta === 'B' ? D.reglas.ascenso_de.B.ppv : D.reglas.ascenso_de.A.ppv)),
+    t && nada(t.f) && !listo ? h('span', {class: 'efecto'}, peds.length ? 'Asciende si se confirma el pedido ' + lista(peds.map(q => deQuien(q.p) + ' (' + mil(q.pts) + ')')) + '.' : 'Asciende si se confirma lo pendiente de su grupo.')
+      : t && !igual(t.f, f) ? h('p', {class: 'apoyo chico'}, siSale(t.f, {grupo: true})) : null,
+    a.antes.gpv ? h('p', {class: 'apoyo chico num'}, P(D.ind - 1) + ': ' + mil(a.antes.gpv) + ' · ' + P(D.ind) + ': ' + mil(a.hoy.gpv - a.antes.gpv)) : null);
+}
+function seccionMisGrupos(){
+  const mio = D.grupos.find(g => suyos(g.p));
+  if (!mio) return null;
+  const xs = mio.lineas.filter(l => l.ok || mayor(l.caminos[0].f) <= 2700), esc = Object.entries(D.reglas.grupos || {}).map(([t, n]) => [Number(t), n]).concat([[5, 4]]);
+  return h('section', {class: 'seccion'}, h('h2', {}, 'Tus grupos calificados'),
+    h('p', {class: 'falta', style: 'margin-top:4px'}, h('strong', {}, mio.ok), ' en este período.'),
+    h('p', {class: 'apoyo chico'}, D.oficial_antes && D.oficial_antes.pagado != null ? 'En el ' + P(D.ind - 1) + ' te pagaron como ' + TITULOS[D.oficial_antes.pagado] + '. ' : '', 'Según tus últimos cierres, con 1 grupo te pagan como Líder; ' + esc.filter(x => x[1] > 1).map(([t, n]) => 'con ' + n + ', como ' + TITULOS[t]).join('; ') + '.'),
+    xs.length ? h('div', {class: 'filas'}, xs.map(l => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(l.linea, 'Línea ' + deQuien(l.linea)), h('span', {class: 'item-que'}, l.ok ? '✓ Calificada' : '')), l.ok ? null : h('p', {class: 'chico'}, mayus(camino(l)) + '.')))) : null);
+}
+function ascensosCerrado(){
+  const cerca = D.ascensos.filter(a => a.hoy.gpv >= ((D.reglas.avisos || {}).gpv_para_ascenso || 1250)), car = D.cargos.filter(c => !suyos(c.p)), ok = car.filter(c => c.ok), no = car.filter(c => !c.ok);
+  return [h('section', {class: 'seccion'}, h('h2', {}, 'Ascendieron'), (D.subieron || []).length ? h('div', {class: 'filas'}, D.subieron.map(x => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(x.p), h('span', {class: 'item-que'}, TITULOS[x.a]))))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+    cerca.length ? h('details', {}, h('summary', {}, 'Quiénes estuvieron cerca (' + cerca.length + ')'), h('div', {class: 'filas'}, cerca.map(a => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(a.p), h('span', {class: 'item-que num'}, mil(a.hoy.gpv) + ' de grupo')), h('p', {class: 'apoyo chico'}, 'Le faltaron ' + faltaTxt(a.hoy.f, {grupo: true}) + '.'))))) : null,
+    car.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Calificaron en su cargo'), ok.length ? h('div', {class: 'filas'}, ok.map(c => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(c.p), h('span', {class: 'item-que'}, TITULOS[c.t]))))) : h('p', {class: 'vacio'}, 'Nadie en este período.'),
+      no.length ? h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'No calificaron: ' + lista(no.map(c => nom(c.p))) + '.') : null) : null,
+    seccionMisGrupos()];
+}
+function vistaAscensos(){
+  if (!D.periodo.abierto) return ascensosCerrado();
+  const um = (D.reglas.avisos || {}).gpv_para_ascenso || 1250, out = [];
+  const cerca = D.ascensos.filter(a => Math.max(a.hoy.gpv, a.todo ? a.todo.gpv : 0) >= um), lejos = D.ascensos.filter(a => !cerca.includes(a));
+  out.push(h('section', {class: 'seccion'}, h('h2', {}, 'A Desarrollador de Equipo'),
+    h('p', {class: 'apoyo'}, 'Suma el ' + P(D.ind - 1) + ' y el ' + P(D.ind) + ': ' + mil(D.reglas.ascenso_de.A.gpv) + ' de grupo con ' + mil(D.reglas.ascenso_de.A.ppv) + ' suyos, o ' + mil(D.reglas.ascenso_de.B.gpv) + ' con ' + mil(D.reglas.ascenso_de.B.ppv) + '.'),
+    cerca.length ? h('div', {class: 'filas'}, cerca.map(filaAscenso)) : h('p', {class: 'vacio'}, 'Nadie llega a ' + mil(um) + ' puntos de grupo todavía.'),
+    lejos.length ? h('details', {}, h('summary', {}, plural(lejos.length, 'persona más lejos', 'personas más lejos')), h('div', {class: 'filas'}, lejos.map(a => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(a.p), h('span', {class: 'item-que num'}, mil(Math.max(a.hoy.gpv, a.todo ? a.todo.gpv : 0)) + ' de grupo')))))) : null));
+
+  const lid = D.grupos.filter(g => !suyos(g.p) && g.pide);
+  if (lid.length) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Siguiente título de tus líderes'), h('p', {class: 'apoyo'}, 'Sube quien junta grupos calificados, cada uno en una línea distinta.'),
+    h('div', {class: 'filas'}, lid.map(g => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(g.p), h('span', {class: 'item-que'}, 'A ' + TITULOS[g.a])),
+      h('p', {class: 'falta'}, h('strong', {}, g.ok + ' de ' + g.pide), g.pide === 1 ? ' grupo calificado.' : ' grupos calificados.'),
+      h('ul', {class: 'niveles'}, g.lineas.slice(0, Math.max(g.pide, 1)).map(l => h('li', {}, (l.ok ? '✓ ' : '• ') + (l.ok ? nom(l.caminos[0].p) + (l.caminos[0].tipo === 'ascender' ? ' asciende' : ' ya califica') : camino(l)))), g.lineas.length < g.pide ? h('li', {}, '• ' + plural(g.pide - g.lineas.length, 'grupo más, desde cero', 'grupos más, desde cero')) : null))))));
+
+  const car = D.cargos.filter(c => !suyos(c.p));
+  if (car.length) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Calificar en su cargo'), h('p', {class: 'apoyo'}, mil(D.reglas.cargo_de.gpv) + ' puntos de grupo con ' + D.reglas.cargo_de.ppv + ' suyos, en el período o en promedio con el anterior.'),
+    h('div', {class: 'filas'}, car.map(c => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(c.p), h('span', {class: 'item-que'}, TITULOS[c.t])),
+      c.ok ? h('p', {class: 'falta'}, '✓ Ya califica.') : h('p', {class: 'falta'}, 'Le faltan ', h('strong', {class: 'num'}, faltaTxt(c.f)), '.'),
+      c.todo && c.todo.ok && !c.ok ? h('p', {class: 'chico'}, 'Califica si se confirma lo pendiente.') : null,
+      h('p', {class: 'apoyo chico'}, c.gracia ? 'Está en su período de gracia.' : c.mocion ? 'Está en moción: necesita el puntaje de ascenso.' : c.sin === 2 ? 'Es su tercer período sin calificar: el del aviso.' : c.sin ? 'Lleva ' + plural(c.sin, 'período', 'períodos') + ' sin calificar.' : ''))))));
+
+  out.push(seccionMisGrupos());
+  const des = D.desactivar || {avisar: []};
+  if (des.total) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Por desactivarse'), h('p', {class: 'apoyo'}, 'Pierden su código al cerrar el ' + P(D.ind) + ' si no llegan a ' + D.reglas.desactivacion.ppv + ' puntos en ventas personales.'),
+    des.avisar.length ? h('div', {class: 'filas'}, des.avisar.map(d => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(d.p), h('span', {class: 'item-que num'}, d.falta ? 'le faltan ' + d.falta : '✓ Ya se mantiene')), h('p', {class: 'apoyo chico'}, 'Tuvo puntos de grupo en el ' + P(d.ultimo) + '.')))) : null,
+    des.callar ? h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'Otras ' + des.callar + ' no tienen puntos de grupo en 6 períodos: se avisa después del cierre, cuando se pueden volver a afiliar.') : null));
+  if (D.reafiliar.length) {
+    const por = new Map(); D.reafiliar.forEach(r => { const d = (D.personas[r.p] || {}).va_a || r.pat; if (!por.has(d)) por.set(d, []); por.get(d).push(r.p); });
+    out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Se pueden volver a afiliar'), h('p', {class: 'apoyo'}, plural(D.reafiliar.length, 'persona perdió', 'personas perdieron') + ' su código al cerrar el ' + P(D.ind - 1) + '. Cuentan como afiliados nuevos.'),
+      h('details', {}, h('summary', {}, 'Ver la lista por patrocinador'), h('div', {class: 'filas'}, [...por].sort((a, b) => b[1].length - a[1].length).map(([pat, ps]) => h('div', {class: 'fila'}, h('strong', {}, mayus(suyos(pat) ? 'contigo' : nom(pat))), ps.map(x => h('p', {class: 'chico'}, titulo(D.personas[x].nombre) + (D.personas[x].cel ? ' · ' + D.personas[x].cel : '')))))))));
+  }
+  return out;
+}
+
+/* ---------- PEDIDOS ---------- */
+function filaPedido(q){
+  const ef = efectos(q), nt = notaPedido(q);
+  return h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, h('button', {class: 'quien', type: 'button', onclick: () => abrirHoja('pedido', q.k)}, titulo(q.cli || 'Sin nombre')), h('strong', {class: 'num', style: 'white-space:nowrap'}, mil(q.pts) + (q.est ? ' *' : ''))),
+    h('p', {class: 'chico', style: 'display:flex;gap:6px 14px;flex-wrap:wrap'}, estado(q), h('span', {class: 'apoyo'}, (q.pro ? 'Autocompra' : suyos(q.p) ? 'Vendiste tú' : 'Vendió ' + quien(q.p)) + ' · ' + fechaCorta(q.f) + (q.cre == null ? '' : q.cre ? ' · Crédito' : ' · Contado') + (q.ind !== D.ind ? ' · ' + P(q.ind) : ''))),
+    nt && q.c !== 'segura' ? h('p', {class: 'apoyo chico'}, nt) : null,
+    ef.length ? h('span', {class: 'efecto'}, (q.c === 'camino' ? 'De este pedido depende: ' : 'Si sale: ') + lista(ef) + '.') : null);
+}
+function vistaPedidos(){
+  const g = (t, s, f) => { const xs = D.pedidos.filter(f); return xs.length ? h('section', {class: 'seccion'}, h('h2', {}, t + ' · ' + mil(xs.reduce((a, q) => a + q.pts, 0))), h('p', {class: 'apoyo'}, s), h('div', {class: 'filas'}, verMas('p-' + t, xs.map(filaPedido), 12))) : null; };
+  const ojo = q => q.e === 'observado' || q.e === 'rebotado';
+  const out = [g('Por resolver', 'No cuentan hasta que se arreglen.', q => ojo(q) && q.c === 'pendiente'),
+    g('Por confirmar', 'Registrados, en evaluación o aprobados. Todavía no cuentan.', q => !ojo(q) && q.c === 'pendiente'),
+    g('En camino', 'Ya cuentan, pero si no los reciben se descuentan.', q => q.c === 'camino'),
+    g('Entregados', 'Puntos seguros.', q => q.c === 'segura'),
+    g('Se cayeron', 'Rechazados o cancelados: se quitaron de todas las cuentas.', q => q.c === 'no')].filter(Boolean);
+  if (D.pedidos.some(q => q.est)) out.push(h('p', {class: 'apoyo chico', style: 'margin-top:14px'}, '* Puntos estimados con la lista de precios y el puntaje extra de esos días, hasta que salgan en el back office.'));
+  if (D.nuevos.length) out.push(h('section', {class: 'seccion'}, h('h2', {}, 'Afiliados del período · ' + D.nuevos.length), h('div', {class: 'filas'}, D.nuevos.map(n => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(n.p), h('span', {class: 'item-que'}, fechaCorta(n.f))), h('p', {class: 'apoyo chico'}, 'Se afilió ' + conQuien(n.pat) + '. ' + (n.ok ? 'Ya tiene código.' : 'Falta su código: todavía no suma.')))))));
+  return out.length ? out : h('p', {class: 'vacio'}, 'No hay pedidos en este período.');
+}
+
+/* ---------- el período, arriba ---------- */
+/* Hasta el corte real, lo pendiente todavía puede contar en el período que cerró */
+const corte = p => { const [d, t] = p.corte.split('T'), h = Number(t.slice(0, 2)); return conDia(d).replace(/ de .*/, '') + ' a las ' + (h % 12 || 12) + ':' + t.slice(3, 5) + (h < 12 ? ' a. m.' : ' p. m.'); };
+function cabecera(corta){
+  const p = D.periodo, t = D.totales, cuenta = t.entregado + t.camino, todo = cuenta + t.pendiente, tope = Math.max(todo, t.antes, 1);
+  const sel = h('select', {'aria-label': 'Período', onchange: ev => { elegido = Number(ev.target.value) === D.vivo ? null : Number(ev.target.value); cargar(); }},
+    D.periodos.map(x => h('option', {value: x.ind, selected: x.ind === D.ind}, 'P' + x.n + ' · al ' + fechaCorta(x.hasta))));
+  const q = p.quedan, dias = !p.abierto ? 'Cerró el ' + fecha(p.hasta) : p.extra ? 'Últimas horas' : q === 0 ? 'Hoy cierra' : q === 1 ? 'Queda 1 día' : 'Quedan ' + q + ' días';
+  const seg = (cls, n, txt) => n ? h('span', {class: cls, style: 'width:' + (n / tope * 100).toFixed(1) + '%', title: txt + ': ' + mil(n)}) : null;
+  const ley = (cls, n, txt) => h('li', {}, h('i', {class: cls}), txt, h('b', {class: 'num'}, mil(n)));
+  if (corta) return [h('div', {class: 'reloj'}, h('p', {class: 'dias'}, dias), sel), h('p', {class: 'apoyo chico num', style: 'margin-top:8px'}, mil(cuenta) + ' puntos ' + (p.abierto ? 'ya cuentan' : 'en total') + (t.pendiente ? ' y ' + mil(t.pendiente) + ' están por confirmar' : '') + '.')];
+  const of = D.oficial, lp = (D.lecturas || {}).pedidos || (D.lecturas || {}).volumen;
+  return [h('div', {class: 'reloj'}, h('p', {class: 'dias'}, dias), sel),
+    p.abierto ? h('div', {class: 'franja', role: 'img', 'aria-label': 'Día ' + p.dia + ' de 14'}, Array.from({length: 14}, (_, i) => h('span', {class: 'dia' + (i + 1 < p.dia ? ' pasado' : i + 1 === p.dia ? ' hoy' : '')}))) : null,
+    h('p', {class: 'apoyo chico'}, p.extra ? 'Cerró el ' + fecha(p.hasta) + ', pero lo que está por confirmar todavía cuenta hasta el ' + corte(p) : p.abierto ? 'Cierra el ' + conDia(p.hasta) + '; el corte real es el ' + corte(p) + ' Se puede entregar hasta el ' + fecha(p.entrega) + '.' : 'Del ' + fecha(p.desde) + ' al ' + fecha(p.hasta) + '. Se entregaba hasta el ' + fecha(p.entrega) + '.'),
+    h('div', {class: 'puntos'}, h('p', {class: 'grande num'}, mil(cuenta), ' ', h('small', {}, p.abierto ? 'puntos ya cuentan' : 'puntos')),
+      h('div', {class: 'pila', role: 'img', 'aria-label': mil(t.entregado) + ' entregados, ' + mil(t.camino) + ' en camino y ' + mil(t.pendiente) + ' por confirmar. El período pasado cerró en ' + mil(t.antes)},
+        seg('s-entregado', t.entregado, 'Entregados'), seg('s-camino', t.camino, 'En camino'), seg('s-pendiente', t.pendiente, 'Por confirmar'), p.abierto && t.antes_igual ? h('i', {class: 'marca', style: 'left:' + (t.antes_igual / tope * 100).toFixed(1) + '%'}) : null),
+      h('ul', {class: 'leyenda'}, ley('s-entregado', t.entregado, 'Entregados'), ley('s-camino', t.camino, 'En camino'), p.abierto || t.pendiente ? ley('s-pendiente', t.pendiente, 'Por confirmar') : null, t.caido ? ley('s-caido', t.caido, 'Se cayeron') : null,
+        p.abierto && t.antes_igual ? h('li', {}, h('i', {class: 'raya'}), 'Así iba el ' + P(D.ind - 1), h('b', {class: 'num'}, mil(t.antes_igual))) : null),
+      h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'El ' + P(D.ind - 1) + ' cerró en ' + mil(t.antes) + '. ',
+        (p.abierto ? 'En este van ' : 'Hubo ') + plural(t.nuevos, 'afiliado', 'afiliados') + (t.sin_codigo ? ' (' + t.sin_codigo + ' sin código)' : '') + ' y ' + plural(t.vendieron, 'persona con venta', 'personas con venta') + '.'),
+      of ? h('p', {class: 'apoyo chico'}, of.tov === cuenta ? '✓ Igual que en el back office.' : 'El back office cerró en ' + mil(of.tov) + ': la diferencia son pedidos que cambiaron después.') : null),
+    h('div', {class: 'pie-periodo'}, h('span', {}, p.abierto ? 'Ventas de la plataforma, al momento. ' + (lp && lp.ind >= D.ind ? 'Back office, leído el ' + cuando(lp.en) + '.' : 'El back office de este período todavía no se ha leído.') : 'Datos del ' + cuando(D.generado) + '.'),
+      h('button', {class: 'enlace', type: 'button', onclick: () => cargar(true)}, 'Actualizar'))];
+}
+
+/* ---------- pintar ---------- */
+function ruta(){
+  const [v, tipo, id] = location.hash.replace(/^#/, '').split('/');
+  return {v: VISTAS.some(x => x[0] === v) ? v : 'actuar', hoja: tipo ? {tipo, id: id ? decodeURIComponent(id) : ''} : null};
+}
+let vistaPintada = null;
+function pintar(subir){
+  if (!D) return;
+  const {v} = ruta(), cuerpo = {actuar: vistaActuar, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos}[v];
+  const nav = h('nav', {class: 'pestanas', 'aria-label': 'Qué ver'}, VISTAS.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, id === 'actuar' && !D.periodo.abierto ? 'Resultado' : t)));
+  app.replaceChildren(h('div', {id: 'periodo'}, cabecera(v !== 'actuar')), nav, h('div', {id: 'vista'}, cuerpo()));
+  document.title = (VISTAS.find(x => x[0] === v)[1]) + ' · Cierre ' + perEt();
+  if (subir && vistaPintada !== v) { const y = nav.offsetTop; if (window.scrollY > y) window.scrollTo(0, y); }
+  vistaPintada = v;
+}
+function pintarSinSesion(msg){
+  barra.querySelector('#btn-buscar').classList.add('oculto');
+  app.replaceChildren(h('div', {class: 'acceso'}, h('p', {}, h('strong', {}, msg || 'Entra a la plataforma para ver el cierre.')), h('p', {class: 'apoyo'}, msg ? '' : 'Usa tu misma sesión de la plataforma.'), h('p', {}, h('a', {class: 'boton fuerte', href: '../'}, 'Ir a la plataforma'))));
+}
+async function cargar(forzar){
+  if (cargando) return;
+  cargando = true;
+  const clave = K_COPIA + (elegido == null ? 'hoy' : elegido), copia = leer(clave, sessionStorage);
+  if (copia && !forzar) { D = copia; prepararNombres(); pintar(); pintarHoja(); }
+  else if (!D || D.ind !== elegido && elegido != null) app.replaceChildren(h('p', {class: 'cargando', role: 'status'}, 'Calculando el cierre…'));
+  if (D) app.classList.add('tenue');
+  try {
+    const x = await rpc('ci_tablero', elegido == null ? {} : {p_ind: elegido});
+    D = x; prepararNombres(); guardar(clave, x, sessionStorage);
+    pintar(); pintarHoja();
+    if (forzar) aviso.textContent = 'Actualizado.';
+  } catch (e) {
+    if (e.status === 401) pintarSinSesion();
+    else if (/administrador/.test(e.message)) pintarSinSesion(e.message);
+    else {
+      const caja = h('div', {class: 'aviso-error', role: 'alert'}, h('p', {}, mensajeError(e)), h('p', {style: 'margin-top:8px'}, h('button', {class: 'boton', type: 'button', onclick: () => cargar(true)}, 'Reintentar')));
+      if (D) app.prepend(caja); else app.replaceChildren(caja);
+    }
+  }
+  app.classList.remove('tenue');
+  cargando = false;
+}
+
+/* ---------- la hoja: persona, mensaje, pedido, buscar ---------- */
+let foco = null;
+function abrirHoja(tipo, id){
+  if (!ruta().hoja) foco = document.activeElement;
+  dentro++;
+  location.hash = ruta().v + '/' + tipo + (id ? '/' + encodeURIComponent(id) : '');
+}
+function cerrarHoja(){ if (dentro > 0) { dentro--; history.back(); } else location.hash = ruta().v; }
+function pintarHoja(){
+  const r = ruta().hoja;
+  if (!r || !D) {
+    if (!hoja.classList.contains('oculto')) { hoja.classList.add('oculto'); hoja.replaceChildren(); app.inert = false; barra.inert = false; document.body.style.overflow = ''; if (foco && foco.isConnected) foco.focus(); }
+    return;
+  }
+  const f = {persona: hojaPersona, mensaje: hojaMensaje, pedido: hojaPedido, buscar: hojaBuscar}[r.tipo];
+  const cont = f && f(r.id);
+  if (!cont) { location.replace('#' + ruta().v); return; }
+  const nueva = hoja.classList.contains('oculto') || hoja.dataset.que !== r.tipo + r.id;
+  hoja.replaceChildren(h('div', {}, cont)); hoja.dataset.que = r.tipo + r.id;
+  hoja.classList.remove('oculto'); app.inert = true; barra.inert = true; document.body.style.overflow = 'hidden';
+  if (nueva) { hoja.scrollTop = 0; (hoja.querySelector('[autofocus]') || hoja).focus({preventScroll: true}); }
+  hoja.querySelectorAll('textarea.crece').forEach(x => { x.style.height = x.scrollHeight + 6 + 'px'; });
+}
+const cabHoja = (t, s) => h('div', {class: 'hoja-cab'}, h('div', {}, h('h2', {id: 'hoja-titulo'}, t), s ? h('p', {class: 'apoyo'}, s) : null), h('button', {class: 'icono cerrar', type: 'button', onclick: cerrarHoja}, 'Cerrar'));
+
+function hojaPersona(id){
+  const p = D.personas[id];
+  if (!p) return null;
+  const acts = D.actuar.filter(a => a.p === id), ey = D.empiece.find(e => e.p === id), asc = D.ascensos.find(a => a.p === id), peds = D.pedidos.filter(q => q.p === id);
+  const gente = Object.entries(D.personas).filter(([k, x]) => x.pat === id && (x.vol || D.empiece.some(e => e.p === k))).map(([k]) => k);
+  const a = D.avisos[id];
+  return [cabHoja(p.yo ? 'Tú' : titulo(p.nombre), TITULOS[p.t || 0] + (p.pat ? ' · se afilió ' + conQuien(p.pat) : '')),
+    h('div', {class: 'acciones'}, p.yo ? null : h('button', {class: 'boton fuerte', type: 'button', onclick: () => abrirHoja('mensaje', p.va_a || id)}, p.va_a ? 'Mensaje ' + aQuien(p.va_a) : 'Mensaje'), p.cel ? h('a', {class: 'boton', href: 'https://wa.me/51' + p.cel, target: '_blank', rel: 'noopener'}, 'Abrir su WhatsApp') : null, p.cel ? h('a', {class: 'boton', href: 'tel:+51' + p.cel}, 'Llamar') : null),
+    h('dl', {class: 'datos'}, p.cel ? [h('dt', {}, 'Celular'), h('dd', {class: 'num'}, p.cel)] : null, p.cod && p.cod.length < 8 ? [h('dt', {}, 'Código'), h('dd', {class: 'num'}, p.cod)] : null,
+      p.va_a ? [h('dt', {}, 'Lo suyo'), h('dd', {}, 'se le dice ' + aQuien(p.va_a))] : null, a ? [h('dt', {}, 'Le escribiste'), h('dd', {}, 'el ' + cuando(a.en) + (a.tema ? ' (' + a.tema.toLowerCase() + ')' : ''))] : null, p.nota ? [h('dt', {}, 'Nota'), h('dd', {}, p.nota)] : null),
+    p.vol ? h('table', {class: 'tabla num'}, h('thead', {}, h('tr', {}, h('th', {}, 'Período'), h('th', {}, 'Suyos'), h('th', {}, 'De grupo'), h('th', {}, 'Toda su red'))), h('tbody', {}, p.vol.map(v => h('tr', {}, h('td', {}, P(v.ind)), h('td', {}, mil(v.ppv)), h('td', {}, mil(v.gpv)), h('td', {}, mil(v.tov)))),
+      p.vol.filter(v => v.todo).map(v => h('tr', {class: 'apoyo'}, h('td', {}, P(v.ind) + ' si se confirma'), h('td', {}, mil(v.todo.ppv)), h('td', {}, mil(v.todo.gpv)), h('td', {}, mil(v.todo.tov)))))) : null,
+    acts.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Qué le falta'), h('ul', {class: 'lista'}, acts.map(tarjeta).filter(Boolean))) : null,
+    ey && !acts.some(x => x.t === 'ey') ? h('section', {class: 'seccion'}, h('h2', {}, 'Su Empiece Ya'), h('p', {class: 'apoyo'}, ey.gano_antes ? 'Ya lo había ganado antes.' : 'Hasta el ' + fecha(ey.hasta) + '.'), ey.gano_antes ? null : h('div', {class: 'filas'}, filaEmpiece(ey))) : null,
+    asc && !acts.some(x => x.t === 'ascenso') ? h('section', {class: 'seccion'}, h('h2', {}, 'Para Desarrollador de Equipo'), h('div', {class: 'filas'}, filaAscenso(asc))) : null,
+    peds.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Sus pedidos'), h('div', {class: 'filas'}, peds.map(filaPedido))) : null,
+    gente.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Sus afiliados'), h('div', {class: 'suma'}, gente.map(k => h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('persona', k)}, nom(k))))) : null];
+}
+
+function hojaPedido(k){
+  const q = pedido(k);
+  if (!q) return null;
+  const nota = h('textarea', {class: 'campo', rows: 2, maxlength: 300, 'aria-label': 'Nota', placeholder: 'Nota (opcional): qué te dijeron y quién'}), error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'});
+  const marcar = async (est, btn) => {
+    hoja.querySelectorAll('.opciones button, .deshacer').forEach(b => { b.disabled = true; });
+    try { await rpc('ci_marcar_pedido', {p_clave: k, p_estado: est, p_nota: nota.value}); aviso.textContent = est ? 'Pedido marcado como ' + ESTADOS[est].n.toLowerCase() + '.' : 'Marca quitada.'; cerrarHoja(); await cargar(true); }
+    catch (e) { error.textContent = mensajeError(e); hoja.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+  };
+  const ef = efectos(q), nt = notaPedido(q);
+  return [cabHoja(titulo(q.cli || 'Pedido'), mil(q.pts) + ' puntos' + (q.est ? ' (estimados)' : '')),
+    h('dl', {class: 'datos'}, h('dt', {}, 'Estado'), h('dd', {}, estado(q)), h('dt', {}, 'Vendió'), h('dd', {}, nom(q.p, 'Tú') + (q.pro ? ', autocompra' : '')), h('dt', {}, 'Fecha'), h('dd', {}, fecha(q.f)), q.n ? [h('dt', {}, 'Pedido'), h('dd', {class: 'num'}, q.n)] : null, q.r ? [h('dt', {}, 'Registro'), h('dd', {}, q.r)] : null, h('dt', {}, 'Cuenta en'), h('dd', {}, P(q.ind))),
+    nt ? h('p', {style: 'margin-top:10px'}, nt) : null, ef.length ? h('span', {class: 'efecto'}, (q.c === 'camino' ? 'De este pedido depende: ' : 'Si sale: ') + lista(ef) + '.') : null,
+    h('section', {class: 'seccion'}, h('h2', {}, '¿En qué va?'), h('p', {class: 'apoyo'}, 'Úsalo si ya lo sabes y todavía no sale en el back office. Cuando salga, vale el back office.'),
+      h('div', {class: 'opciones'}, ['aprobado', 'observado', 'despachado', 'entregado', 'rechazado', 'cancelado'].map(e => h('button', {class: 'boton', type: 'button', 'aria-pressed': String(q.e === e), onclick: ev => marcar(e, ev.currentTarget)}, ESTADOS[e].n))),
+      nota, error, q.nota ? h('button', {class: 'enlace deshacer', type: 'button', onclick: ev => marcar('', ev.currentTarget)}, 'Quitar la última marca') : null)];
+}
+
+function hojaBuscar(){
+  const res = h('div', {class: 'filas'}), campo = h('input', {class: 'campo', type: 'search', placeholder: 'Nombre o celular', autofocus: true, autocomplete: 'off', 'aria-label': 'Buscar a una persona', oninput: () => ver()});
+  const todos = Object.entries(D.personas).map(([id, p]) => ({id, p, t: limpia(p.nombre + ' ' + (p.llaman || '') + ' ' + (p.cel || '') + ' ' + (p.cod || ''))})).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre));
+  const ver = () => { const q = limpia(campo.value.trim()).split(/\s+/).filter(Boolean), xs = todos.filter(x => q.every(w => x.t.includes(w))).slice(0, 30);
+    res.replaceChildren(...(xs.length ? xs.map(x => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(x.id, titulo(x.p.nombre)), h('span', {class: 'item-que'}, x.p.llaman || '')))) : [h('p', {class: 'vacio'}, 'No sale nadie con ese nombre en este período.')])); };
+  ver();
+  return [cabHoja('Buscar', 'Quienes se mueven en este período'), campo, res];
+}
+
+/* ---------- el mensaje: un borrador con la forma de hablar de Nelson ---------- */
+/* Dentro de los textos, [a|b] quiere decir: «a» si la persona va de tú, «b» si va de usted. */
+const adaptar = (t, usted) => t.replace(/\[([^\[\]|]*)\|([^\[\]|]*)\]/g, (_, a, b) => usted ? b : a);
+const saludoDeHora = () => { const x = new Date().getHours(); return x < 12 ? 'buenos días' : x < 19 ? 'buenas tardes' : 'buenas noches'; };
+const comoLeDicen = id => { const p = D.personas[id] || {}; return p.nombrar || (p.llaman ? p.llaman : titulo((p.nombre || '').split(/\s+/)[0])); };
+function enVentas(p){
+  const v = D.reglas.ventas || {gourmet: 1074, chica: 516, grande: 1150, mediana: 750};
+  if (p <= v.chica) return '1 venta chica';
+  if (p <= v.gourmet) return '1 venta de Juego Gourmet o 2 ventas chicas';
+  const g = Math.ceil(p / v.grande), m = Math.ceil(p / v.mediana);
+  return g < m ? g + ' ventas grandes o ' + m + ' medianas' : m + ' ventas medianas';
+}
+const conQue = p => { if (!p) return ''; const v = D.reglas.ventas || {chicos: []}, c = (v.chicos || []).slice().sort((a, b) => a.puntos - b.puntos).find(x => x.puntos >= p); return c || p <= v.chica ? ' Con ' + (c ? c.nombre : enVentas(p)) + ' ya [tienes|tiene] los puntos.' : ' Con ' + enVentas(p) + ' [llegas|llega] a los puntos.'; };
+const poco = n => n <= 2;
+const loQueFalta = (f, personal = true) => lista([f.ppv ? mil(f.ppv) + ' punto' + (f.ppv === 1 ? '' : 's') + (personal ? ' en ventas personales' : '') : '', f.af ? plural(f.af, 'afiliado', 'afiliados') : '']);
+const verbo = f => (f.ppv ? 2 : f.af) === 1 ? 'falta' : 'faltan';
+const premioEy = (ed, n) => elPremio(edicion(ed).premios[n] || 'premio');
+const premioAscenso = a => { const c = D.concursos.find(x => x.computo !== 'viaje' && x.pide && (x.pide.asciende_a || []).includes(a)); return c ? elPremio(c.premio) : ''; };
+const limite = () => ' [Tienes|Tiene] hasta el ' + fecha(D.periodo.hasta) + '.';
+const cierra = x => x.hasta <= D.periodo.hasta;
+const esM = id => (D.personas[id] || {}).gen === 'm';
+/* Su gente que puede sumarle: los que vendieron en este período o el pasado y sus afiliados directos con puntos de grupo */
+function quienesSuman(id){
+  const xs = [];
+  for (const [k, p] of Object.entries(D.personas)) {
+    let x = p.pat, n = 0;
+    while (x && x !== id && n++ < 25) x = (D.personas[x] || {}).pat;
+    if (x !== id || k === id) continue;
+    const v = (p.vol || []).filter(y => y.ind >= D.ind - 1), propio = Math.max(0, ...v.map(y => Math.max(y.ppv, (y.todo || {}).ppv || 0))), grupo = Math.max(0, ...v.map(y => y.gpv));
+    if (propio >= 50 || p.pat === id && grupo >= 50) xs.push([k, n, propio]);
+  }
+  return xs.sort((a, b) => a[1] - b[1] || b[2] - a[2]).slice(0, 4).map(x => x[0]);
+}
+function deDondeVienen(id, pts, min){
+  const q = quienesSuman(id), g = q.some(esM) ? 'o' : 'a', gente = ('de las ventas de ' + q.map(comoLeDicen).join(', ')).replace('ventas de el ', 'ventas del ') + (q.length > 1 ? ', y' : ' y') + ' de las nuevas afiliadas que [inscribas|inscriba] en este periodo', anima = '[motíval' + g + 's|motível' + g + 's] a vender y afiliar';
+  if (!q.length) return 'Son ' + mil(pts) + ' puntos' + (min ? ', con mínimo ' + mil(min) + ' en ventas personales' : '') + ': pueden ser [tuyos|suyos] o de las nuevas afiliadas que [inscribas|inscriba] en este periodo.';
+  return min ? 'Son ' + mil(pts) + ' puntos, con mínimo ' + mil(min) + ' en ventas personales. El resto puede venir ' + gente + ': ' + anima + '.' : 'Son ' + mil(pts) + ' puntos: pueden ser [tuyos|suyos] o venir ' + gente + ', así que ' + anima + '.';
+}
+/* Lo suyo que todavía está por confirmar: cambia lo que se le dice de su Empiece Ya */
+function porConfirmar(id){
+  const e = D.empiece.find(x => x.p === id);
+  if (!e || !e.todo) return null;
+  const q = D.pedidos.filter(x => x.p === id && x.c === 'pendiente'), pts = e.todo.ppv - e.hoy.ppv, af = e.todo.af.filter(x => !e.hoy.af.includes(x)), f = Object.assign({}, (e.todo.f || [])[0]);
+  delete f.n;
+  return pts || af.length ? {pts, af, f, total: e.todo.ppv, nAf: e.todo.af.length, gana: e.todo.n > e.n, aprobado: q.length > 0 && q.every(x => x.e === 'aprobado')} : null;
+}
+function textoEy(id, a){
+  const d = a.d, f = d.f, pc = d.n === 1 ? porConfirmar(id) : null, t = cierra(a) ? limite() : ' Aún [estás|está] a tiempo.', pr = premioEy(d.ed, d.n);
+  if (pc) {
+    const s = [];
+    if (pc.pts) s.push((pc.aprobado ? '[Tu|Su] pedido ya está aprobado: con él ' : 'Con [tu|su] pedido, que está por confirmarse, ') + (pc.f.ppv ? '[llegas|llega] a ' + mil(pc.total) + ' puntos' : 'ya [tienes|tiene] los puntos de [tu|su] Empiece Ya'));
+    if (pc.af.length) s.push((s.length ? 'y con ' : 'Con ') + lista(pc.af.map(comoLeDicen)) + ' ya [tienes|tiene] ' + plural(pc.nAf, 'afiliado', 'afiliados'));
+    if (pc.gana) return s.join(', ') + '! Con eso [ganas|gana] ' + pr + '.';
+    return s.join(', ') + '! Solo [te|le] ' + verbo(pc.f) + ' ' + loQueFalta(pc.f) + (pc.af.length && pc.f.af ? ' más' : '') + ' para ganar ' + pr + '.' + conQue(pc.f.ppv) + t;
+  }
+  if (d.n === 1 && !d.ppv && !d.af) return '[Estás|Está] a tiempo de ganar [tu|su] Empiece Ya! Con solo ' + mil(f.ppv) + ' puntos en ventas personales (' + enVentas(f.ppv) + ') y ' + plural(f.af, 'afiliado', 'afiliados') + ' [ganas|gana] ' + pr + '.' + (cierra(a) ? limite() : '');
+  if (d.n === 1) return 'Solo [te|le] ' + verbo(f) + ' ' + loQueFalta(f) + ' para ganar [tu|su] Empiece Ya: ' + pr + '!' + conQue(f.ppv) + t;
+  if (d.n === 2) return 'Ya [ganaste|ganó] el nivel I de [tu|su] Empiece Ya! ' + (poco(f.af || 0) ? 'Solo [te|le] ' + verbo(f) + ' ' + loQueFalta(f) + ' para el nivel II: ' : 'Con ' + loQueFalta(f) + ' más, [logras|logra] el nivel II: ') + pr + '.' + t;
+  return 'Ya [ganaste|ganó] el nivel II de [tu|su] Empiece Ya! Para el nivel III [te|le] falta ' + faltaTxt(f) + ', y [completas|completa] ' + pr + '.' + t;
+}
+function propio(id){                                      // su meta, en una burbuja
+  const a = D.actuar.filter(x => x.p === id && !['pedido', 'codigo'].includes(x.t)).sort((x, y) => orden(x) - orden(y))[0];
+  if (!a) return null;
+  const d = a.d, f = d.f || {}, pts = mayor(f), fin = fecha(D.periodo.hasta);
+  switch (a.t) {
+    case 'ey': return textoEy(id, a);
+    case 'ascenso': {
+      const pr = premioAscenso(1), ft = d.ft, peds = (d.ped || []).map(pedido).filter(Boolean), gana = pr ? '\n\nCon el ascenso [ganas|gana] ' + pr + '.' : '';
+      if (nada(f)) return 'Ya [tienes|tiene] el puntaje para ascender a Desarrollador de Equipo! Lo importante ahora es que se entreguen los pedidos.' + gana;
+      const ayuda = !ft || igual(ft, f) ? '' : '\n\nY si sale' + (peds.length === 1 ? ' el pedido ' + ('de ' + comoLeDicen(peds[0].p)).replace(/^de el /, 'del ') : 'n los pedidos que están por confirmarse') + ', ' + (nada(ft) ? 'ya lo [tienes|tiene].' : 'solo [te|le] faltarían ' + mil(mayor(ft)) + ' puntos' + (ft.ppv ? ', con mínimo ' + mil(ft.ppv) + ' en ventas personales' : '') + '.');
+      return 'Solo [te|le] ' + (pts <= D.reglas.ventas.gourmet ? 'falta ' : 'faltan ') + enVentas(pts) + ' para ascender a Desarrollador de Equipo! ' + deDondeVienen(id, pts, f.ppv) + limite() + ayuda + gana;
+    }
+    case 'gracia': return 'Solo [te|le] falta ' + enVentas(pts) + ' para calificar en este periodo! Son ' + mil(pts) + ' puntos de grupo, porque [estás|está] en [tu|su] periodo de gracia: pueden ser [tuyos|suyos] o de [tu|su] equipo' + (f.ppv ? ', con mínimo ' + f.ppv + ' en ventas personales' : '') + '.' + limite();
+    case 'cargo': return 'Con ' + enVentas(pts) + ' ([tuyas|suyas] o de [tu|su] equipo, ' + mil(pts) + ' puntos de grupo' + (f.ppv ? ' y mínimo ' + f.ppv + ' en ventas personales' : '') + ') [mantienes|mantiene] [tu|su] cargo de Desarrollador de Equipo!' + limite();
+    case 'desactivar': return 'Con una venta personal de mínimo ' + mil(f.ppv) + ' puntos, hasta el ' + fin + ', [mantienes|mantiene] [tu|su] código y [tu|su] equipo!';
+    case 'premio': { const c = contest(d.c) || {}; return (poco(f.af || 0) && !f.ppv ? 'Solo [te|le] ' + verbo(f) + ' ' : 'Con ') + (f.ppv ? enVentas(f.ppv) + ' (' + mil(f.ppv) + ' puntos en ventas personales)' : '') + (f.ppv && f.af ? ' y ' : '') + (f.af ? plural(f.af, 'afiliado', 'afiliados') : '') + (f.ey ? (f.ppv || f.af ? ' y ' : '') + f.ey + ' Empiece Ya' : '') + (poco(f.af || 0) && !f.ppv ? ' para ganar ' : ' más [ganas|gana] ') + elPremio(c.corto || 'premio') + '.' + (cierra(a) ? limite() : ''); }
+    case 'lider': {
+      const n = d.pide - d.ok, pr = premioAscenso(d.a), l = d.lineas.map(x => { const m = mayor(x.caminos[0].f), c = x.caminos.filter(y => y.tipo === x.caminos[0].tipo && mayor(y.f) === m); return '• ' + mayus(oLista(c.map(y => comoLeDicen(y.p)))) + ', ' + (c[0].tipo === 'ascender' ? 'ascendiendo' : 'calificando') + ' con ' + mil(m) + ' puntos de grupo.'; });
+      if (d.lineas.length < n) l.push('• ' + (n - d.lineas.length === 1 ? 'Alguien más' : (n - d.lineas.length) + ' personas más') + ' de [tu|su] equipo, ascendiendo a Desarrollador de Equipo con ' + mil(D.reglas.ascenso_de.A.gpv) + ' puntos de grupo.');
+      return (poco(n) ? 'Solo [te|le] ' + (n === 1 ? 'falta ' : 'faltan ') + plural(n, 'grupo calificado', 'grupos calificados') + ' para ascender a ' : 'Con ' + n + ' grupos calificados [asciendes|asciende] a ') + TITULOS[d.a] + ', hasta el ' + fin + ':\n\n' + l.join('\n') + (pr ? '\n\nCon el ascenso [ganas|gana] ' + pr + '.' : '');
+    }
+    case 'viaje': { const k = d.pide - d.lleva.length, v = d.destino.replace('viaje', '[tu|su] viaje'); return d.tipo === 'nivel_iii' ? (poco(k) ? 'Solo [te|le] ' + (k === 1 ? 'falta ' : 'faltan ') + k + ' Empiece Ya para ganar ' + v + '.' : 'Con ' + k + ' Empiece Ya más [ganas|gana] ' + v + '.') + (d.lleva.length ? ' Ya [tienes|tiene] ' + d.lleva.length + ' (' + lista(d.lleva.map(comoLeDicen)) + ')!' : '') : '[Estás|Está] en carrera por el ' + d.destino + '! Lo [logras|logra] ' + carrera(d) + '.'; }
+  }
+  return null;
+}
+const carrera = d => 'calificando ' + (d.califica_n - d.califico > 1 ? 'en este periodo y en el próximo, con mínimo ' + mil(d.gpv_min) + ' puntos de grupo en cada uno' : 'en este periodo, con mínimo ' + mil(d.gpv_min) + ' puntos de grupo') + ', y con ' + (d.pide - d.lleva.length) + ' Empiece Ya' + (d.ey_hasta <= D.periodo.hasta ? ' hasta el ' + fecha(d.ey_hasta) : '');
+const orden = a => ['ey', 'gracia', 'ascenso', 'cargo', 'desactivar', 'lider', 'premio', 'viaje'].indexOf(a.t) + (a.t === 'ey' && a.d.n > 1 ? 2.5 : 0);
+function deSuGente(id){                                   // lo de su gente, para el final
+  const suya = a => (D.personas[a.p] || {}).va_a === id || (D.personas[a.p] || {}).pat === id, fin = fecha(D.periodo.hasta), out = [];
+  for (const a of D.actuar.filter(x => x.p && x.p !== id)) {
+    const d = a.d, f = d.f || {}, n = comoLeDicen(a.p), plazo = cierra(a) ? 'tiene hasta el ' + fecha(a.hasta) : 'aún está a tiempo';
+    if (a.t === 'ey' && d.n === 1 && suya(a)) {
+      const pc = porConfirmar(a.p);
+      if (pc && pc.pts && !pc.gana) out.push(n + (pc.aprobado ? ' ya tiene su pedido aprobado: con él ' : ' tiene un pedido por confirmarse: con él ') + (pc.f.ppv ? 'llega a ' + mil(pc.total) + ' puntos' : 'completa los puntos de su Empiece Ya') + ', y solo le ' + verbo(pc.f) + ' ' + loQueFalta(pc.f, false) + (pc.f.ppv ? ' para ganar su Empiece Ya. ' : ' para ganarlo. ') + mayus(plazo) + '.');
+      else out.push(d.ppv || d.af ? n + ' ya tiene ' + lista([d.ppv ? mil(d.ppv) + ' puntos en ventas personales' : '', d.af ? plural(d.af, 'afiliado', 'afiliados') : '']) + ': solo le ' + verbo(f) + ' ' + loQueFalta(f, false) + ' para ganar su Empiece Ya, y ' + plazo + '.'
+        : n + ' está a tiempo de ganar su Empiece Ya: con solo ' + loQueFalta(f) + ' gana ' + premioEy(d.ed, 1) + '.' + (cierra(a) ? ' Tiene hasta el ' + fecha(a.hasta) + '.' : ''));
+    } else if (a.t === 'ascenso' && (d.arrastra || []).includes(id)) out.push('a ' + n + ' solo le ' + (mayor(f) <= D.reglas.ventas.gourmet ? 'falta ' : 'faltan ') + enVentas(mayor(f)) + ' para ascender (' + mil(mayor(f)) + ' puntos, hasta el ' + fin + '). Si asciende, [tú asciendes|usted asciende] a Líder.');
+    else if (a.t === 'desactivar' && suya(a)) out.push(n + ' necesita mínimo ' + mil(f.ppv) + ' puntos en ventas personales hasta el ' + fin + ' para mantener su código y su equipo: [apóyal|apóyel]' + (esM(a.p) ? 'o' : 'a') + ' con esa venta.');
+    else if (a.t === 'viaje' && d.tipo === 'ascenso' && suya(a)) out.push(n + ' está en carrera por el ' + d.destino + ': lo logra ' + carrera(d) + '.');
+  }
+  return out.slice(0, 3);
+}
+function dosPremios(){                                    // para quien no tiene una meta a la vista: los premios del período
+  const per = D.concursos.filter(c => c.computo === 'por_periodo' && c.fin >= D.ind && !c.pide.asciende_a && !c.pide.ganadoras && !c.pide.gpv), af = per.find(c => c.pide.afiliados && !c.pide.ppv), bo = per.filter(c => c.pide.ppv).sort((a, b) => a.orden - b.orden)[0], l = [];
+  if (af) l.push('• Con ' + plural(af.pide.afiliados, 'afiliado', 'afiliados') + ' [ganas|gana] ' + elPremio(af.premio) + '.');
+  if (bo) l.push('• Con ' + enVentas(bo.pide.ppv) + ' (' + mil(bo.pide.ppv) + ' puntos en ventas personales)' + (bo.pide.afiliados ? ' y ' + plural(bo.pide.afiliados, 'afiliado', 'afiliados') : '') + ', además de [tus|sus] comisiones y bonificaciones [ganas|gana] ' + elPremio(bo.corto) + ' + IGV.');
+  return l.length ? 'En este periodo [tienes|tiene] ' + (l.length === 1 ? 'un premio' : 'dos premios') + ' a [tu|su] alcance, hasta el ' + fecha(D.periodo.hasta) + ':\n\n' + l.join('\n') : null;
+}
+function borrador(id){
+  const p = D.personas[id] || {}, usted = (p.trato || 'usted') === 'usted', g = p.gen === 'm' ? 'o' : 'a', llama = (p.llaman || titulo((p.nombre || '').split(/\s+/)[0]));
+  const saludo = (p.saludo || 'Estimad' + g + ' ' + llama + ', buenos días 🙌🏻').replace(/buenos días/i, x => x[0] === 'B' ? mayus(saludoDeHora()) : saludoDeHora());
+  const adios = p.despedida || 'Quedo atento, cualquier duda estimad' + g + ' ' + llama + ' 🙌🏻';
+  const B = [], meta = propio(id), gente = deSuGente(id), extra = (D.reglas.puntos_extra || []).find(x => x.desde <= D.hoy && x.hasta >= D.hoy);
+  if (meta) B.push(meta); else if (!gente.length) { const d = dosPremios(); if (d) B.push(d); }
+  if (B.length && extra) B[0] += '\n\nHasta ' + (extra.hasta === D.hoy ? 'hoy ' : 'el ') + conDia(extra.hasta).replace(/ de .*/, '') + ' cada venta suma ' + extra.pct + '% más de puntos.';
+  if (gente.length) B.push((B.length ? 'Por cierto, [te|le] comento que ' : 'Para [comentarte|comentarle] que ') + gente.join('\n\nY '));
+  if (!B.length) B.push('[Espero que estés bien!|Espero que esté bien!]');
+  B[0] = saludo + '\n' + B[0];
+  B[B.length - 1] += '\n\nVale la pena! ' + adios;
+  return B.map(b => adaptar(b, usted));
+}
+async function copiar(t, btn){
+  try { await navigator.clipboard.writeText(t); btn.textContent = 'Copiado ✓'; } catch (e) { btn.textContent = 'No se pudo copiar'; }
+  setTimeout(() => { btn.textContent = 'Copiar'; }, 1800);
+}
+function hojaMensaje(id){
+  const p = D.personas[id];
+  if (!p || p.yo) return null;
+  const B = borrador(id), a = D.avisos[id], cel = p.cel, error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'});
+  const areas = B.map(t => h('textarea', {class: 'campo crece', rows: 4, 'aria-label': 'Mensaje'}, t));
+  const anotar = h('button', {class: 'boton fuerte', type: 'button', onclick: async () => {
+    anotar.disabled = true;
+    try { const r = await rpc('ci_avisar', {p_persona: id, p_tema: 'Seguimiento', p_texto: areas.map(x => x.value).join('\n\n')}); D.avisos[id] = {en: r.en, tema: 'Seguimiento', id: r.id, canal: 'whatsapp'}; guardar(K_COPIA + (elegido == null ? 'hoy' : elegido), D, sessionStorage); aviso.textContent = 'Anotado.'; pintar(); cerrarHoja(); }
+    catch (e) { anotar.disabled = false; error.textContent = mensajeError(e); }
+  }}, 'Ya se lo envié');
+  return [cabHoja('Mensaje ' + aQuien(id), (p.trato === 'tú' ? 'De tú' : p.trato ? 'De usted' : 'Sin ficha: va de usted') + (a ? ' · le escribiste el ' + cuando(a.en) : '')),
+    p.trato ? null : h('p', {class: 'apoyo', style: 'margin-bottom:10px'}, 'Todavía no está anotado cómo le hablas. Revísalo antes de enviarlo.'),
+    h('p', {class: 'apoyo chico', style: 'margin-bottom:10px'}, 'Es un borrador: puedes cambiarlo aquí mismo.'),
+    areas.map(x => h('div', {}, x, h('div', {class: 'burbuja-pie'}, h('button', {class: 'boton', type: 'button', onclick: ev => copiar(x.value, ev.currentTarget)}, 'Copiar'),
+      cel ? h('button', {class: 'boton', type: 'button', onclick: () => window.open('https://wa.me/51' + cel + '?text=' + encodeURIComponent(x.value), '_blank', 'noopener')}, 'Abrir en WhatsApp') : null))),
+    cel ? null : h('p', {class: 'apoyo'}, 'No hay celular suyo en la base.'), h('div', {class: 'acciones'}, anotar), error];
+}
+
+/* ---------- arranque ---------- */
+document.getElementById('btn-buscar').addEventListener('click', () => abrirHoja('buscar'));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ruta().hoja) cerrarHoja(); });
+window.addEventListener('hashchange', () => { if (!ruta().hoja) dentro = 0; if (vistaPintada !== ruta().v) pintar(true); pintarHoja(); });
+let visto = Date.now();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { visto = Date.now(); return; } if (Date.now() - visto > 5 * 60e3 && !ruta().hoja) cargar(true); });
+(async () => {
+  let s;
+  try { s = await sesionVigente(); } catch (e) { s = leer(K_STAFF); }
+  if (!s) return pintarSinSesion();
+  cargar();
+})();
+</script>
+</body>
+</html>
