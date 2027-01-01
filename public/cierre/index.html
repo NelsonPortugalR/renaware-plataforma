@@ -1091,7 +1091,14 @@ const premioEy = (ed, n) => elPremio(edicion(ed).premios[n] || 'premio');
 const premioAscenso = a => { const c = D.concursos.find(x => x.computo !== 'viaje' && x.pide && (x.pide.asciende_a || []).includes(a)); return c ? elPremio(c.premio) : ''; };
 const limite = () => ' [Tienes|Tiene] hasta el ' + fecha(D.periodo.hasta) + '.';
 const cierra = x => x.hasta <= D.periodo.hasta;
-const esM = id => (D.personas[id] || {}).gen === 'm';
+/* Hombre o mujer, solo para concordar «afiliado» o «afiliada»: lo anotado y, si no hay, lo que dice su nombre */
+const VARONES = new Set('aaron abel abraham adan adrian agustin alan albert alex alexander alexis andre andres andy angel anibal anthony antoni antony ariel armand arthur axel benjamin boris brayan brian bryan carlos cesar christian christofer christopher clever cristian cristofer cristopher dante dany daniel david denis dennis derek dixon edgar edilson edinson edison edisson eduar edward edwar edwin efrain eliel elias elmer elver elvis emmanuel enrique eric erick erik ernan ever felipe felix fermin franklin freddy fredy gabriel george german gerson gilbert gilmer giovanni grover hector henry herbert heriberto herman hernan isaac isaias ismael israel ivan jack jaime javier jean jefferson jesus jhon jhonatan jhonny jhordy jimmy joel john johnny jonathan jordan jorge jose joseph joshua josue juan julian junior kenneth kevin lenin leonel leonidas levi lewis lionel lucas luis manuel marcel marcos martin marvin mateo mathias matias max maycol michael miguel milton moises nelson nestor nicolas noe octavio omar oscar pablo patrick paul percy pierre rafael ramon raul rene richard robert robinson roger rolly ronal ronald roy ruben samir samuel santos saul sebastian sixto smith steven teofilo tomas valentin victor vladimir walter wilber wilbert wilder wilfredo william willian willy wilson wualter yefferson yerson ygor yordan yuri'.split(' '));
+const MUJERES_EN_O = new Set('amparo charo cielo consuelo karito lucero maricielo milagro rocio rosario socorro'.split(' '));
+const esM = id => {
+  const p = D.personas[id] || {}; if (p.gen) return p.gen === 'm';
+  const w = limpia(p.nombre || '').split(/\s+/), dos = w.length > 3 ? w[1] : '', v = n => VARONES.has(n) || /o$/.test(n) && !MUJERES_EN_O.has(n);
+  return /a$/.test(dos) && dos !== 'maria' ? false : v(w[0]) || !/a$/.test(w[0]) && dos !== 'jesus' && v(dos);          // «Derly Bryan», «Jhonny Rebeca»: el segundo nombre aclara
+};
 /* Su gente que puede sumarle: los que vendieron en este período o el pasado y sus afiliados directos con puntos de grupo */
 function quienesSuman(id){
   const xs = [];
@@ -1164,11 +1171,12 @@ function propio(id){                                      // su meta, en una bur
 }
 const carrera = d => 'calificando ' + (d.califica_n - d.califico > 1 ? 'en este periodo y en el próximo, con mínimo ' + mil(d.gpv_min) + ' puntos de grupo en cada uno' : 'en este periodo, con mínimo ' + mil(d.gpv_min) + ' puntos de grupo') + ', y con ' + (d.pide - d.lleva.length) + ' Empiece Ya' + (d.ey_hasta <= D.periodo.hasta ? ' hasta el ' + fecha(d.ey_hasta) : '');
 const orden = a => ['ey', 'gracia', 'ascenso', 'cargo', 'desactivar', 'lider', 'premio', 'viaje'].indexOf(a.t) + (a.t === 'ey' && a.d.n > 1 ? 2.5 : 0);
+/* A quién se le cuenta lo de alguien: a quien lo afilió y, si a esa persona no se le escribe, al siguiente hacia arriba */
+const seAvisaA = k => { const de = x => D.personas[x] || {}; let s = de(k).va_a || de(k).pat, n = 0; while (s && de(s).va_a && n++ < 5) s = de(s).va_a; return s; };
 function deSuGente(id){                                   // lo de su gente, para el final
   const yo = D.personas[id] || {}, de = k => D.personas[k] || {}, fin = fecha(D.periodo.hasta), out = [];
   if (yo.mueve === false) return out;                     // a su equipo lo ve Nelson
-  const avisa = k => { let s = de(k).va_a || de(k).pat, n = 0; while (s && de(s).va_a && n++ < 5) s = de(s).va_a; return s; };     // si a quien la afilió no se le escribe, lo suyo sube al siguiente
-  const suya = a => avisa(a.p) === id || yo.mueve && de(de(a.p).pat).pat === id;
+  const suya = a => seAvisaA(a.p) === id || yo.mueve && de(de(a.p).pat).pat === id;
   const nombre = k => comoLeDicen(k) + (de(k).pat === id || !de(k).pat ? '' : ', afiliad' + (esM(k) ? 'o' : 'a') + ' ' + ('de ' + comoLeDicen(de(k).pat)).replace(/^de el /, 'del ') + ',');
   for (const a of D.actuar.filter(x => x.p && x.p !== id)) {
     const d = a.d, f = d.f || {}, n = a.t === 'ascenso' ? comoLeDicen(a.p) : nombre(a.p), plazo = cierra(a) ? 'tiene hasta el ' + fecha(a.hasta) : 'aún está a tiempo';
@@ -1208,6 +1216,7 @@ function borrador(id, op = {}){
   if (op.abre) { if (B.length) B[0] = op.abre + (/^En este periodo/.test(B[0]) ? ' ' : '\n\n') + B[0]; else B.push(op.abre); }
   if (B.length && extra) B[0] += '\n\nHasta ' + (extra.hasta === D.hoy ? 'hoy ' : 'el ') + conDia(extra.hasta).replace(/ de .*/, '') + ' cada venta suma ' + extra.pct + '% más de puntos.';
   if (gente.length) B.push((B.length ? 'Por cierto, [te|le] comento que ' : 'Para [comentarte|comentarle] que ') + gente.join('\n\nY '));
+  if (op.reafiliar) B.push((gente.length ? 'También [te|le] comento que ' : B.length ? 'Por cierto, [te|le] comento que ' : 'Para [comentarte|comentarle] que ') + op.reafiliar);
   if (!B.length) B.push('[Espero que estés bien!|Espero que esté bien!]');
   B[0] = saludo + '\n' + B[0];
   B[B.length - 1] += '\n\n' + (op.cierra || 'Vale la pena! ') + adios;
@@ -1357,6 +1366,21 @@ function secDesactivar(){
   return xs.length ? 'Necesitan ' + q + ' de PPV en 13 períodos, hasta el ' + num(D.periodo.hasta) + '.' + (si.length ? '\n\nYa ganaron su Empiece Ya (' + si.length + '):\n' + grupo(si) : '') + (no.length ? '\n\nNo lo ganaron (' + no.length + '):\n' + grupo(no) : '') : 'Nadie en este período.';
 }
 const nDesactivar = () => Object.values(D.personas).filter(p => p.c && !p.yo && p.c.v === D.ind && p.c.t < D.reglas.desactivacion.ppv).length;
+/* Quienes perdieron su código con el cierre y ya pueden volver a entrar. En el mensaje de quien las afilió, siempre con su celular al lado */
+const yaGano = x => { const p = D.personas[x.p] || {}; return !!(x.gano_ey || p.ey || p.eyn); };
+function textoReafiliar(id){
+  const xs = (D.reafiliar || []).filter(x => D.personas[x.p] && seAvisaA(x.p) === id), no = xs.filter(x => !yaGano(x)), si = xs.filter(yaGano), uno = xs.length === 1;
+  if (!xs.length || (D.personas[id] || {}).mueve === false) return '';
+  const junto = xs.map(x => comoLeDicen(x.p)), dice = x => { const n = comoLeDicen(x.p), w = (D.personas[x.p].nombre || '').split(/\s+/); return junto.filter(y => y === n).length > 1 && w.length > 2 ? n + ' ' + titulo(w[w.length - 2]) : n; };      // dos Maribel: con su apellido
+  const o = xs.some(x => esM(x.p)) ? 'o' : 'a', con = x => dice(x) + (D.personas[x.p].cel ? ' (' + D.personas[x.p].cel + ')' : '');
+  const bo = D.concursos.filter(c => c.computo === 'por_periodo' && c.fin >= D.ind && c.pide && c.pide.ppv && !c.pide.gpv && !c.pide.ganadoras).sort((a, b) => a.orden - b.orden)[0];
+  const t = lista(no.concat(si).map(con)) + ' ya se ' + (uno ? 'puede' : 'pueden') + ' volver a afiliar: [te|le] ' + (uno ? 'cuenta como nuev' + o + ' afiliad' + o : 'cuentan como nuev' + o + 's afiliad' + o + 's') + ' y sus puntos [te|le] suman en [tu|su] equipo.';
+  if (!si.length) return t + ' Además ' + (uno ? 'puede' : 'pueden') + ' correr por su Empiece Ya.';
+  const a = lista(si.map(x => ('a ' + dice(x)).replace(/^a el /, 'al '))), s = si.length > 1 ? 's' : '', g = si.some(x => esM(x.p)) ? 'o' : 'a';
+  return t + (no.length ? ' ' + lista(no.map(dice)) + (no.length === 1 ? ' puede' : ' pueden') + ' correr por su Empiece Ya, y ' + a : ' ' + mayus(a)) + ' [motíval' + g + s + '|motível' + g + s + '] a ganar ' + (bo ? 'el ' + bo.corto + ' + IGV con ' + mil(bo.pide.ppv) + ' puntos en ventas personales' + (bo.pide.afiliados ? ' y ' + plural(bo.pide.afiliados, 'afiliado', 'afiliados') : '') : 'el premio por ventas personales') + '.';
+}
+const secReafiliar = () => { const m = new Map(); (D.reafiliar || []).filter(x => D.personas[x.p]).forEach(x => m.set(x.pat, (m.get(x.pat) || []).concat(x)));
+  return [...m].sort((a, b) => (suyos(b[0]) ? 1 : 0) - (suyos(a[0]) ? 1 : 0) || b[1].length - a[1].length).map(([p, l]) => '- ' + (suyos(p) ? 'Tuyas' : 'De ' + N(p)) + ': ' + lista(l.map(x => N(x.p) + (D.personas[x.p].cel || yaGano(x) ? ' (' + [D.personas[x.p].cel, yaGano(x) ? 'ya ganó su Empiece Ya' : ''].filter(Boolean).join(', ') + ')' : ''))) + '.').join('\n') || 'Nadie.'; };
 const META = {ey: 'su Empiece Ya', ascenso: 'ascender a Desarrollador de Equipo', gracia: 'calificar en su cargo', cargo: 'mantener su cargo', desactivar: 'mantener su código', premio: 'un premio', lider: 'su siguiente título', viaje: 'su viaje'};
 function secUrgente(){
   return D.actuar.filter(a => a.p && META[a.t] && a.g <= 2).slice(0, 8).map((a, i) => { const f = (a.d || {}).f; return (i + 1) + '. ' + N(a.p) + ', para ' + META[a.t] + (nada(f) ? '' : ': ' + leFalta(f, {grupo: a.t !== 'ey'})) + (a.hasta ? ', hasta el ' + num(a.hasta) : '') + '.'; }).join('\n') || 'Nada por ahora.';
@@ -1374,7 +1398,7 @@ function textosCierre(rep){
       ['Ganadores de concursos', g.pr.map(([c, f]) => '- ' + N(f.p) + ' (' + cod(f.p) + '): ' + c.premio + '. ' + c.programa + ', ' + c.cat.toLowerCase() + (c.nivel ? ' ' + c.nivel : '') + '.' + dice(f.p, c.programa, c.cat)).join('\n') || 'Nadie en este período.'],
       ['Para Envíos y recojos', falta.length ? 'Faltan declarar:\n' + falta.map(x => '- ' + x + '.').join('\n') : g.ey.length + g.pr.length ? 'Ya está declarado todo lo que se ganó.' : 'Nada que declarar.'],
       ['Nuevos afiliados', nuevosTxt()], ['Por reactivar (' + reactivar().length + ')', 'Vendieron en el ' + P(D.ind - 1) + ' o el ' + P(D.ind - 2) + ' y en el ' + P(D.ind) + ' no:\n' + secReactivar()]];
-    if (s) con(s, () => R.push(['Lo primero en el ' + P(D.ind), secUrgente()], ['Brecha a Desarrollador de Equipo, ' + P(D.ind), secBrecha()], ['Empiece Ya en camino, ' + P(D.ind), secEmpiece()], ['Por desactivarse en el ' + P(D.ind) + ' (' + nDesactivar() + ')', secDesactivar()]));
+    if (s) con(s, () => R.push(['Lo primero en el ' + P(D.ind), secUrgente()], ['Ya se pueden volver a afiliar (' + (D.reafiliar || []).length + ')', 'Perdieron su código con este cierre. Cuentan como nuevas.\n' + secReafiliar()], ['Brecha a Desarrollador de Equipo, ' + P(D.ind), secBrecha()], ['Empiece Ya en camino, ' + P(D.ind), secEmpiece()], ['Por desactivarse en el ' + P(D.ind) + ' (' + nDesactivar() + ')', secDesactivar()]));
     const pend = s ? con(s, () => s.pedidos.filter(q => q.c === 'pendiente' && q.io != null && q.io <= t.ind).map(q => '- El pedido de ' + N(q.p) + ' (' + mil(q.pts) + ' puntos) se hizo en el ' + P(q.io) + ' y sigue por confirmar: ' + ESTADOS[q.e].n.toLowerCase() + '. No está en estos puntos.')) : [], notas = (camino.length ? ['- Despachados que faltaba entregar. Si vuelven, restan puntos: ' + lista(camino.map(q => N(q.p) + ', ' + mil(q.pts))) + '.'] : []).concat(pend);
     if (notas.length) R.push(['Notas', notas.join('\n')]);
     return R;
@@ -1407,11 +1431,11 @@ function arranque(rep, id){
     const v = volDe(id, D.ind), af = (((D.afil || {})[D.ind] || {})[id] || []).length, c = D.cobrar.find(x => x.p === id), lleva = lista([v.ppv ? mil(v.ppv) + ' puntos en ventas personales' : '', af ? plural(af, 'afiliado', 'afiliados') : '']);
     return {abre: lleva ? '[Vas|Va] muy bien! Ya [llevas|lleva] ' + lleva + ' en este periodo.' : '', cobrar: c && !(mia && ['ascenso', 'cargo', 'lider', 'gracia'].includes(mia.t)) ? c.falta : 0};
   }
-  const h = con(rep.datos.t, () => { const g = ganadores(), e = g.ey.find(x => x.p === id), s = (D.subieron || []).find(x => x.p === id); return {ppv: volDe(id, D.ind).ppv, af: ((D.afil || {})[D.ind] || {})[id] || [], sube: s ? TITULOS[s.a] : '', ey: e ? e.n : 0, pr: g.pr.filter(x => x[1].p === id && !(x[0].pide || {}).asciende_a).map(x => elPremio(x[0].corto || x[0].premio))}; });
+  const otra = textoReafiliar(id), h = con(rep.datos.t, () => { const g = ganadores(), e = g.ey.find(x => x.p === id), s = (D.subieron || []).find(x => x.p === id); return {ppv: volDe(id, D.ind).ppv, af: ((D.afil || {})[D.ind] || {})[id] || [], sube: s ? TITULOS[s.a] : '', ey: e ? e.n : 0, pr: g.pr.filter(x => x[1].p === id && !(x[0].pide || {}).asciende_a).map(x => elPremio(x[0].corto || x[0].premio))}; });
   const xs = [h.sube ? 'por [tu|su] ascenso a ' + h.sube : '', h.ey ? 'por ganar ' + (h.ey > 1 ? 'el nivel ' + ROMANO[h.ey] + ' de ' : '') + '[tu|su] Empiece Ya' : '', h.pr.length ? 'por ganar ' + h.pr[0] : ''].filter(Boolean);
   if (!xs.length && (!mia || mia.cero)) { if (h.ppv) xs.push(h.ppv >= 500 ? 'por [tus|sus] ' + mil(h.ppv) + ' puntos en ventas personales del periodo pasado' : 'por [tu|su] venta del periodo pasado'); if (h.af.length) xs.push(('por afiliar a ' + lista(h.af.slice(0, 3).map(comoLeDicen))).replace(/^por afiliar a el /, 'por afiliar al ')); }
   const mejor = Math.max(0, ...Object.entries(p.h || {}).filter(([i]) => Number(i) < D.ind).map(x => x[1]));
-  return {abre: xs.length ? 'Felicitaciones ' + lista(xs) + '!' : '', cierra: !xs.length && (!mia || mia.cero) && mejor && !(D.sin_recordar || []).includes(id) ? '[Tú|Usted] ya [hiciste|hizo] ' + mil(mejor) + ' puntos en ventas personales hace unos periodos: esta vez [puedes|puede] lograr eso y más!! ' : ''};
+  return {reafiliar: otra, abre: xs.length ? 'Felicitaciones ' + lista(xs) + '!' : '', cierra: !xs.length && (!mia || mia.cero) && mejor && !(D.sin_recordar || []).includes(id) ? '[Tú|Usted] ya [hiciste|hizo] ' + mil(mejor) + ' puntos en ventas personales hace unos periodos: esta vez [puedes|puede] lograr eso y más!! ' : ''};
 }
 const GRUPOS = ['Con una meta a la vista', 'Vendieron o afiliaron', 'Para volver a animar'];
 function mensajes(rep){
