@@ -2,7 +2,8 @@
 // Supabase simulado. Todas las personas y cifras de aquí son inventadas.
 // Recorre el tablero como Nelson: dónde actuar, Empiece Ya, premios, ascensos y pedidos; cambia el estado de un pedido,
 // arma un mensaje y lo anota como enviado, mira un período cerrado, y prueba sin sesión, sin permiso y sin internet.
-// También su meta, quién se desactiva en los próximos períodos, las respuestas listas de la ficha, el 15 % y el horario de oficina.
+// También su meta, quién se desactiva en los próximos períodos, las respuestas listas de la ficha, el 15 % y el horario de oficina;
+// los rankings, si cada premio ya se declaró, y los reportes de cierre y parcial con el mensaje de cada persona.
 // Correr: node pruebas/prueba_cierre.js [carpeta_capturas]   (necesita playwright; si está global:
 //         NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js)
 const {chromium} = require('playwright');
@@ -44,11 +45,12 @@ function tablero(ind, e){
   const concurso = (x, filas) => Object.assign({cat: 'Personal', desde: '2026-12-24', hasta: '2027-01-06', ini: 26, fin: 26, computo: 'por_periodo', orden: 1, regla: '', filas}, x);
   const fila = (p, hoy, todo) => Object.assign({p, ok: false, ok_todo: false, firme: false, hoy}, todo ? {todo} : {});
   const av = (ppv, af, f, det) => ({ppv, gpv: ppv, af, ey: 0, f, parte: .4, det: det || [{ind, ppv, gpv: ppv, af, ey: 0}]});
-  const J = {ind, actual: 26, vivo: 26, hoy: '2026-12-31', generado: '2026-12-31T23:00:00Z', yo: YO, oficina: {abierta: false, atiende: '2027-01-04'},
+  const J = {ind, actual: 26, vivo: 26, hoy: '2026-12-31', generado: '2026-12-31T23:00:00Z', yo: YO, oficina: {abierta: false, atiende: '2027-01-04'}, lista_ey: {pb: 24, al: '2026-11-25'}, sin_recordar: [],
+    afil: {24: {}, 25: {[ROSA]: [BETO, NIDIA], [ANA]: [LUZ]}, 26: {[ROSA]: [IRIS, NIDIA], [ANA]: [PEDRO], [YO]: [OLGA]}}, premios: [{p: ANA, prog: 'Concurso viejo', niv: 'Personal', premio: 'Olla de prueba', en: 24, o: 'declarado', d: '2026-12-11', r: '2026-12-30'}],
     periodo: {ind, n: ind % 26 + 1, anio: 2026 + Math.floor(ind / 26), desde: abierto ? '2026-12-24' : '2026-12-10', hasta: abierto ? '2027-01-06' : '2026-12-23', abierto, dia: abierto ? 8 : null, quedan: abierto ? 6 : null, entrega: abierto ? '2027-01-13' : '2026-12-30', corte: abierto ? '2027-01-08T11:00' : '2026-12-25T11:00', extra: false},
     periodos: [{ind: 26, n: 1, desde: '2026-12-24', hasta: '2027-01-06'}, {ind: 25, n: 26, desde: '2026-12-10', hasta: '2026-12-23'}],
     lecturas: {pedidos: {en: '2026-12-27T02:00:00Z', ind: 25}}, oficial: abierto ? null : {ind: 25, tov: 8816}, oficial_antes: {ind: ind - 1, tov: 7340, pagado: 2},
-    totales: {entregado: ent ? 1148 : abierto ? 0 : 8816, camino: abierto ? 669 : 0, pendiente: pen && abierto ? 1148 : 0, caido: e === 'rechazado' ? 1148 : 0, antes: abierto ? 8816 : 7340, antes_igual: 4344, nuevos: 2, sin_codigo: 1, vendieron: 2, antes_nuevos: 7},
+    totales: {entregado: ent ? 1148 : abierto ? 0 : 8816, camino: abierto ? 669 : 0, pendiente: pen && abierto ? 1148 : 0, n_pendiente: pen && abierto ? 1 : 0, caido: e === 'rechazado' ? 1148 : 0, antes: abierto ? 8816 : 7340, antes_igual: 4344, nuevos: 2, sin_codigo: 1, vendieron: 2, antes_nuevos: 7},
     ritmo: {hoy: [], todo: [], antes: []}, pedidos: abierto ? [PEDIDO(e), {k: 'R2', r: 'R2', p: YO, ind: 26, io: 26, f: '2026-12-26', pts: 669, est: true, e: 'despachado', c: 'camino', cli: 'cliente de prueba', cre: false}] : [],
     nuevos: abierto ? [{p: IRIS, pat: ROSA, f: '2026-12-28', ok: false, of: 2}, {p: NIDIA, pat: ROSA, f: '2026-12-29', ok: false, of: 1}, {p: PEDRO, pat: ANA, f: '2026-12-29', ok: true}, {p: OLGA, pat: YO, f: '2026-12-30', ok: true}] : [],
     empiece: [{p: BETO, pat: ROSA, coh: 24, fin: 26, hasta: '2027-01-06', ed: 'una', n: 0, firme: 0, hoy: {ppv: 993, gpv: 993, af: [], f: [{n: 1, af: 2}]}},
@@ -82,7 +84,7 @@ function tablero(ind, e){
 /* ---------- el sitio y Supabase simulado ---------- */
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u);
   if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
-const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
+const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar', 'ci_reportes', 'ci_reporte_crear'];
 
 (async () => {
   await new Promise(r => srv.listen(0, r));
@@ -100,6 +102,10 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
       if (fn === 'ci_tablero') return rt.fulfill({json: tablero(a.p_ind || 26, S.estado)});
       if (fn === 'ci_marcar_pedido') { S.estado = a.p_estado || 'observado'; return rt.fulfill({json: {ok: true, id: 9}}); }
       if (fn === 'ci_avisar') return rt.fulfill({json: {ok: true, id: 10, en: '2026-12-31T23:30:00Z'}});
+      if (fn === 'ci_declarar') return S.sinCatalogo ? rt.fulfill({status: 400, json: {message: 'En el catálogo de Premios no está ese nivel del Empiece Ya: decláralo desde Premios.'}}) : rt.fulfill({json: a.p_ver ? {ya: false, premio: 'Olla de prueba 1.5 L', nivel: 'Empiece Ya · Nivel I'} : {ok: true, premio: 'Olla de prueba 1.5 L', nivel: 'Empiece Ya · Nivel I', d: '2026-12-31'}});
+      if (fn === 'ci_reporte_crear') return rt.fulfill({json: {id: 8, tipo: a.p_tipo}});
+      if (fn === 'ci_reportes') { const R = [{id: 8, tipo: 'parcial', ind: 26, en: '2026-12-31T22:00:00Z', leido: '2026-12-31T12:50:00Z', datos: {t: tablero(26, S.estado)}}, {id: 7, tipo: 'cierre', ind: 25, en: '2026-12-31T20:00:00Z', leido: '2026-12-31T19:05:00Z', datos: {t: tablero(25, S.estado), s: tablero(26, S.estado)}}];
+        return rt.fulfill({json: a.p_id ? R.find(x => x.id === a.p_id) || null : R.map(({datos, ...x}) => x)}); }
       return rt.fulfill({status: 404, json: {message: 'no existe'}});
     });
     if (sesion) await ctx.addInitScript(() => localStorage.setItem('sb-kiexpdaaoegbtesqmaff-auth-token', JSON.stringify({access_token: 'tok-admin', refresh_token: 'r', expires_at: 4102444800})));
@@ -260,10 +266,48 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar'];
   await page.locator('#vista .quien', {hasText: 'Cliente'}).first().click(); await page.waitForSelector('#hoja .opciones'); t = await txt(page, '#hoja');
   ok(/Despachado\s*28 de diciembre/.test(t) && t.includes('«Despachadas», leído el 31 dic, 10:14 p. m.') && !/undefined|NaN|null/.test(t), 'la ficha del pedido trae sus fechas', t); await foto(page, '08-back-office'); ok(await sinDesborde(page), 'sin desborde'); await page.click('#hoja .cerrar');
   await page.evaluate(() => { D.lecturas.pedidos.tov = 500; location.hash = 'actuar'; }); await page.waitForTimeout(120); t = await txt(page); ok(t.includes('El back office sumaba 500 cuando se leyó') && !t.includes('✓ Igual'), 'si no cuadra, no dice que cuadra'); await ctx.close();
+  /* ---------- rankings, premios declarados y reportes ---------- */
+  S.estado = 'observado'; S.llamadas.length = 0;
+  ({ctx, page} = await abrir({hash: '#ranking'})); await page.waitForSelector('.puestos'); t = await txt(page);
+  ok(/Ranking de ventas personales/.test(t) && /1\s*Tú\s*669/.test(t), 'el ranking de PPV incluye a Nelson', t.slice(0, 500));
+  await page.click('.dosop .boton:nth-child(2)'); t = await txt(page); ok(/1\s*Tú\s*1,418\s*2\s*Sra\. Ana\s*1,100\s*3\s*Beto\s*993/.test(t) && t.includes('cómo va el TOP'), 'suma los dos últimos períodos y arma el texto para el grupo', t.slice(0, 900));
+  ok(!/^\d+\. (Tú|Empresa)/m.test(await page.locator('.burbuja').innerText()), 'en el texto para el grupo no sale él');
+  await page.click('.tresop .boton:nth-child(2)'); t = await txt(page); ok(t.includes('No sales tú') && !/\bTú\b/.test(await page.locator('.puestos').innerText()), 'en GPV no sale Nelson, porque suma a todos');
+  await page.click('.tresop .boton:nth-child(3)'); await page.click('.dosop .boton:nth-child(1)'); t = await txt(page); ok(/1\s*Rosa\s*2\s*Iris [^\n]*\n/.test(t) && t.includes('también los que esperan su código'), 'el ranking de afiliados dice quiénes son', t.slice(0, 600)); ok(await sinDesborde(page), 'sin desborde'); await foto(page, '09-ranking');
+  await page.click('.pestanas a[href="#empiece"]'); await page.waitForSelector('#vista >> text=Aquí corre solo'); t = await txt(page); ok(t.includes('Aquí corre solo quien todavía no lo ganó') && t.includes('cargada hasta el P24 (25 de noviembre)'), 'Empiece Ya dice contra qué lista se compara');
+  await page.click('.pestanas a[href="#actuar"]'); await page.selectOption('select', '25'); await page.waitForSelector('.declarado'); t = await txt(page); ok(t.includes('Falta declarar'), 'lo ganado en un período cerrado dice si falta declararlo');
+  S.llamadas.length = 0; await page.click('.declarado .boton'); await page.waitForSelector('text=Sí, declarar'); t = await page.locator('.declarado').innerText();
+  ok(t.includes('¿Declaras para Rosa: Olla de prueba 1.5 L?') && S.llamadas.length === 1 && S.llamadas[0].a.p_ver === true && S.llamadas[0].a.p_persona === ROSA && S.llamadas[0].a.p_ind === 25 && S.llamadas[0].a.p_nivel === 1, 'antes de declarar muestra el premio exacto y pide confirmar', [t, S.llamadas]);
+  await page.click('text=Sí, declarar'); await page.waitForSelector('text=Declarado el 31 dic'); ok(S.llamadas.length === 2 && S.llamadas[1].a.p_ver === false && !(await page.locator('.declarado .boton').count()), 'al confirmar queda declarado, una sola vez', S.llamadas);
+  await page.evaluate(() => { V.premios = []; pintar(); }); S.sinCatalogo = true; await page.click('.declarado .boton'); await page.waitForSelector('.declarado [role=alert]'); ok((await page.locator('.declarado').innerText()).includes('decláralo desde Premios'), 'si el premio no está en el catálogo, lo dice'); S.sinCatalogo = false; await ctx.close();
+  // reportes
+  ({ctx, page} = await abrir({hash: '#reportes'})); await page.waitForSelector('text=Reporte de cierre P26'); t = await txt(page);
+  ok(t.includes('Reporte parcial P1') && /Cierre del P1\s*Viernes 8 de enero, después de las 2 de la tarde/.test(t) && /Parcial del P2\s*Jueves 14 de enero, al mediodía/.test(t) || /Parcial del P1\s*Jueves 31 de diciembre, al mediodía/.test(t), 'lista los reportes y dice cuándo sale el siguiente', t);
+  ok(await sinDesborde(page), 'sin desborde'); await foto(page, '10-reportes');
+  await page.click('text=Reporte de cierre P26'); await page.waitForSelector('#rep-mensajes'); t = await txt(page, '#hoja');
+  ok(t.includes('Del 10/12/2026 al 23/12/2026') && t.includes('TOV: 8,816 (en el P25, 7,340)') && ['Ranking TOV', 'Ranking PPV', 'Ranking GPV', 'Ranking de afiliados (3)', 'Empiece Ya logrados', 'Ganadores de concursos', 'Para Envíos y recojos', 'Nuevos afiliados', 'Lo primero en el P1', 'Empiece Ya en camino, P1', 'Por desactivarse en el P1', 'Para el grupo', 'Un mensaje para cada uno'].every(x => t.includes(x)), 'el de cierre trae las secciones que Nelson conoce', t.slice(0, 1200));
+  ok(t.includes('BETO DE PRUEBA SEIS, 993') && /ROSA DE PRUEBA UNO \([^)]*\): nivel I\./.test(t) && t.includes('En Premios: falta declarar.') && /Faltan declarar:\s*- ROSA DE PRUEBA UNO/.test(t), 'con nombres completos, el ranking y lo que falta declarar', t.slice(600, 2600));
+  ok(t.includes('por haber logrado el nivel I del Programa Empiece Ya!!!') && !/undefined|NaN|null|\[object/.test(t), 'arma las felicitaciones para el grupo, sin textos rotos');
+  const M = await page.evaluate(() => mensajes(reps[7]).map(m => ({n: m.nombre, g: m.g, B: m.B})));
+  const de = n => (M.find(m => m.n === n) || {B: ['(sin mensaje)']}).B.join('\n');
+  ok(de('Rosa').includes('Felicitaciones por tu ascenso a Desarrollador de Equipo y por ganar tu Empiece Ya!') && !M.some(m => m.n === 'Beto') && !M.some(m => m.n === 'Tú'), 'felicita a quien ganó, y lo de Beto se le dice a Rosa', [M.map(m => m.n), de('Rosa')]);
+  ok(M.length >= 5 && M.every(m => m.B.length && m.B.every(x => !/undefined|NaN|null|\[|\]|¡|\?/.test(x) && x.split(/\s+/).length <= 90)), 'ningún mensaje tiene preguntas, textos rotos ni burbujas largas', M.filter(m => m.B.some(x => /undefined|NaN|null|\[|\]|¡|\?/.test(x) || x.split(/\s+/).length > 90)));
+  ok(M.every((m, i, xs) => !i || xs[i - 1].g <= m.g), 'primero los que tienen una meta a la vista');
+  const caja = page.locator('.bloque', {hasText: 'Luz'}).first(); await caja.locator('summary').click(); await caja.locator('textarea').first().fill('Hola Luz, cambiado a mano'); S.llamadas.length = 0;
+  await caja.locator('text=Ya se lo envié').click(); await page.waitForSelector('.bloque.enviado'); ok(S.llamadas.length === 1 && S.llamadas[0].fn === 'ci_avisar' && S.llamadas[0].a.p_persona === LUZ && S.llamadas[0].a.p_tema === 'Reporte de cierre P26' && S.llamadas[0].a.p_texto.startsWith('Hola Luz, cambiado a mano'), 'al marcarlo anota a quién, de qué reporte y lo que se mandó', S.llamadas);
+  const n0 = Number((await page.locator('#rep-cuenta').innerText()).match(/de (\d+)\./)[1]), otra = page.locator('.bloque:not(.enviado)').first(); await otra.locator('summary').click(); await otra.locator('text=No va').last().click(); ok((await page.locator('#rep-cuenta').innerText()).startsWith('Enviados 1 de ' + (n0 - 1) + '.'), '«No va» lo saca de la cuenta', await page.locator('#rep-cuenta').innerText());
+  await page.click('#hoja .cerrar'); await page.click('text=Reporte de cierre P26'); await page.waitForSelector('#rep-mensajes'); ok(await page.locator('.bloque.enviado').count() === 1 && await page.locator('.bloque.no-va').count() === 1, 'al volver, sigue marcado');
+  await page.evaluate(() => document.getElementById('rep-mensajes').scrollIntoView()); const y0 = await page.evaluate(() => hoja.scrollTop); await page.evaluate(x => abrirHoja('persona', x), LUZ); await page.waitForSelector('#hoja >> text=Si te pregunta'); await page.click('#hoja .cerrar'); await page.waitForSelector('#rep-mensajes'); ok(y0 > 500 && Math.abs(await page.evaluate(() => hoja.scrollTop) - y0) < 60, 'al volver de una persona, el reporte sigue donde iba', y0); await page.click('#hoja .cerrar');
+  S.llamadas.length = 0; await page.click('text=Hacer un parcial ahora'); await page.waitForSelector('#hoja >> text=Puntos hasta ahora'); t = await txt(page, '#hoja');
+  ok(S.llamadas[0].fn === 'ci_reporte_crear' && S.llamadas[0].a.p_tipo === 'parcial', 'el parcial también se puede hacer en el momento');
+  ok(t.includes('Reporte parcial P1') && /TOV: 669 de 20,000/.test(t) && t.includes('EMPRESA DE PRUEBA') === false && t.includes('NELSON PORTUGAL ROMAN: 669 / 669 / 669 (749 / 7,188') && /Órdenes/.test(t) && !/Ranking|Ganadores|concurso/i.test(t.split('Un mensaje para cada uno')[0]), 'el parcial trae los puntos por línea y las órdenes, sin rankings ni concursos', t.slice(0, 1500));
+  ok(!/undefined|NaN|null|\[object/.test(t), 'sin textos rotos', (t.match(/.{0,80}(undefined|NaN|null|\[object).{0,60}/g) || []).slice(0, 4)); ok(await sinDesborde(page), 'sin desborde'); await foto(page, '11-parcial');
+  const E = await page.evaluate(([ana, rosa, nidia]) => { const antes = deSuGente(ana).length; D.personas[ana].mueve = false; const sin = deSuGente(ana).length; delete D.personas[ana].mueve; return {antes, sin, rosa: deSuGente(rosa).join(' '), nidia: borrador(nidia).join(' '), largo: enBurbujas(('Una lista de premios:\n\n• ' + 'uno '.repeat(60) + '\n\n' + 'cierre '.repeat(40)).trim()).length}; }, [ANA, ROSA, NIDIA]);
+  ok(E.antes > 0 && E.sin === 0, 'a quien no mueve a su equipo no se le habla de su gente', E); ok(E.rosa.includes('a tiempo de ganar su Empiece Ya') && E.nidia.includes('a tiempo de ganar su Empiece Ya!'), 'quien sigue en cero y está a tiempo también cuenta, para ella y para quien la afilió', E); ok(E.largo === 2, 'un mensaje largo se parte sin separar la lista de su título', E.largo); await ctx.close();
   ({ctx, page} = await abrir({ancho: 1100})); await page.waitForSelector('.pestanas'); ok(await sinDesborde(page), 'en la computadora tampoco se desborda'); await foto(page, '07-ancho'); await ctx.close();
 
   const raras = [...new Set(S.llamadas.map(x => x.fn))].filter(x => !PERMITIDAS.includes(x));
-  ok(!raras.length, 'solo usa sus tres funciones, nunca las tablas', raras);
+  ok(!raras.length, 'solo usa sus funciones, nunca las tablas', raras);
   ok(!errores.length, 'sin errores de JavaScript', errores);
   await browser.close(); srv.close();
   console.log('\n' + (fallas ? fallas + ' de ' + total + ' fallaron' : total + ' comprobaciones, todas bien'));

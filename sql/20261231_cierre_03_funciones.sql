@@ -1267,7 +1267,7 @@ AS $function$
 declare act int := periodo_indice(hoy_lima());
 begin
   if not tiene_rol('admin') then raise exception 'Solo el administrador puede ver el cierre del período.'; end if;
-  return ci__tablero(least(act, greatest(23, coalesce(p_ind, ci__vivo()))));
+  return ci__completo(least(act, greatest(23, coalesce(p_ind, ci__vivo()))));
 end $function$;
 
 -- Cómo va la meta de Nelson y qué atender primero, en corto. Sale al final de cada lectura.

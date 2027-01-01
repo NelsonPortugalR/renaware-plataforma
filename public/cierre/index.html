@@ -84,9 +84,9 @@
 
   /* Pestañas */
   .pestanas{position:sticky;top:0;z-index:5;background:var(--fondo);margin:20px -14px 0;padding:0 8px;border-bottom:1px solid var(--borde);
-    display:flex;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+    display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
   .pestanas::-webkit-scrollbar{display:none}
-  .pestanas a{flex:none;padding:13px 4px 11px;text-decoration:none;color:var(--suave);font-size:clamp(13px,3.45vw,16px);border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
+  .pestanas a{flex:none;padding:13px 7px 11px;text-decoration:none;color:var(--suave);font-size:16px;border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
   .pestanas a[aria-current]{color:var(--acero);font-weight:700;border-bottom-color:var(--acero-2)}
 
   /* La meta del período */
@@ -210,11 +210,32 @@
   .opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}
   .opciones .boton{text-align:left;padding:11px 13px}
   .opciones .boton[aria-pressed="true"]{background:var(--acero-claro);font-weight:700}
+  .opciones.tresop{grid-template-columns:repeat(3,1fr)} .opciones.dosop{grid-template-columns:repeat(2,1fr);margin-top:0}
+  .tresop .boton,.dosop .boton{text-align:center;padding:10px 6px}
+
+  /* En qué va un premio, ranking y reportes */
+  .declarado{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:9px}
+  .declarado .estado{white-space:normal}
+  .declarado p{flex:1 1 100%}
+  .puestos{list-style:none;margin:12px 0 0;padding:0;background:var(--superficie);border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+  .puesto{display:grid;grid-template-columns:27px 1fr;gap:10px;padding:11px 14px;border-top:1px solid var(--borde)}
+  .puesto:first-child{border-top:0}
+  .puesto .lugar{font-size:19px;font-weight:700;color:var(--acero);text-align:right}
+  .puesto .tira{display:block;height:7px;border-radius:4px;background:var(--acero-claro);margin-top:7px;overflow:hidden}
+  .puesto .tira span{display:block;height:100%;border-radius:4px;background:var(--acero-2)}
+  .puesto p{margin-top:5px}
+  .puestos .mas{border-width:1px 0 0;border-radius:0;margin:0}
+  .texto-rep{margin-top:8px;overflow-wrap:anywhere;font-size:16px;display:grid;gap:5px}
+  .texto-rep p:empty{height:4px}
+  .texto-rep .sangria{padding-left:1.35em;text-indent:-1.35em} .texto-rep .dos{margin-left:1.35em}
+  .seccion > .item-cab{align-items:center}
+  .bloque.enviado > summary b,.bloque.no-va > summary b{font-weight:400;color:var(--suave)}
+  .bloque.enviado > summary .cuantos{color:var(--ok)}
   .acceso{padding:40px 20px;text-align:center;display:grid;gap:12px}
   .aviso-error{background:var(--superficie);border-left:5px solid var(--alto);border-radius:3px 10px 10px 3px;padding:13px 15px;margin-top:14px}
   .cargando{padding:60px 20px;text-align:center;color:var(--suave)}
   .tenue{opacity:.6}
-  @media (min-width:640px){.leyenda{grid-template-columns:repeat(4,auto);justify-content:space-between} .leyenda b{margin-left:6px} .cuadros{grid-template-columns:repeat(4,1fr)} .pestanas{justify-content:start;gap:14px}}
+  @media (min-width:640px){.leyenda{grid-template-columns:repeat(4,auto);justify-content:space-between} .leyenda b{margin-left:6px} .cuadros{grid-template-columns:repeat(4,1fr)} .pestanas{gap:10px}}
 </style>
 </head>
 <body>
@@ -233,7 +254,7 @@ const SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
 const SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
 const K_STAFF = 'sb-kiexpdaaoegbtesqmaff-auth-token';   // sesión de oficina de la plataforma (mismo dominio)
 const K_COPIA = 'rw_cierre_';                            // última lectura de cada período, solo mientras la pestaña está abierta
-const VISTAS = [['actuar', 'Actuar'], ['empiece', 'Empiece Ya'], ['premios', 'Premios'], ['ascensos', 'Ascensos'], ['pedidos', 'Pedidos'], ['codigos', 'Códigos']];
+const VISTAS = [['actuar', 'Actuar'], ['reportes', 'Reportes'], ['empiece', 'Empiece Ya'], ['premios', 'Premios'], ['ascensos', 'Ascensos'], ['ranking', 'Ranking'], ['pedidos', 'Pedidos'], ['codigos', 'Códigos']];
 const TITULOS = ['Asesor', 'Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver', 'Líder Ejecutivo Gold', 'Líder Ejecutivo Platinum'];
 const ROMANO = ['', 'I', 'II', 'III'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -629,11 +650,11 @@ function vistaActuar(){
 function vistaResultado(){
   const ey = D.empiece.filter(e => e.en === D.ind && e.n && !e.gano_antes), asc = [], con = [];
   D.concursos.forEach(c => (c.filas || []).forEach(f => { if (f.ok && !f.motivo && (c.computo === 'por_periodo' || c.fin === D.ind)) con.push([c, f]); }));
-  const fila = (id, que, det, falta) => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que'}, que)), det ? h('p', {class: 'apoyo chico'}, det) : null, falta ? h('p', {class: 'chico'}, estado({e: 'despachado'}), ' ' + falta) : null);
+  const fila = (id, que, det, falta, q) => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que'}, que)), det ? h('p', {class: 'apoyo chico'}, det) : null, falta ? h('p', {class: 'chico'}, estado({e: 'despachado'}), ' ' + falta) : null, q ? declarado(Object.assign({id, en: D.ind}, q)) : null);
   const sin = id => (D.asegurar.find(x => x.p === id) ? 'Depende de un pedido que faltaba entregar. El plazo era el ' + fecha(D.periodo.entrega) + '.' : '');
-  return [panelMeta(), h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron su Empiece Ya'), ey.length ? h('div', {class: 'filas'}, ey.map(e => fila(e.p, 'Nivel ' + ROMANO[e.n], (e.n_antes ? 'Sube desde el nivel ' + ROMANO[e.n_antes] + '. ' : '') + mil(e.hoy.ppv) + ' puntos y ' + plural(e.hoy.af.length, 'afiliado', 'afiliados') + '. Se afilió ' + conQuien(e.pat) + '.', sin(e.p)))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
-    h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron un concurso'), con.length ? h('div', {class: 'filas'}, con.map(([c, f]) => fila(f.p, mayus(c.corto), c.programa + ', ' + c.cat.toLowerCase() + '.', f.firme ? '' : 'Falta confirmar la entrega de sus pedidos.'))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
-    h('section', {class: 'seccion'}, h('h2', {}, 'Ascendieron'), (D.subieron || []).length ? h('div', {class: 'filas'}, D.subieron.map(x => fila(x.p, TITULOS[x.a], '', ''))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+  return [panelMeta(), h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron su Empiece Ya'), ey.length ? h('div', {class: 'filas'}, ey.map(e => fila(e.p, 'Nivel ' + ROMANO[e.n], (e.n_antes ? 'Sube desde el nivel ' + ROMANO[e.n_antes] + '. ' : '') + mil(e.hoy.ppv) + ' puntos y ' + plural(e.hoy.af.length, 'afiliado', 'afiliados') + '. Se afilió ' + conQuien(e.pat) + '.', sin(e.p), {n: e.n, antes: e.n_antes || 0}))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+    h('section', {class: 'seccion'}, h('h2', {}, 'Ganaron un concurso'), con.length ? h('div', {class: 'filas'}, con.map(([c, f]) => fila(f.p, mayus(c.corto), c.programa + ', ' + c.cat.toLowerCase() + '.', f.firme ? '' : 'Falta confirmar la entrega de sus pedidos.', {prog: c.programa, cat: c.cat, c: c.id}))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
+    h('section', {class: 'seccion'}, h('h2', {}, 'Ascendieron'), (D.subieron || []).length ? h('div', {class: 'filas'}, D.subieron.map(x => fila(x.p, TITULOS[x.a]))) : h('p', {class: 'vacio'}, 'Nadie en este período.')),
     D.pedidos.some(q => q.c === 'camino') ? h('section', {class: 'seccion'}, h('h2', {}, 'Faltaban entregar'), h('div', {class: 'filas'}, D.pedidos.filter(q => q.c === 'camino').map(filaPedido))) : null];
 }
 
@@ -647,6 +668,7 @@ function filaEmpiece(e){
     fy && t.n === e.n && !igual(fy, fx) ? h('p', {class: 'apoyo chico'}, siSale(fy, {tuyo: suyos(e.p)})) : null,
     t && t.n > e.n ? h('p', {class: 'chico'}, 'Si se confirma lo pendiente, gana el nivel ' + ROMANO[t.n] + '.') : null,
     e.n && e.firme < e.n ? h('p', {class: 'chico'}, 'Falta entregar un pedido para asegurarlo.') : null,
+    e.n && e.en === D.ind ? declarado({id: e.p, en: e.en, n: e.n, antes: e.n_antes || 0}) : null,
     e.sin_codigo ? h('p', {class: 'apoyo chico'}, 'Su afiliación todavía no sale en el back office.') : null);
 }
 function vistaEmpiece(){
@@ -671,7 +693,9 @@ function vistaEmpiece(){
   if (ed.niveles.length) out.push(h('details', {}, h('summary', {}, 'Qué pide y qué se gana'), h('ul', {class: 'niveles'}, ed.niveles.map(n => h('li', {}, h('strong', {}, 'Nivel ' + ROMANO[n.n] + ': '), mil(n.ppv) + ' puntos' + (n.asciende ? ', ascender a Desarrollador de Equipo' : n.gpv ? ', ' + mil(n.gpv) + ' de grupo' : '') + ' y ' + n.afiliados + ' afiliados. Gana ' + premioEy(D.empiece.length ? (vivos[vivos.length - 1] || {}).ed : '', n.n) + '.')))));
   if (vivos.some(e => e.sin_bases)) out.unshift(h('p', {class: 'aviso-error'}, 'Hay personas que ingresaron después de las últimas bases cargadas. Sus premios están calculados con las anteriores: falta cargar las nuevas.'));
   if (antes.length) out.push(h('details', {}, h('summary', {}, plural(antes.length, 'persona ya lo había ganado', 'personas ya lo habían ganado')), h('p', {class: 'apoyo'}, lista(antes.map(e => nom(e.p))) + '. No corren otra vez, pero sí cuentan como afiliados.')));
-  return out.length ? out : h('p', {class: 'vacio'}, 'Nadie tiene su Empiece Ya abierto.');
+  const le = D.lista_ey;
+  out.push(h('p', {class: 'apoyo chico', style: 'margin-top:20px'}, 'Aquí corre solo quien todavía no lo ganó: cada afiliado nuevo se compara, por código y por nombre, con la lista de ganadores' + (le ? ', cargada hasta el P' + le.pb + (le.al ? ' (' + fechaLarga(le.al) + ')' : '') : '') + '.'));
+  return vivos.length || antes.length ? out : h('p', {class: 'vacio'}, 'Nadie tiene su Empiece Ya abierto.');
 }
 
 /* ---------- PREMIOS ---------- */
@@ -721,7 +745,7 @@ function categoria(cat, ls){
     return pone(v.length ? h('div', {class: 'filas'}, v.map(x => h('div', {class: 'fila' + (x.posible ? '' : ' tenue')}, h('div', {class: 'item-cab'}, btnPersona(x.p), h('span', {class: 'item-que'}, x.posible ? 'En carrera' : 'Ya no le alcanza')), textoViaje(x)))) : h('p', {class: 'apoyo chico'}, 'Todavía no asciende nadie en estas fechas.'));
   }
   if (ls.some(c => c.pide && c.pide.asciende_a)) {
-    const ya = ls.flatMap(c => (c.filas || []).filter(f => f.ok).map(f => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(f.p), h('span', {class: 'item-que'}, f.motivo ? 'No lo recibe' : 'Ganó')), h('p', {class: 'apoyo chico'}, f.motivo ? mayus(f.motivo) + '.' : litros(c.premio) + '.'))));
+    const ya = ls.flatMap(c => (c.filas || []).filter(f => f.ok).map(f => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(f.p), h('span', {class: 'item-que'}, f.motivo ? 'No lo recibe' : 'Ganó')), h('p', {class: 'apoyo chico'}, f.motivo ? mayus(f.motivo) + '.' : litros(c.premio) + '.'), f.motivo || c.fin !== D.ind && c.computo !== 'por_periodo' ? null : declarado({id: f.p, en: D.ind, prog: c.programa, cat: c.cat, c: c.id}))));
     return pone(ya.length ? h('div', {class: 'filas'}, ya) : null, h('p', {class: 'chico', style: 'margin-top:8px'}, h('a', {href: '#ascensos'}, 'Ver quién está por ascender')));
   }
   const gente = new Map(), fuera = new Map(), cerro = ls[0].fin < D.vivo;
@@ -737,6 +761,7 @@ function categoria(cat, ls){
     const suma = c.computo === 'acumulado' || c.computo === 'cada_periodo', clave = c.pide.ppv ? 'ppv' : c.pide.gpv ? 'gpv' : 'af';
     return h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que'}, g.ok ? '✓ Ganó ' + elPremio(g.ok[0].corto) : c.nivel && ls.length > 1 ? c.nivel : '')),
       g.ok && !g.ok[1].firme ? h('p', {class: 'chico'}, 'Falta entregar sus pedidos para asegurarlo.') : null,
+      g.ok && (g.ok[0].computo === 'por_periodo' || g.ok[0].fin === D.ind) ? declarado({id, en: D.ind, prog: g.ok[0].programa, cat: g.ok[0].cat, c: g.ok[0].id}) : null,
       yaEsta ? null : c.computo === 'cada_periodo' && nada(fh) ? h('p', {class: 'falta'}, 'Ya cumplió en el ' + P(D.ind) + '. Le falta repetirlo ' + (c.fin - D.ind === 1 ? 'en el ' + P(c.fin) : 'hasta el ' + P(c.fin)) + '.') : [h('p', {class: 'falta'}, le(id) + ' ' + (cerro ? faltaVerbo(fh) === 'falta' ? 'faltó' : 'faltaron' : faltaVerbo(fh)) + ' ', h('strong', {class: 'num'}, faltaTxt(fh)), '.'), metasPremio(c, y, t),
         f.todo && f.ok_todo ? h('p', {class: 'chico'}, 'Si se confirma lo pendiente, ' + (suyos(id) ? 'lo ganas.' : 'lo gana.')) : f.todo && f.todo.f && !igual(f.todo.f, fh) ? h('p', {class: 'apoyo chico'}, siSale(f.todo.f, {tuyo: suyos(id)})) : null],
       suma ? h('p', {class: 'apoyo chico num'}, (y.det || t.det || []).map(d => P(d.ind) + ': ' + (c.computo === 'cada_periodo' ? (d.af >= (c.pide.afiliados || 0) && d.ey >= (c.pide.ganadores_ey || 0) ? '✓ cumplió' : c.pide.afiliados ? d.af + ' de ' + c.pide.afiliados : d.ey + ' de ' + c.pide.ganadores_ey) : mil(d[clave]))).join(' · ')) : null);
@@ -885,7 +910,7 @@ function ruta(){
 let vistaPintada = null;
 function pintar(subir){
   if (!D) return;
-  const {v} = ruta(), cuerpo = {actuar: vistaActuar, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos, codigos: vistaCodigos}[v];
+  const {v} = ruta(), cuerpo = {actuar: vistaActuar, reportes: vistaReportes, ranking: vistaRanking, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos, codigos: vistaCodigos}[v];
   const nav = h('nav', {class: 'pestanas', 'aria-label': 'Qué ver'}, VISTAS.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, id === 'actuar' && !D.periodo.abierto ? 'Resultado' : t)));
   app.replaceChildren(h('div', {id: 'periodo'}, cabecera(v !== 'actuar')), nav, h('div', {id: 'vista'}, cuerpo()));
   document.title = (VISTAS.find(x => x[0] === v)[1]) + ' · Cierre ' + perEt();
@@ -901,12 +926,12 @@ async function cargar(forzar){
   if (cargando) return;
   cargando = true;
   const clave = K_COPIA + (elegido == null ? 'hoy' : elegido), copia = leer(clave, sessionStorage);
-  if (copia && !forzar) { D = copia; prepararNombres(); pintar(); pintarHoja(); }
+  if (copia && !forzar) { D = copia; if (elegido == null) V = D; prepararNombres(); pintar(); pintarHoja(); }
   else if (!D || D.ind !== elegido && elegido != null) app.replaceChildren(h('p', {class: 'cargando', role: 'status'}, 'Calculando el cierre…'));
   if (D) app.classList.add('tenue');
   try {
     const x = await rpc('ci_tablero', elegido == null ? {} : {p_ind: elegido});
-    D = x; prepararNombres(); guardar(clave, x, sessionStorage);
+    D = x; if (elegido == null) V = D; prepararNombres(); guardar(clave, x, sessionStorage);
     pintar(); pintarHoja();
     if (forzar) aviso.textContent = 'Actualizado.';
   } catch (e) {
@@ -924,7 +949,8 @@ async function cargar(forzar){
 /* ---------- la hoja: persona, mensaje, pedido, buscar ---------- */
 let foco = null;
 function abrirHoja(tipo, id){
-  if (!ruta().hoja) foco = document.activeElement;
+  const r = ruta().hoja;
+  if (!r) foco = document.activeElement; else if (r.tipo === 'reporte') dondeIba[r.id] = hoja.scrollTop;      // al volver, sigue donde iba
   dentro++;
   location.hash = ruta().v + '/' + tipo + (id ? '/' + encodeURIComponent(id) : '');
 }
@@ -935,13 +961,14 @@ function pintarHoja(){
     if (!hoja.classList.contains('oculto')) { hoja.classList.add('oculto'); hoja.replaceChildren(); app.inert = false; barra.inert = false; document.body.style.overflow = ''; if (foco && foco.isConnected) foco.focus(); }
     return;
   }
-  const f = {persona: hojaPersona, mensaje: hojaMensaje, pedido: hojaPedido, buscar: hojaBuscar}[r.tipo];
+  const f = {persona: hojaPersona, mensaje: hojaMensaje, pedido: hojaPedido, buscar: hojaBuscar, reporte: hojaReporte}[r.tipo];
   const cont = f && f(r.id);
   if (!cont) { location.replace('#' + ruta().v); return; }
   const nueva = hoja.classList.contains('oculto') || hoja.dataset.que !== r.tipo + r.id;
   hoja.replaceChildren(h('div', {}, cont)); hoja.dataset.que = r.tipo + r.id;
   hoja.classList.remove('oculto'); app.inert = true; barra.inert = true; document.body.style.overflow = 'hidden';
   if (nueva) { hoja.scrollTop = 0; (hoja.querySelector('[autofocus]') || hoja).focus({preventScroll: true}); }
+  if (nueva && r.tipo === 'reporte' && dondeIba[r.id]) hoja.scrollTop = dondeIba[r.id];
   hoja.querySelectorAll('textarea.crece').forEach(x => { x.style.height = x.scrollHeight + 6 + 'px'; });
 }
 const cabHoja = (t, s) => h('div', {class: 'hoja-cab'}, h('div', {}, h('h2', {id: 'hoja-titulo'}, t), s ? h('p', {class: 'apoyo'}, s) : null), h('button', {class: 'icono cerrar', type: 'button', onclick: cerrarHoja}, 'Cerrar'));
@@ -1010,6 +1037,7 @@ function hojaPersona(id){
     acts.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Qué le falta'), h('ul', {class: 'lista'}, acts.map(tarjeta).filter(Boolean))) : null,
     ey && !acts.some(x => x.t === 'ey') ? h('section', {class: 'seccion'}, h('h2', {}, 'Su Empiece Ya'), h('p', {class: 'apoyo'}, ey.gano_antes ? 'Ya lo había ganado antes.' : 'Hasta el ' + fecha(ey.hasta) + '.'), ey.gano_antes ? null : h('div', {class: 'filas'}, filaEmpiece(ey))) : null,
     asc && !acts.some(x => x.t === 'ascenso') ? h('section', {class: 'seccion'}, h('h2', {}, 'Para Desarrollador de Equipo'), h('div', {class: 'filas'}, filaAscenso(asc))) : null,
+    susPremios(id),
     peds.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Sus pedidos'), h('div', {class: 'filas'}, peds.map(filaPedido))) : null,
     gente.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Sus afiliados'), h('div', {class: 'suma'}, gente.map(k => h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('persona', k)}, nom(k))))) : null];
 }
@@ -1087,13 +1115,13 @@ function porConfirmar(id){
   if (!e || !e.todo) return null;
   const q = D.pedidos.filter(x => x.p === id && x.c === 'pendiente'), pts = e.todo.ppv - e.hoy.ppv, af = e.todo.af.filter(x => !e.hoy.af.includes(x)), f = Object.assign({}, (e.todo.f || [])[0]);
   delete f.n;
-  return pts || af.length ? {pts, af, f, total: e.todo.ppv, nAf: e.todo.af.length, gana: e.todo.n > e.n, aprobado: q.length > 0 && q.every(x => x.e === 'aprobado')} : null;
+  return pts || af.length ? {pts, af, f, total: e.todo.ppv, nAf: e.todo.af.length, gana: e.todo.n > e.n, aprobado: q.length > 0 && q.every(x => x.e === 'aprobado'), salio: q.length > 0 && q.every(sinSumar)} : null;
 }
 function textoEy(id, a){
   const d = a.d, f = d.f, pc = d.n === 1 ? porConfirmar(id) : null, t = cierra(a) ? limite() : ' Aún [estás|está] a tiempo.', pr = premioEy(d.ed, d.n);
   if (pc) {
     const s = [];
-    if (pc.pts) s.push((pc.aprobado ? '[Tu|Su] pedido ya está aprobado: con él ' : 'Con [tu|su] pedido, que está por confirmarse, ') + (pc.f.ppv ? '[llegas|llega] a ' + mil(pc.total) + ' puntos' : 'ya [tienes|tiene] los puntos de [tu|su] Empiece Ya'));
+    if (pc.pts) s.push((pc.salio ? '[Tu|Su] pedido ya salió: con él ' : pc.aprobado ? '[Tu|Su] pedido ya está aprobado: con él ' : 'Con [tu|su] pedido, que está por confirmarse, ') + (pc.f.ppv ? '[llegas|llega] a ' + mil(pc.total) + ' puntos' : 'ya [tienes|tiene] los puntos de [tu|su] Empiece Ya'));
     if (pc.af.length) s.push((s.length ? 'y con ' : 'Con ') + lista(pc.af.map(comoLeDicen)) + ' ya [tienes|tiene] ' + plural(pc.nAf, 'afiliado', 'afiliados'));
     if (pc.gana) return s.join(', ') + '! Con eso [ganas|gana] ' + pr + '.';
     return s.join(', ') + '! Solo [te|le] ' + verbo(pc.f) + ' ' + loQueFalta(pc.f) + (pc.af.length && pc.f.af ? ' más' : '') + ' para ganar ' + pr + '.' + conQue(pc.f.ppv) + t;
@@ -1103,8 +1131,11 @@ function textoEy(id, a){
   if (d.n === 2) return 'Ya [ganaste|ganó] el nivel I de [tu|su] Empiece Ya! ' + (poco(f.af || 0) ? 'Solo [te|le] ' + verbo(f) + ' ' + loQueFalta(f) + ' para el nivel II: ' : 'Con ' + loQueFalta(f) + ' más, [logras|logra] el nivel II: ') + pr + '.' + t;
   return 'Ya [ganaste|ganó] el nivel II de [tu|su] Empiece Ya! Para el nivel III [te|le] falta ' + faltaTxt(f) + ', y [completas|completa] ' + pr + '.' + t;
 }
+/* En su ventana del Empiece Ya y todavía en cero: también es su meta */
+const enEy = id => { const e = D.empiece.find(x => x.p === id && !x.gano_antes && x.fin >= D.ind && x.hoy.f[0]), f = e && Object.assign({}, e.hoy.f[0]); if (!e) return; delete f.n; return {t: 'ey', p: id, hasta: e.hasta, cero: true, d: {n: e.hoy.f[0].n, f, ed: e.ed, ppv: e.hoy.ppv, af: e.hoy.af.length}}; };
+const metaDe = id => D.actuar.filter(x => x.p === id && !['pedido', 'codigo'].includes(x.t)).sort((x, y) => orden(x) - orden(y))[0] || enEy(id);
 function propio(id){                                      // su meta, en una burbuja
-  const a = D.actuar.filter(x => x.p === id && !['pedido', 'codigo'].includes(x.t)).sort((x, y) => orden(x) - orden(y))[0];
+  const a = metaDe(id);
   if (!a) {                                               // sin una meta a la vista, pero con el código por vencer en este período o en el próximo
     const c = (D.personas[id] || {}).c, n = D.reglas.desactivacion.ppv;
     return c && c.v >= D.ind && c.v <= D.ind + 1 && c.t < n ? 'Con una venta personal de mínimo ' + mil(n - c.t) + ' puntos, hasta el ' + fecha(finDe(c.v)) + ', [mantienes|mantiene] [tu|su] código' + ((D.personas[id] || {}).eq ? ' y [tu|su] equipo' : '') + '!' : null;
@@ -1134,17 +1165,27 @@ function propio(id){                                      // su meta, en una bur
 const carrera = d => 'calificando ' + (d.califica_n - d.califico > 1 ? 'en este periodo y en el próximo, con mínimo ' + mil(d.gpv_min) + ' puntos de grupo en cada uno' : 'en este periodo, con mínimo ' + mil(d.gpv_min) + ' puntos de grupo') + ', y con ' + (d.pide - d.lleva.length) + ' Empiece Ya' + (d.ey_hasta <= D.periodo.hasta ? ' hasta el ' + fecha(d.ey_hasta) : '');
 const orden = a => ['ey', 'gracia', 'ascenso', 'cargo', 'desactivar', 'lider', 'premio', 'viaje'].indexOf(a.t) + (a.t === 'ey' && a.d.n > 1 ? 2.5 : 0);
 function deSuGente(id){                                   // lo de su gente, para el final
-  const suya = a => (D.personas[a.p] || {}).va_a === id || (D.personas[a.p] || {}).pat === id, fin = fecha(D.periodo.hasta), out = [];
+  const yo = D.personas[id] || {}, de = k => D.personas[k] || {}, fin = fecha(D.periodo.hasta), out = [];
+  if (yo.mueve === false) return out;                     // a su equipo lo ve Nelson
+  const avisa = k => { let s = de(k).va_a || de(k).pat, n = 0; while (s && de(s).va_a && n++ < 5) s = de(s).va_a; return s; };     // si a quien la afilió no se le escribe, lo suyo sube al siguiente
+  const suya = a => avisa(a.p) === id || yo.mueve && de(de(a.p).pat).pat === id;
+  const nombre = k => comoLeDicen(k) + (de(k).pat === id || !de(k).pat ? '' : ', afiliad' + (esM(k) ? 'o' : 'a') + ' ' + ('de ' + comoLeDicen(de(k).pat)).replace(/^de el /, 'del ') + ',');
   for (const a of D.actuar.filter(x => x.p && x.p !== id)) {
-    const d = a.d, f = d.f || {}, n = comoLeDicen(a.p), plazo = cierra(a) ? 'tiene hasta el ' + fecha(a.hasta) : 'aún está a tiempo';
+    const d = a.d, f = d.f || {}, n = a.t === 'ascenso' ? comoLeDicen(a.p) : nombre(a.p), plazo = cierra(a) ? 'tiene hasta el ' + fecha(a.hasta) : 'aún está a tiempo';
     if (a.t === 'ey' && d.n === 1 && suya(a)) {
       const pc = porConfirmar(a.p);
-      if (pc && pc.pts && !pc.gana) out.push(n + (pc.aprobado ? ' ya tiene su pedido aprobado: con él ' : ' tiene un pedido por confirmarse: con él ') + (pc.f.ppv ? 'llega a ' + mil(pc.total) + ' puntos' : 'completa los puntos de su Empiece Ya') + ', y solo le ' + verbo(pc.f) + ' ' + loQueFalta(pc.f, false) + (pc.f.ppv ? ' para ganar su Empiece Ya. ' : ' para ganarlo. ') + mayus(plazo) + '.');
+      if (pc && pc.pts && !pc.gana) out.push(n + (pc.salio ? ' ya tiene su pedido en camino: con él ' : pc.aprobado ? ' ya tiene su pedido aprobado: con él ' : ' tiene un pedido por confirmarse: con él ') + (pc.f.ppv ? 'llega a ' + mil(pc.total) + ' puntos' : 'completa los puntos de su Empiece Ya') + ', y solo le ' + verbo(pc.f) + ' ' + loQueFalta(pc.f, false) + (pc.f.ppv ? ' para ganar su Empiece Ya. ' : ' para ganarlo. ') + mayus(plazo) + '.');
       else out.push(d.ppv || d.af ? n + ' ya tiene ' + lista([d.ppv ? mil(d.ppv) + ' puntos en ventas personales' : '', d.af ? plural(d.af, 'afiliado', 'afiliados') : '']) + ': solo le ' + verbo(f) + ' ' + loQueFalta(f, false) + ' para ganar su Empiece Ya, y ' + plazo + '.'
         : n + ' está a tiempo de ganar su Empiece Ya: con solo ' + loQueFalta(f) + ' gana ' + premioEy(d.ed, 1) + '.' + (cierra(a) ? ' Tiene hasta el ' + fecha(a.hasta) + '.' : ''));
     } else if (a.t === 'ascenso' && (d.arrastra || []).includes(id)) out.push('a ' + n + ' solo le ' + (mayor(f) <= D.reglas.ventas.gourmet ? 'falta ' : 'faltan ') + enVentas(mayor(f)) + ' para ascender (' + mil(mayor(f)) + ' puntos, hasta el ' + fin + '). Si asciende, [tú asciendes|usted asciende] a Líder.');
     else if (a.t === 'desactivar' && suya(a)) out.push(n + ' necesita mínimo ' + mil(f.ppv) + ' puntos en ventas personales hasta el ' + fin + ' para mantener su código y su equipo: [apóyal|apóyel]' + (esM(a.p) ? 'o' : 'a') + ' con esa venta.');
     else if (a.t === 'viaje' && d.tipo === 'ascenso' && suya(a)) out.push(n + ' está en carrera por el ' + d.destino + ': lo logra ' + carrera(d) + '.');
+  }
+  // los que siguen en cero y están a tiempo, juntos si vencen el mismo día
+  const cero = D.empiece.filter(e => !e.gano_antes && !e.n && e.fin >= D.ind && e.p !== id && suya(e) && !e.hoy.ppv && !e.hoy.af.length && !(e.todo && (e.todo.ppv || e.todo.af.length)));
+  for (const fin of [...new Set(cero.map(e => e.fin))].sort((a, b) => a - b)) {
+    const g = cero.filter(e => e.fin === fin), v = g.length > 1, f = g[0].hoy.f[0];
+    out.push(lista(g.map(e => v ? nombre(e.p).replace(/,$/, '') : nombre(e.p))) + (v ? ' están' : ' está') + ' a tiempo de ganar su Empiece Ya: con solo ' + loQueFalta(f) + (v ? ', cada un' + (g.some(e => esM(e.p)) ? 'o' : 'a') : '') + ' gana ' + premioEy(g[0].ed, 1) + '.' + (cierra(g[0]) ? (v ? ' Tienen' : ' Tiene') + ' hasta el ' + fecha(g[0].hasta) + '.' : ''));
   }
   return out.slice(0, 3);
 }
@@ -1154,18 +1195,31 @@ function dosPremios(){                                    // para quien no tiene
   if (bo) l.push('• Con ' + enVentas(bo.pide.ppv) + ' (' + mil(bo.pide.ppv) + ' puntos en ventas personales)' + (bo.pide.afiliados ? ' y ' + plural(bo.pide.afiliados, 'afiliado', 'afiliados') : '') + ', además de [tus|sus] comisiones y bonificaciones [ganas|gana] ' + elPremio(bo.corto) + ' + IGV.');
   return l.length ? 'En este periodo [tienes|tiene] ' + (l.length === 1 ? 'un premio' : 'dos premios') + ' a [tu|su] alcance, hasta el ' + fecha(D.periodo.hasta) + ':\n\n' + l.join('\n') : null;
 }
-function borrador(id){
+/* op: {abre, cierra, cobrar: puntos propios que le faltan para cobrar lo de su equipo, sinExtra} */
+function borrador(id, op = {}){
   const p = D.personas[id] || {}, usted = (p.trato || 'usted') === 'usted', g = p.gen === 'm' ? 'o' : 'a', llama = (p.llaman || titulo((p.nombre || '').split(/\s+/)[0]));
   const saludo = (p.saludo || 'Estimad' + g + ' ' + llama + ', buenos días 🙌🏻').replace(/buenos días/i, x => x[0] === 'B' ? mayus(saludoDeHora()) : saludoDeHora());
   const adios = p.despedida || 'Quedo atento, cualquier duda estimad' + g + ' ' + llama + ' 🙌🏻';
-  const B = [], meta = propio(id), gente = deSuGente(id), extra = extraHoy();
-  if (meta) B.push(meta); else if (!gente.length) { const d = dosPremios(); if (d) B.push(d); }
+  const B = [], gente = deSuGente(id), extra = op.sinExtra ? null : extraHoy(), cobra = op.cobrar ? 'on 1 venta personal de mínimo ' + mil(op.cobrar) + ' puntos, [cobras|cobra] también las bonificaciones de lo que ya vendió [tu|su] equipo' : '';
+  let meta = propio(id);
+  if (meta && /Empiece Ya/.test(op.abre || '')) meta = meta.replace(/^Ya \[ganaste\|ganó\] el nivel I+ de \[tu\|su\] Empiece Ya! /, '');
+  if (meta) B.push(meta + (cobra ? '\n\nY c' + cobra + '.' : ''));
+  else { if (cobra) B.push('C' + cobra + '!' + limite()); if (!gente.length || op.premios) { const d = dosPremios(); if (d) B.push(d); } }
+  if (op.abre) { if (B.length) B[0] = op.abre + (/^En este periodo/.test(B[0]) ? ' ' : '\n\n') + B[0]; else B.push(op.abre); }
   if (B.length && extra) B[0] += '\n\nHasta ' + (extra.hasta === D.hoy ? 'hoy ' : 'el ') + conDia(extra.hasta).replace(/ de .*/, '') + ' cada venta suma ' + extra.pct + '% más de puntos.';
   if (gente.length) B.push((B.length ? 'Por cierto, [te|le] comento que ' : 'Para [comentarte|comentarle] que ') + gente.join('\n\nY '));
   if (!B.length) B.push('[Espero que estés bien!|Espero que esté bien!]');
   B[0] = saludo + '\n' + B[0];
-  B[B.length - 1] += '\n\nVale la pena! ' + adios;
-  return B.map(b => adaptar(b, usted));
+  B[B.length - 1] += '\n\n' + (op.cierra || 'Vale la pena! ') + adios;
+  return B.flatMap(b => enBurbujas(adaptar(b, usted)));
+}
+/* Ninguna burbuja pasa de unas 85 palabras: lo que sobra va en la siguiente, sin separar una lista de su título */
+function enBurbujas(t, max = 88){
+  const largo = s => s.split(/\s+/).length;
+  if (largo(t) <= max) return [t];
+  const out = [];
+  t.split('\n\n').forEach(s => { const u = out[out.length - 1]; if (u && (/:$/.test(u) || largo(u) + largo(s) <= max - 8)) out[out.length - 1] = u + '\n\n' + s; else out.push(s); });
+  return out;
 }
 async function copiar(t, btn){
   try { await navigator.clipboard.writeText(t); btn.textContent = 'Copiado ✓'; } catch (e) { btn.textContent = 'No se pudo copiar'; }
@@ -1187,6 +1241,260 @@ function hojaMensaje(id){
     areas.map(x => h('div', {}, x, h('div', {class: 'burbuja-pie'}, h('button', {class: 'boton', type: 'button', onclick: ev => copiar(x.value, ev.currentTarget)}, 'Copiar'),
       cel ? h('button', {class: 'boton', type: 'button', onclick: () => window.open('https://wa.me/51' + cel + '?text=' + encodeURIComponent(x.value), '_blank', 'noopener')}, 'Abrir en WhatsApp') : null))),
     cel ? null : h('p', {class: 'apoyo'}, 'No hay celular suyo en la base.'), h('div', {class: 'acciones'}, anotar), error];
+}
+
+/* ---------- en qué va cada premio, según Premios ---------- */
+let V = null;            // el tablero vivo: los reportes guardados preguntan aquí si un premio ya se declaró y a quién ya se le escribió
+const PROG_EY = 'Programa ¡Empiece Ya!';
+function enPremios(id, en, prog, cat){
+  const de = d => ((d || {}).premios || []).filter(x => x.p === id && x.en === en && limpia(x.prog) === limpia(prog)).sort((a, b) => (b.o === 'declarado') - (a.o === 'declarado')), xs = de(V).concat(V === D ? [] : de(D));
+  return (cat ? xs.find(x => limpia(x.niv || '').startsWith(limpia(cat))) || xs.find(x => x.o !== 'declarado') : xs[0]) || null;
+}
+const vaEn = x => !x ? 'Falta declarar' : x.e ? 'Entregado el ' + fechaCorta(x.e) : x.r ? 'En oficina desde el ' + fechaCorta(x.r) : x.c || x.o === 'resultado' ? 'Confirmado por Rena Ware' : 'Declarado el ' + fechaCorta(x.d);
+/* q: {id, en, prog, cat, c: concurso} o, si es Empiece Ya, {id, en, n: nivel, antes: el que ya tenía} */
+function declarado(q){
+  const caja = h('div', {class: 'declarado'}), prog = q.prog || PROG_EY, quien = nom(q.id, 'ti'), ver = () => enPremios(q.id, q.en, prog, q.cat);
+  const pinta = () => {
+    const x = ver(), cerro = q.en < (V || D).actual;
+    caja.replaceChildren(h('span', {class: 'estado ' + (x ? x.e || x.r ? 'segura' : 'camino' : cerro ? 'ojo' : 'pendiente')}, h('i'), x || cerro ? vaEn(x) : 'Se declara cuando cierre el período'), !x && cerro ? h('button', {class: 'boton', type: 'button', onclick: preguntar}, 'Declarar') : '');
+  };
+  const pide = ver => rpc('ci_declarar', Object.assign({p_persona: q.id, p_ind: q.en, p_ver: ver}, q.c ? {p_concurso: q.c} : {p_nivel: q.n, p_antes: q.antes || 0}));
+  const mal = e => caja.replaceChildren(h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'}, mensajeError(e)), h('button', {class: 'boton', type: 'button', onclick: pinta}, 'Entendido'));
+  const anota = r => { ((V || D).premios = (V || D).premios || []).push({p: q.id, prog, niv: r.nivel, premio: r.premio, en: q.en, o: 'declarado', d: r.d}); aviso.textContent = 'Declarado.'; pinta(); };
+  async function preguntar(ev){
+    ev.currentTarget.disabled = true;
+    try {
+      const r = await pide(true);
+      if (r.ya) return anota(r);
+      const si = h('button', {class: 'boton fuerte', type: 'button', onclick: async () => { si.disabled = true; try { anota(await pide(false)); } catch (e) { mal(e); } }}, 'Sí, declarar');
+      caja.replaceChildren(h('p', {class: 'chico'}, '¿Declaras para ' + quien + ': ', h('strong', {}, r.premio), '? Queda en Premios.'), h('div', {class: 'acciones'}, si, h('button', {class: 'boton', type: 'button', onclick: pinta}, 'Cancelar')));
+    } catch (e) { mal(e); }
+  }
+  pinta();
+  return caja;
+}
+function susPremios(id){
+  const xs = ((V || D).premios || []).filter(x => x.p === id);
+  return xs.length ? h('section', {class: 'seccion'}, h('h2', {}, suyos(id) ? 'Tus premios' : 'Sus premios'), h('div', {class: 'filas'}, xs.map(x => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, h('strong', {}, x.premio || x.prog), h('span', {class: 'item-que'}, P(x.en))), h('p', {class: 'chico'}, h('span', {class: 'estado ' + (x.e || x.r ? 'segura' : 'camino')}, h('i'), vaEn(x))))))) : null;
+}
+
+/* ---------- RANKING ---------- */
+const RANKING = {ppv: ['PPV', 'ventas personales'], gpv: ['GPV', 'puntos de grupo'], af: ['Afiliados', 'nuevos afiliados']};
+let rk = {que: 'ppv', dos: false};
+const nivelDe = id => { let n = 0, x = id; while (x && !suyos(x) && n < 40) { x = (D.personas[x] || {}).pat; n++; } return n; };
+const volDe = (id, i) => ((D.personas[id] || {}).vol || []).find(v => v.ind === i) || {ppv: 0, gpv: 0, tov: 0};
+const ppvDe = (id, i) => volDe(id, i).ppv || ((D.personas[id] || {}).h || {})[i] || 0;      // el historial trae a quien no tuvo movimiento en los últimos dos
+/* Nelson sale en PPV y en afiliados; en GPV y TOV no, porque suma a todos. En los empates va primero quien está más arriba */
+function ranking(que, dos){
+  const ps = dos ? [D.ind - 1, D.ind] : [D.ind], xs = [];
+  if (que === 'af') { const m = new Map(); ps.forEach(i => Object.entries((D.afil || {})[i] || {}).forEach(([p, l]) => m.set(p, (m.get(p) || []).concat(l)))); m.forEach((l, id) => xs.push({id, n: l.length, l})); }
+  else Object.entries(D.personas).forEach(([id, p]) => { const n = ps.reduce((a, i) => a + (volDe(id, i)[que] || 0), 0); if (n > 0 && (!p.yo || que === 'ppv')) xs.push({id, n}); });
+  return xs.filter(x => D.personas[x.id]).sort((a, b) => b.n - a.n || nivelDe(a.id) - nivelDe(b.id) || D.personas[a.id].nombre.localeCompare(D.personas[b.id].nombre));
+}
+const corto = id => { const p = D.personas[id]; return (p.llaman || titulo(p.nombre.split(/\s+/)[0])).replace(/^Sra?\. /, '') + ' ' + titulo(apellido(p.nombre)); };
+/* Para el grupo, con la forma de Nelson y sin él: no se felicita a sí mismo */
+function rankingGrupo(que, dos){
+  const xs = ranking(que, dos).filter(x => !suyos(x.id)).slice(0, 10), t = RANKING[que][1], top = xs.length > 1 ? 'el TOP ' + xs.length : 'el primer lugar', quienes = lista(xs.slice(0, 3).map(x => corto(x.id) + ' @'));
+  if (!xs.length) return '';
+  return 'Les comparto equipo ' + (D.periodo.abierto ? 'cómo va ' + top + ' en ' + t + (dos ? ' de los dos últimos periodos' : '') + ', excelente ' + quienes + '!!! Con fuerza equipo!!! 💪🏼💪🏼' : top + ' en ' + t + (dos ? ' de los dos últimos periodos' : '') + ', felicitaciones ' + quienes + '!!! Gran trabajo!! 🥳🥳')
+    + '\n\n' + xs.map((x, i) => (i + 1) + '. ' + corto(x.id) + ': ' + (que === 'af' ? plural(x.n, 'afiliado', 'afiliados') : mil(x.n) + ' puntos')).join('\n');
+}
+function vistaRanking(){
+  const xs = ranking(rk.que, rk.dos), max = (xs[0] || {}).n || 1, op = (on, txt, f) => h('button', {class: 'boton', type: 'button', 'aria-pressed': String(on), onclick: () => { f(); pintar(); }}, txt), g = rankingGrupo(rk.que, rk.dos);
+  const fila = (x, i) => h('li', {class: 'puesto'}, h('span', {class: 'lugar num'}, i + 1), h('div', {}, h('div', {class: 'item-cab'}, btnPersona(x.id), h('strong', {class: 'num'}, mil(x.n))), h('span', {class: 'tira', 'aria-hidden': 'true'}, h('span', {style: 'width:' + (x.n / max * 100).toFixed(1) + '%'})),
+    x.l ? h('p', {class: 'apoyo chico'}, lista(x.l.map(k => nom(k))) + '.') : null));
+  return [h('section', {class: 'seccion'}, h('h2', {}, 'Ranking de ' + RANKING[rk.que][1]), h('div', {class: 'opciones tresop'}, Object.entries(RANKING).map(([k, v]) => op(rk.que === k, v[0], () => { rk.que = k; }))),
+      h('div', {class: 'opciones dosop'}, op(!rk.dos, 'Solo el ' + P(D.ind), () => { rk.dos = false; }), op(rk.dos, P(D.ind - 1) + ' y ' + P(D.ind), () => { rk.dos = true; })),
+      h('p', {class: 'apoyo chico'}, rk.que === 'af' ? 'Afiliados personales' + (D.periodo.abierto ? ', también los que esperan su código.' : '.') : 'Suma lo despachado y lo entregado.' + (rk.que === 'gpv' ? ' No sales tú: en tu grupo suman todos.' : '')),
+      xs.length ? h('ol', {class: 'puestos'}, verMas('rk-' + rk.que + rk.dos, xs.map(fila), 10)) : h('p', {class: 'vacio'}, 'Todavía no hay nadie.')),
+    g ? h('section', {class: 'seccion'}, h('h2', {}, 'Para compartir en el grupo'), h('div', {class: 'burbuja', style: 'margin-top:10px'}, g), h('div', {class: 'burbuja-pie'}, h('button', {class: 'boton', type: 'button', onclick: ev => copiar(g, ev.currentTarget)}, 'Copiar'))) : null];
+}
+
+/* ---------- REPORTES: el de cierre y el parcial, con el mensaje de cada persona ---------- */
+let R = null; const reps = {}, dondeIba = {};
+/* Mira otro tablero (el guardado en un reporte) y vuelve al de antes */
+function con(x, f){ const d = D, r = repetidos; D = x; prepararNombres(); try { return f(); } finally { D = d; repetidos = r; } }
+const N = id => { const p = D.personas[id]; return !p ? '(sin nombre)' : p.yo ? 'NELSON PORTUGAL ROMAN' : p.nombre.toUpperCase(); };
+const cod = id => { const c = (D.personas[id] || {}).cod; return c && c.length < 8 ? c : 'código pendiente'; };
+const deN = (id, de) => !suyos(id) ? 'de ' + N(id) : esM(de) ? 'tuyo' : (D.personas[de] || {}).gen ? 'tuya' : 'afiliación tuya';
+const punto = t => t.replace(/\.?$/, '.');
+const num = s => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
+const tituloRep = r => (r.tipo === 'cierre' ? 'Reporte de cierre ' : 'Reporte parcial ') + P(r.ind);
+const contra = (a, b) => mil(a) + ' (en el ' + P(D.ind - 1) + ', ' + mil(b) + ')';
+const puestos = xs => xs.map((x, i) => (i + 1) + '. ' + N(x.id) + ', ' + mil(x.n) + (x.l ? ' (' + lista(x.l.map(N)) + ')' : '')).join('\n') || 'Nadie en este período.';
+const leFalta = (f, o) => { const g = Object.assign({}, f); delete g.n; return 'le ' + faltaVerbo(g) + ' ' + faltaTxt(g, o); };
+const minus = t => t.charAt(0).toLowerCase() + t.slice(1);
+const nuevosTxt = () => D.nuevos.slice().sort((a, b) => a.f < b.f ? -1 : 1).map(x => '- ' + N(x.p) + ', ' + cod(x.p) + ', ' + num(x.f) + ', ' + deN(x.pat, x.p) + '.').join('\n') || 'Ninguno.';
+function ganadores(){
+  const ey = D.empiece.filter(e => e.en === D.ind && e.n && !e.gano_antes), pr = [];
+  D.concursos.forEach(c => (c.filas || []).forEach(f => { if (f.ok && !f.motivo && c.computo !== 'viaje' && (c.computo === 'por_periodo' || c.fin === D.ind)) pr.push([c, f]); }));
+  return {ey, pr};
+}
+function secEmpiece(){
+  const xs = D.empiece.filter(e => !e.gano_antes && e.fin >= D.ind), out = [], peso = e => esfuerzo(e.hoy.f[0] || {});
+  for (const fin of [...new Set(xs.map(e => e.fin))].sort((a, b) => a - b)) {
+    const g = xs.filter(e => e.fin === fin), cero = g.filter(e => !e.n && !e.hoy.ppv && !e.hoy.af.length), va = g.filter(e => !cero.includes(e)).sort((a, b) => peso(a) - peso(b));
+    out.push(['Vence el ' + num(g[0].hasta) + (fin === D.ind ? ', este período:' : ':')].concat(va.map(e => '- ' + N(e.p) + ' (' + cod(e.p) + '; ' + deN(e.pat, e.p) + '): ' + mil(e.hoy.ppv) + ' de PPV y ' + plural(e.hoy.af.length, 'afiliado', 'afiliados') + '. ' + (e.n ? 'Ya tiene el nivel ' + ROMANO[e.n] + '. ' : '') + (e.hoy.f[0] ? mayus(leFalta(e.hoy.f[0])).replace(' en ventas personales', '') + ' para el nivel ' + ROMANO[e.hoy.f[0].n] + '.' : 'Completó los tres niveles.')
+      + (e.todo && e.todo.n > e.n ? ' Con lo pendiente gana el ' + ROMANO[e.todo.n] + '.' : '')), cero.length ? ['- En cero (' + cero.length + '): ' + lista(cero.map(e => N(e.p) + ' (' + deN(e.pat, e.p) + ')')) + '.'] : []).join('\n'));
+  }
+  return out.join('\n\n') || 'Nadie en carrera.';
+}
+function secBrecha(){
+  const xs = D.ascensos.filter(a => a.hoy.gpv > 0), no = D.cargos.filter(c => !suyos(c.p) && !c.ok);
+  return [xs.map(a => '- ' + N(a.p) + ' (' + mil(a.hoy.ppv) + ' de PPV y ' + mil(a.hoy.gpv) + ' de GPV en dos períodos): ' + (nada(a.hoy.f) ? 'ya tiene el puntaje.' : leFalta(a.hoy.f, {grupo: true}) + '.')).join('\n') || '- Nadie con puntos.',
+    no.length ? 'Con cargo y sin calificar en el ' + P(D.ind) + ':\n' + no.map(c => '- ' + N(c.p) + ' (' + TITULOS[c.t] + '): ' + leFalta(c.f, {grupo: true}) + '.').join('\n') : ''].filter(Boolean).join('\n\n');
+}
+function reactivar(){
+  const a = D.ind - 1, b = D.ind - 2, peso = id => ppvDe(id, a) + ppvDe(id, b);
+  return Object.entries(D.personas).filter(([id, p]) => !p.yo && !(p.c && p.c.v < D.ind) && !ppvDe(id, D.ind) && peso(id)).map(x => x[0]).sort((x, y) => peso(y) - peso(x));
+}
+const secReactivar = () => reactivar().map(id => '- ' + N(id) + ' (' + deN(D.personas[id].pat, id) + '): ' + [1, 2].filter(k => ppvDe(id, D.ind - k)).map(k => mil(ppvDe(id, D.ind - k)) + ' en el ' + P(D.ind - k)).join(' y ') + (volDe(id, D.ind).gpv ? '. En el ' + P(D.ind) + ', ' + mil(volDe(id, D.ind).gpv) + ' de GPV de su línea' : '') + '.').join('\n') || 'Nadie.';
+/* Juntos por quien los afilió, con su celular. Aparte quienes ya ganaron su Empiece Ya: si vuelven a entrar, corren por otros premios */
+function secDesactivar(){
+  const q = D.reglas.desactivacion.ppv, xs = Object.entries(D.personas).filter(([, p]) => p.c && !p.yo && p.c.v === D.ind && p.c.t < q).map(x => x[0]), gano = id => D.personas[id].ey || D.personas[id].eyn;
+  const grupo = l => { const m = new Map(); l.forEach(id => m.set(D.personas[id].pat, (m.get(D.personas[id].pat) || []).concat(id))); return [...m].sort((a, b) => (suyos(b[0]) ? 1 : 0) - (suyos(a[0]) ? 1 : 0) || b[1].length - a[1].length).map(([p, ids]) => '- ' + (suyos(p) ? 'Tuyas' : 'De ' + N(p)) + ': ' + lista(ids.map(id => { const x = D.personas[id]; return N(id) + (x.cel || x.c.t ? ' (' + [x.cel, x.c.t ? 'le faltan ' + (q - x.c.t) : ''].filter(Boolean).join(', ') + ')' : ''); })) + '.').join('\n'); };
+  const si = xs.filter(gano), no = xs.filter(id => !gano(id));
+  return xs.length ? 'Necesitan ' + q + ' de PPV en 13 períodos, hasta el ' + num(D.periodo.hasta) + '.' + (si.length ? '\n\nYa ganaron su Empiece Ya (' + si.length + '):\n' + grupo(si) : '') + (no.length ? '\n\nNo lo ganaron (' + no.length + '):\n' + grupo(no) : '') : 'Nadie en este período.';
+}
+const nDesactivar = () => Object.values(D.personas).filter(p => p.c && !p.yo && p.c.v === D.ind && p.c.t < D.reglas.desactivacion.ppv).length;
+const META = {ey: 'su Empiece Ya', ascenso: 'ascender a Desarrollador de Equipo', gracia: 'calificar en su cargo', cargo: 'mantener su cargo', desactivar: 'mantener su código', premio: 'un premio', lider: 'su siguiente título', viaje: 'su viaje'};
+function secUrgente(){
+  return D.actuar.filter(a => a.p && META[a.t] && a.g <= 2).slice(0, 8).map((a, i) => { const f = (a.d || {}).f; return (i + 1) + '. ' + N(a.p) + ', para ' + META[a.t] + (nada(f) ? '' : ': ' + leFalta(f, {grupo: a.t !== 'ey'})) + (a.hasta ? ', hasta el ' + num(a.hasta) : '') + '.'; }).join('\n') || 'Nada por ahora.';
+}
+function textosCierre(rep){
+  const {t, s} = rep.datos;
+  return con(t, () => {
+    const a = D.totales, o = D.oficial || {}, oa = D.oficial_antes || {}, g = ganadores(), mio = D.grupos.find(x => suyos(x.p)), v = volDe(D.yo, D.ind), va = volDe(D.yo, D.ind - 1), af = ranking('af'), act = i => Object.keys(D.personas).filter(id => volDe(id, i).ppv > 0).length;
+    const dice = (e, prog, cat) => ' En Premios: ' + minus(vaEn(enPremios(e, D.ind, prog, cat))) + '.', camino = D.pedidos.filter(q => q.c === 'camino'), bajan = s ? Object.keys(D.personas).filter(id => !suyos(id) && (D.personas[id].t || 0) > ((s.personas[id] || {}).t || 0)) : [];
+    const falta = g.ey.filter(e => !enPremios(e.p, D.ind, PROG_EY)).map(e => N(e.p) + ' (' + cod(e.p) + '), Empiece Ya nivel ' + ROMANO[e.n] + (e.n_antes ? ', la diferencia desde el ' + ROMANO[e.n_antes] : '')).concat(g.pr.filter(([c, f]) => !enPremios(f.p, D.ind, c.programa, c.cat)).map(([c, f]) => N(f.p) + ' (' + cod(f.p) + '), ' + c.premio));
+    const R = [['Resumen', ['- TOV: ' + contra(o.tov || v.tov, oa.tov || va.tov) + '.', '- Tu PPV: ' + contra(v.ppv, va.ppv) + '. Tu GPV: ' + contra(v.gpv, va.gpv) + '.', o.pagado != null ? '- Título: ' + TITULOS[D.personas[D.yo].t || 0] + '. Te pagan como ' + TITULOS[o.pagado] + (oa.pagado != null ? ' (en el ' + P(D.ind - 1) + ', ' + TITULOS[oa.pagado] + ')' : '') + '.' : '', mio ? '- Grupos calificados: ' + mio.ok + ' de ' + D.reglas.meta.grupos + '.' : '',
+        '- Activos, contigo: ' + contra(act(D.ind), act(D.ind - 1)) + '.', '- Afiliados nuevos: ' + contra(a.nuevos, a.antes_nuevos) + '.', '- Ascensos: ' + (lista((D.subieron || []).map(x => N(x.p) + ' a ' + TITULOS[x.a])) || 'ninguno') + '.' + (bajan.length ? ' Bajó de título: ' + lista(bajan.map(id => N(id) + ' (era ' + TITULOS[D.personas[id].t] + ')')) + '.' : ''), '- Empiece Ya logrados: ' + g.ey.length + '. Premios de concursos: ' + g.pr.length + '.'].filter(Boolean).join('\n')],
+      ['Ranking TOV', puestos(ranking('tov').slice(0, 20))], ['Ranking PPV', puestos(ranking('ppv'))], ['Ranking GPV', puestos(ranking('gpv').slice(0, 20))], ['Ranking de afiliados (' + af.reduce((n, x) => n + x.n, 0) + ')', puestos(af)],
+      ['Empiece Ya logrados', g.ey.map(e => '- ' + N(e.p) + ' (' + cod(e.p) + '; ' + deN(e.pat, e.p) + '): nivel ' + ROMANO[e.n] + (e.n_antes ? ', sube desde el ' + ROMANO[e.n_antes] : '') + '. ' + mil(e.hoy.ppv) + ' de PPV y ' + plural(e.hoy.af.length, 'afiliado', 'afiliados') + '.' + dice(e.p, PROG_EY)).join('\n') || 'Nadie en este período.'],
+      ['Ganadores de concursos', g.pr.map(([c, f]) => '- ' + N(f.p) + ' (' + cod(f.p) + '): ' + c.premio + '. ' + c.programa + ', ' + c.cat.toLowerCase() + (c.nivel ? ' ' + c.nivel : '') + '.' + dice(f.p, c.programa, c.cat)).join('\n') || 'Nadie en este período.'],
+      ['Para Envíos y recojos', falta.length ? 'Faltan declarar:\n' + falta.map(x => '- ' + x + '.').join('\n') : g.ey.length + g.pr.length ? 'Ya está declarado todo lo que se ganó.' : 'Nada que declarar.'],
+      ['Nuevos afiliados', nuevosTxt()], ['Por reactivar (' + reactivar().length + ')', 'Vendieron en el ' + P(D.ind - 1) + ' o el ' + P(D.ind - 2) + ' y en el ' + P(D.ind) + ' no:\n' + secReactivar()]];
+    if (s) con(s, () => R.push(['Lo primero en el ' + P(D.ind), secUrgente()], ['Brecha a Desarrollador de Equipo, ' + P(D.ind), secBrecha()], ['Empiece Ya en camino, ' + P(D.ind), secEmpiece()], ['Por desactivarse en el ' + P(D.ind) + ' (' + nDesactivar() + ')', secDesactivar()]));
+    const pend = s ? con(s, () => s.pedidos.filter(q => q.c === 'pendiente' && q.io != null && q.io <= t.ind).map(q => '- El pedido de ' + N(q.p) + ' (' + mil(q.pts) + ' puntos) se hizo en el ' + P(q.io) + ' y sigue por confirmar: ' + ESTADOS[q.e].n.toLowerCase() + '. No está en estos puntos.')) : [], notas = (camino.length ? ['- Despachados que faltaba entregar. Si vuelven, restan puntos: ' + lista(camino.map(q => N(q.p) + ', ' + mil(q.pts))) + '.'] : []).concat(pend);
+    if (notas.length) R.push(['Notas', notas.join('\n')]);
+    return R;
+  });
+}
+function textosParcial(rep){
+  return con(rep.datos.t, () => {
+    const a = D.totales, m = D.reglas.meta, mio = D.grupos.find(x => suyos(x.p)), v = volDe(D.yo, D.ind), va = volDe(D.yo, D.ind - 1), suma = a.entregado + a.camino, dias = entre(D.hoy, D.periodo.hasta), st = new Map(), pide = Math.min(m.ppv, Math.max(0, 2 * m.ppv - va.ppv)), ey = D.empiece.filter(e => e.en === D.ind && e.n && !e.gano_antes), arbol = [], hijos = {};
+    Object.entries(D.personas).forEach(([id, p]) => { (hijos[p.pat] = hijos[p.pat] || []).push(id); });
+    const baja = (id, n) => { if (!volDe(id, D.ind).tov || n > 30) return; arbol.push(id); (hijos[id] || []).sort((x, y) => N(x).localeCompare(N(y))).forEach(x => baja(x, n + 1)); };
+    baja(D.yo, 0);
+    D.pedidos.filter(q => q.ind === D.ind || q.c === 'pendiente').forEach(q => { const k = sinSumar(q) ? 'Despachados sin sumar' : ESTADOS[q.e].n; st.set(k, (st.get(k) || []).concat(q)); });
+    const tres = x => [x.ppv, x.gpv, x.tov].map(mil).join(' / '), cero = Object.keys(D.personas).filter(id => !suyos(id) && volDe(id, D.ind - 1).tov && !volDe(id, D.ind).tov).sort((x, y) => volDe(y, D.ind - 1).tov - volDe(x, D.ind - 1).tov);
+    const paso = D.empiece.filter(aUnPaso), cerca = D.ascensos.filter(x => !nada(x.hoy.f) && mayor(x.hoy.f) <= D.reglas.ventas.gourmet);
+    return [['Resumen', ['- TOV: ' + mil(suma) + ' de ' + mil(m.tov) + '. A la misma altura del ' + P(D.ind - 1) + ' iban ' + mil(a.antes_igual) + ', y cerró en ' + mil(a.antes) + '.', a.pendiente ? '- Por confirmar: ' + mil(a.pendiente) + ' puntos en ' + plural(a.n_pendiente, 'pedido', 'pedidos') + '.' : '', '- Tu PPV: ' + mil(v.ppv) + (v.ppv >= pide ? '. Ya cumples' : ', te faltan ' + mil(pide - v.ppv)) + (pide < m.ppv ? ': con los ' + mil(va.ppv) + ' del ' + P(D.ind - 1) + ' bastaban ' + mil(pide) : ' con los ' + mil(m.ppv)) + '. Tu GPV: ' + mil(v.gpv) + '.', mio ? '- Grupos calificados: ' + mio.ok + ' de ' + m.grupos + '.' : '',
+        '- Empiece Ya en tu GPV: ' + ey.filter(e => esMio(e.p) && !e.n_antes).length + ' de ' + m.empiece_ya + '. En toda la red: ' + ey.length + '.', '- Afiliados nuevos: ' + contra(a.nuevos, a.antes_nuevos) + (a.sin_codigo ? '. ' + plural(a.sin_codigo, 'espera', 'esperan') + ' su código' : '') + '.', '- ' + (dias > 0 ? 'Quedan ' + plural(dias, 'día', 'días') + ': cierra' : 'Cierra hoy,') + ' el ' + conDia(D.periodo.hasta) + '.'].filter(Boolean).join('\n')],
+      ['Lo más urgente', secUrgente()],
+      ['Puntos hasta ahora', 'PPV / GPV / TOV, cada quien debajo de quien lo afilió. Entre paréntesis, cómo cerró el ' + P(D.ind - 1) + '.\n' + (arbol.map(id => '- ' + N(id) + ': ' + tres(volDe(id, D.ind)) + ' (' + tres(volDe(id, D.ind - 1)) + ')').join('\n') || 'Nadie todavía.') + (cero.length ? '\n\nCon puntos en el ' + P(D.ind - 1) + ' y en cero ahora: ' + lista(cero.map(id => N(id) + ' (' + mil(volDe(id, D.ind - 1).ppv) + ')')) + '.' : '')],
+      ['Órdenes', [...st].map(([k, l]) => k + ' (' + l.length + ', ' + mil(l.reduce((n, q) => n + q.pts, 0)) + ' puntos):\n' + l.map(q => '- ' + N(q.p) + ', ' + mil(q.pts) + '.').join('\n')).join('\n\n') || 'Ninguna.'],
+      ['Nuevos afiliados (' + D.nuevos.length + ')', nuevosTxt()], ['Empiece Ya', secEmpiece()],
+      ['A un paso', paso.map(e => '- ' + N(e.p) + ', Empiece Ya: ' + leFalta(e.hoy.f[0]) + ', hasta el ' + num(e.hasta) + '.').concat(cerca.map(x => '- ' + N(x.p) + ', Desarrollador de Equipo: ' + leFalta(x.hoy.f, {grupo: true}) + '.')).join('\n') || 'Nadie por ahora.'],
+      ['Brecha a Desarrollador de Equipo', secBrecha()], ['Por reactivar (' + reactivar().length + ')', 'Vendieron en el ' + P(D.ind - 1) + ' o el ' + P(D.ind - 2) + ' y en el ' + P(D.ind) + ' todavía no:\n' + secReactivar()],
+      ['GPV sin PPV suficiente', D.cobrar.map(c => '- ' + N(c.p) + ': le faltan ' + mil(c.falta) + ' de PPV para cobrar lo de su grupo (' + mil(c.gpv_todo) + ' puntos con lo pendiente).').join('\n') || 'Nadie.'], ['Por desactivarse (' + nDesactivar() + ')', secDesactivar()]];
+  });
+}
+/* Con qué empieza su mensaje y con qué cierra. Cierre: lo que logró. Parcial: lo que ya lleva */
+function arranque(rep, id){
+  const p = D.personas[id], mia = metaDe(id);
+  if (rep.tipo === 'parcial') {
+    const v = volDe(id, D.ind), af = (((D.afil || {})[D.ind] || {})[id] || []).length, c = D.cobrar.find(x => x.p === id), lleva = lista([v.ppv ? mil(v.ppv) + ' puntos en ventas personales' : '', af ? plural(af, 'afiliado', 'afiliados') : '']);
+    return {abre: lleva ? '[Vas|Va] muy bien! Ya [llevas|lleva] ' + lleva + ' en este periodo.' : '', cobrar: c && !(mia && ['ascenso', 'cargo', 'lider', 'gracia'].includes(mia.t)) ? c.falta : 0};
+  }
+  const h = con(rep.datos.t, () => { const g = ganadores(), e = g.ey.find(x => x.p === id), s = (D.subieron || []).find(x => x.p === id); return {ppv: volDe(id, D.ind).ppv, af: ((D.afil || {})[D.ind] || {})[id] || [], sube: s ? TITULOS[s.a] : '', ey: e ? e.n : 0, pr: g.pr.filter(x => x[1].p === id && !(x[0].pide || {}).asciende_a).map(x => elPremio(x[0].corto || x[0].premio))}; });
+  const xs = [h.sube ? 'por [tu|su] ascenso a ' + h.sube : '', h.ey ? 'por ganar ' + (h.ey > 1 ? 'el nivel ' + ROMANO[h.ey] + ' de ' : '') + '[tu|su] Empiece Ya' : '', h.pr.length ? 'por ganar ' + h.pr[0] : ''].filter(Boolean);
+  if (!xs.length && (!mia || mia.cero)) { if (h.ppv) xs.push(h.ppv >= 500 ? 'por [tus|sus] ' + mil(h.ppv) + ' puntos en ventas personales del periodo pasado' : 'por [tu|su] venta del periodo pasado'); if (h.af.length) xs.push(('por afiliar a ' + lista(h.af.slice(0, 3).map(comoLeDicen))).replace(/^por afiliar a el /, 'por afiliar al ')); }
+  const mejor = Math.max(0, ...Object.entries(p.h || {}).filter(([i]) => Number(i) < D.ind).map(x => x[1]));
+  return {abre: xs.length ? 'Felicitaciones ' + lista(xs) + '!' : '', cierra: !xs.length && (!mia || mia.cero) && mejor && !(D.sin_recordar || []).includes(id) ? '[Tú|Usted] ya [hiciste|hizo] ' + mil(mejor) + ' puntos en ventas personales hace unos periodos: esta vez [puedes|puede] lograr eso y más!! ' : ''};
+}
+const GRUPOS = ['Con una meta a la vista', 'Vendieron o afiliaron', 'Para volver a animar'];
+function mensajes(rep){
+  return con(rep.tipo === 'cierre' && rep.datos.s ? rep.datos.s : rep.datos.t, () => {
+    const xs = new Map(), pone = (id, g, por) => { const p = D.personas[id]; if (!p) return; if (p.va_a) { if (p.va_a !== id && !(D.personas[p.va_a] || {}).va_a) pone(p.va_a, g, 'Su equipo'); return; } if (!p.yo && !(p.c && p.c.v < D.ind) && !xs.has(id)) xs.set(id, {g, por}); };
+    D.actuar.filter(a => a.p && META[a.t]).forEach(a => pone(a.p, 0, mayus(META[a.t])));
+    Object.keys(D.personas).forEach(id => { if (D.personas[id].trato && deSuGente(id).length) pone(id, 0, 'Su equipo'); });
+    if (rep.tipo === 'parcial') D.cobrar.forEach(c => pone(c.p, 0, 'Cobrar lo de su equipo'));      // en el cierre ya pasó
+    const act = Object.keys(rep.datos.t.personas).filter(id => con(rep.datos.t, () => volDe(id, D.ind).ppv || ((D.afil || {})[D.ind] || {})[id]));
+    act.forEach(id => pone(id, 1, (rep.tipo === 'cierre' ? 'Activo en el ' : 'Ya se mueve en el ') + P(rep.ind)));
+    D.empiece.filter(e => !e.gano_antes && e.fin >= D.ind && e.hoy.f[0]).forEach(e => pone(e.p, 2, 'Su Empiece Ya, en cero'));
+    Object.entries(D.personas).forEach(([id, p]) => { if (p.trato) pone(id, 2, 'Sin ventas por ahora'); });
+    return [...xs].map(([id, x]) => { const p = D.personas[id]; return {id, g: x.g, por: x.por, cel: p.cel, trato: p.trato, nombre: nom(id), B: borrador(id, Object.assign({sinExtra: true, premios: true}, arranque(rep, id)))}; }).sort((a, b) => a.g - b.g);
+  });
+}
+const K_BORR = (r, id) => 'rw_rep_' + r + '_' + id;
+const K_NO = r => 'rw_rep_' + r + '_no', noVan = rep => leer(K_NO(rep.id)) || [];
+const yaFue = (rep, id) => { const a = ((V || D).avisos || {})[id]; return !!a && new Date(a.en) >= new Date(rep.tipo === 'cierre' ? rep.leido || rep.en : rep.en); };
+const cuentaTxt = (n, de) => 'Enviados ' + n + ' de ' + de + '. Toca un nombre para ver su mensaje, cambiarlo y enviarlo.';
+function cuentaEnvios(){ const s = document.getElementById('rep-cuenta'); if (s) s.textContent = cuentaTxt(hoja.querySelectorAll('.bloque.enviado').length, hoja.querySelectorAll('.bloque:not(.no-va)').length); }
+function filaMensaje(rep, m){
+  const ya = yaFue(rep, m.id), no = !ya && noVan(rep).includes(m.id), marca = h('span', {class: 'cuantos'}, ya ? 'Enviado ✓' : no ? 'No va' : ''), error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'});
+  const caja = h('details', {class: 'bloque' + (ya ? ' enviado' : no ? ' no-va' : '')}, h('summary', {}, h('span', {}, h('b', {}, m.nombre), h('small', {}, m.por + (m.trato ? '' : ' · falta saber cómo le hablas'))), marca));
+  caja.addEventListener('toggle', () => {                 // el texto se arma al abrir: son muchos
+    if (!caja.open || caja.dataset.listo) return; caja.dataset.listo = '1';
+    const areas = (leer(K_BORR(rep.id, m.id)) || m.B).map(t => h('textarea', {class: 'campo crece', rows: 4, 'aria-label': 'Mensaje para ' + m.nombre, oninput: () => guardar(K_BORR(rep.id, m.id), areas.map(x => x.value))}, t));
+    const listo = h('button', {class: 'boton fuerte', type: 'button', onclick: async () => {
+      listo.disabled = true; error.textContent = '';
+      try { const r = await rpc('ci_avisar', {p_persona: m.id, p_tema: tituloRep(rep), p_texto: areas.map(x => x.value).join('\n\n')}); ((V || D).avisos = (V || D).avisos || {})[m.id] = {en: r.en, tema: tituloRep(rep), id: r.id, canal: 'whatsapp'}; marca.textContent = 'Enviado ✓'; caja.classList.add('enviado'); caja.classList.remove('no-va'); caja.open = false; cuentaEnvios(); aviso.textContent = 'Anotado.'; }
+      catch (e) { error.textContent = mensajeError(e); }
+      listo.disabled = false; }}, 'Ya se lo envié');
+    const nova = h('button', {class: 'boton', type: 'button', onclick: () => { const x = noVan(rep), era = x.includes(m.id); guardar(K_NO(rep.id), era ? x.filter(y => y !== m.id) : x.concat(m.id)); caja.classList.toggle('no-va', !era); marca.textContent = era ? '' : 'No va'; nova.textContent = era ? 'No va' : 'Sí va'; if (!era) caja.open = false; cuentaEnvios(); }}, no ? 'Sí va' : 'No va');
+    caja.append(h('div', {class: 'resto'}, areas.map(x => h('div', {}, x, h('div', {class: 'burbuja-pie'}, h('button', {class: 'boton', type: 'button', onclick: ev => copiar(x.value, ev.currentTarget)}, 'Copiar'), m.cel ? h('button', {class: 'boton', type: 'button', onclick: () => window.open('https://wa.me/51' + m.cel + '?text=' + encodeURIComponent(x.value), '_blank', 'noopener')}, 'Abrir en WhatsApp') : null))), m.cel ? null : h('p', {class: 'apoyo'}, 'No hay celular suyo en la base.'), h('div', {class: 'acciones'}, listo, nova), error));
+    areas.forEach(x => { x.style.height = x.scrollHeight + 6 + 'px'; });
+  });
+  return caja;
+}
+/* Una burbuja por noticia, como las manda al grupo */
+function paraElGrupo(rep){
+  if (rep.tipo !== 'cierre') return [];
+  const {t, s} = rep.datos;
+  return con(t, () => {
+    const g = ganadores(), xs = ['ppv', 'gpv', 'af'].map(k => rankingGrupo(k));
+    (D.subieron || []).forEach(x => { const u = (D.personas[x.p] || {}).trato === 'usted'; xs.push('Felicitaciones ' + (u ? 'estimad' + (esM(x.p) ? 'o' : 'a') + ' ' : '') + corto(x.p) + ' @ por ' + (u ? 'su' : 'tu') + ' ascenso a ' + TITULOS[x.a] + '!!! 🥳🥳'); });
+    g.ey.forEach(e => xs.push('Felicitaciones ' + corto(e.p) + ' @ por haber logrado el nivel ' + ROMANO[e.n] + ' del Programa Empiece Ya!!! 🥳🥳' + (suyos(e.pat) ? '' : '\nFelicidades ' + corto(e.pat) + ' @ por fortalecer ' + ((D.personas[e.pat] || {}).trato === 'tú' ? 'tu' : 'su') + ' equipo!!')));
+    g.pr.filter(x => !(x[0].pide || {}).asciende_a).forEach(([c, f]) => xs.push('Felicitaciones ' + corto(f.p) + ' @ por haber ganado ' + elPremio(c.premio) + '!!! 🥳🥳'));
+    const x = s ? con(s, () => { const e = extraHoy(); return e ? 'Con fuerza equipo!!! Hasta el ' + conDia(e.hasta) + ' cada venta suma ' + e.pct + '% de puntaje adicional 💪🏼💪🏼💪🏼' : ''; }) : '';
+    return xs.concat(x).filter(Boolean);
+  });
+}
+/* Lo ganado que todavía no está en Premios, para declararlo ahí mismo */
+function porDeclarar(rep){
+  const xs = con(rep.datos.t, () => { const g = ganadores(); return g.ey.map(e => ({id: e.p, en: D.ind, n: e.n, antes: e.n_antes || 0, t: 'Empiece Ya ' + ROMANO[e.n]})).concat(g.pr.map(([c, f]) => ({id: f.p, en: D.ind, prog: c.programa, cat: c.cat, c: c.id, t: mayus(c.corto || c.premio)}))).filter(q => !enPremios(q.id, q.en, q.prog || PROG_EY, q.cat)); });
+  return xs.length ? h('div', {class: 'filas'}, xs.map(q => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(q.id), h('span', {class: 'item-que'}, q.t)), declarado(q)))) : null;
+}
+function hojaReporte(id){
+  const rep = reps[id];
+  if (!rep) {
+    rpc('ci_reportes', {p_id: Number(id) || 0}).then(x => { if (x) { reps[id] = x; pintarHoja(); } else location.replace('#reportes'); }).catch(e => { if (e.status === 401) { location.replace('#reportes'); pintarSinSesion(); } else hoja.replaceChildren(h('div', {}, cabHoja('Reporte'), h('p', {class: 'aviso-error', role: 'alert'}, mensajeError(e)))); });
+    return [cabHoja('Reporte'), h('p', {class: 'cargando', role: 'status'}, 'Abriendo el reporte…')];
+  }
+  const secs = rep.tipo === 'cierre' ? textosCierre(rep) : textosParcial(rep), ms = mensajes(rep), g = paraElGrupo(rep), cab = tituloRep(rep), per = con(rep.datos.t, () => num(D.periodo.desde) + ' al ' + num(D.periodo.hasta)), env = ms.filter(m => yaFue(rep, m.id)).length;
+  const texto = ([t, x]) => t.toUpperCase() + '\n' + x, todo = cab.toUpperCase() + '\nDel ' + per + '. ' + punto('Back office del ' + cuandoHora(rep.leido || rep.en)) + '\n\n' + secs.map(texto).join('\n\n'), ir = (x, t) => h('button', {class: 'boton', type: 'button', onclick: () => hoja.querySelector('#rep-' + x).scrollIntoView()}, t);
+  const fuerte = b => { b.classList.add('fuerte'); return b; }, copia = (x, de) => h('button', {class: 'boton', type: 'button', 'aria-label': 'Copiar: ' + de, onclick: ev => copiar(x, ev.currentTarget)}, 'Copiar');
+  return [cabHoja(cab, 'Del ' + per + '. ' + punto('Con el back office del ' + cuandoHora(rep.leido || rep.en))), h('div', {class: 'acciones'}, fuerte(ir('mensajes', 'Mensajes (' + ms.length + ')')), g.length ? ir('grupo', 'Para el grupo') : null, h('button', {class: 'boton', type: 'button', onclick: ev => copiar(todo, ev.currentTarget)}, 'Copiar todo')),
+    secs.map(s => h('section', {class: 'seccion'}, h('div', {class: 'item-cab'}, h('h2', {}, s[0]), copia(texto(s), s[0])), h('div', {class: 'texto-rep'}, s[1].split('\n').map(l => h('p', {class: /^(- |\d+\. )/.test(l) ? 'sangria' : /^ {2}/.test(l) ? 'sangria dos' : ''}, l))), s[0] === 'Para Envíos y recojos' ? porDeclarar(rep) : null)),
+    g.length ? h('section', {class: 'seccion', id: 'rep-grupo'}, h('h2', {}, 'Para el grupo'), h('p', {class: 'apoyo'}, 'Una burbuja por noticia. Cada @ es para etiquetar.'), g.map((x, i) => h('div', {style: 'margin-top:12px'}, h('div', {class: 'burbuja'}, x), h('div', {class: 'burbuja-pie'}, copia(x, 'mensaje ' + (i + 1) + ' para el grupo'))))) : null,
+    h('section', {class: 'seccion', id: 'rep-mensajes'}, h('h2', {}, 'Un mensaje para cada uno'), h('p', {class: 'apoyo', id: 'rep-cuenta'}, cuentaTxt(env, ms.filter(m => yaFue(rep, m.id) || !noVan(rep).includes(m.id)).length)),
+      GRUPOS.map((t, i) => { const l = ms.filter(m => m.g === i); return l.length ? [h('h3', {style: 'margin-top:20px'}, t + ' (' + l.length + ')'), l.map(m => filaMensaje(rep, m))] : null; }))];
+}
+function vistaReportes(){
+  const L = V || D, volver = () => { if (ruta().v === 'reportes') pintar(); };
+  if (!R) rpc('ci_reportes').then(x => { R = x || []; volver(); }).catch(e => { R = []; aviso.textContent = mensajeError(e); volver(); });
+  const mas = (i, n) => { const d = dia(finDe(i)); d.setDate(d.getDate() - 13 + n); return d; }, hoy = dia(L.hoy), act = L.actual;
+  const prox = [[mas(act, 1), 'Cierre del ' + P(act - 1), 'después de las 2 de la tarde'], [mas(act, 7), 'Parcial del ' + P(act), 'al mediodía'], [mas(act + 1, 1), 'Cierre del ' + P(act), 'después de las 2 de la tarde'], [mas(act + 1, 7), 'Parcial del ' + P(act + 1), 'al mediodía']].filter(x => x[0] >= hoy).slice(0, 2);
+  const error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'}), hacer = h('button', {class: 'boton', type: 'button', onclick: async () => {
+    hacer.disabled = true; hacer.textContent = 'Haciendo el reporte…'; error.textContent = '';
+    try { const r = await rpc('ci_reporte_crear', {p_tipo: 'parcial'}); R = null; abrirHoja('reporte', r.id); } catch (e) { error.textContent = mensajeError(e); }
+    hacer.disabled = false; hacer.textContent = 'Hacer un parcial ahora'; }}, 'Hacer un parcial ahora');
+  return [h('section', {class: 'seccion'}, h('h2', {}, 'Reportes'), h('p', {class: 'apoyo'}, 'Cada uno trae el mensaje de cada persona, listo para enviar.'),
+      R == null ? h('p', {class: 'cargando', role: 'status'}, 'Buscando los reportes…') : R.length ? h('div', {class: 'filas'}, R.map(r => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, h('button', {class: 'quien', type: 'button', onclick: () => abrirHoja('reporte', r.id)}, tituloRep(r)), h('span', {class: 'item-que'}, cuandoHora(r.leido || r.en)))))) : h('p', {class: 'vacio'}, 'Todavía no hay ninguno.')),
+    h('section', {class: 'seccion'}, h('h2', {}, 'Los que siguen'), h('ul', {class: 'renglones'}, prox.map(x => h('li', {}, h('span', {}, h('strong', {}, x[1]), h('small', {class: 'apoyo'}, mayus(DIAS[x[0].getDay()]) + ' ' + x[0].getDate() + ' de ' + MESES[x[0].getMonth()] + ', ' + x[2]))))),
+      h('p', {class: 'apoyo chico', style: 'margin:12px 0 8px'}, 'Si lo quieres antes, sale con la última lectura del back office.'), h('div', {class: 'acciones'}, hacer), error)];
 }
 
 /* ---------- arranque ---------- */

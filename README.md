@@ -25,8 +25,8 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `public/chat/index.html` — **Pregúntale** (`/chat/`): el chat en lenguaje
   natural sobre toda la base. Usa la misma sesión del hub. Ver más abajo.
 - `public/cierre/index.html` — el **Cierre del período** (`/cierre/`, solo administrador): dónde actuar antes de que
-  cierre, con la meta de Nelson, los pedidos, los Empiece Ya, los premios, los ascensos, los códigos por vencer, la ficha
-  que contesta por cada persona y el borrador de cada mensaje. Ver más abajo.
+  cierre, con la meta de Nelson, los pedidos, los Empiece Ya, los premios, los ascensos, los códigos por vencer, los
+  rankings, la ficha que contesta por cada persona, y los reportes de cierre y parcial con el mensaje de cada una. Ver más abajo.
 - `public/cierre/lector.js` — lee el back office de Rena Ware desde un navegador que corre scripts. Solo lee. Ver más abajo.
 - `public/asesores/index.html` — la **plataforma de asesores** (`/asesores/`): el inicio de la
   asesora con lo suyo, el buscador, precios, zonas de crédito, premios, Nivel Cero y puntos
@@ -50,7 +50,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 80 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 110 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -359,6 +359,18 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
 - **Mensajes.** Cada persona trae su borrador con las reglas de Nelson del 28/12/2026 (qué se le dice a quién, en qué
   orden y con qué trato). Se edita, se copia o se abre en WhatsApp, y «Ya se lo envié» lo anota en `ci_avisos`. La
   página no envía nada.
+- **Ranking.** Ventas personales (PPV), puntos de grupo (GPV) y afiliados, de este período o con el anterior, y el texto
+  listo para el grupo. En los empates va primero quien está más arriba en la línea.
+- **Premios declarados.** Lo que se ganó dice en qué va según Premios (`ci__premios` lee `pr_premios`): falta declarar,
+  declarado, confirmado, en oficina o entregado. Cuando el período ya cerró se puede declarar desde aquí
+  (`ci_declarar`): muestra el premio exacto del catálogo, pide confirmar y lo guarda igual que la página de Premios.
+  Deshacerlo se hace en Premios.
+- **Reportes** (`ci_reportes`). El de **cierre** sale el viernes después del corte y el **parcial**, el jueves en que
+  termina la primera semana. Cada uno guarda el tablero como estaba ese día (`ci__reporte_crear`) y la página arma las
+  secciones, lo que va al grupo y el mensaje de cada persona: con qué abre (lo que logró o lo que ya lleva), su meta, lo de
+  su gente y con qué cierra. Se edita, se copia o se abre en WhatsApp; «Ya se lo envié» lo anota y «No va» lo aparta.
+  `ci__toca()` dice qué reporte toca hoy. El cierre oficial se carga con `ci__cerrar(json)`: no guarda nada si los puntos
+  de cada quien no suman el total, si se leyó antes del corte o si alguien con título dejó de salir y no se volvió a mirar.
 - **Para Claude y para el chat:** `ci__tablero(período)` da todo en un JSON y `ci__brecha(período, persona, tema)` una
   fila por persona y meta. El chat la usa con la herramienta `cierre_periodo`, y `ficha_persona` (`ci__ficha(nombre)`)
   para contestar por una persona.
@@ -366,10 +378,10 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
   `ci_titulos`, `ci_desactivar`) y los concursos del boletín. Si falta algo, la página lo dice arriba, y Vigencia
   avisa en Hoy.
 - **Seguridad.** Las tablas `ci_*` tienen RLS sin políticas; las funciones `ci__*` no se pueden llamar desde el
-  navegador, y las cuatro de la página (`ci_tablero`, `ci_marcar_pedido`, `ci_avisar`, `ci_aviso_anular`) piden
-  sesión de administrador.
+  navegador, y las de la página (`ci_tablero`, `ci_marcar_pedido`, `ci_avisar`, `ci_aviso_anular`, `ci_declarar`,
+  `ci_reportes`, `ci_reporte_crear`) piden sesión de administrador.
 - SQL en `sql/20261231_cierre_01..04_*.sql` (tablas, reglas y concursos, funciones, lugar en la plataforma) y
-  `sql/20270101_cierre_05_pedidos_de_cada_dia.sql`.
+  `sql/20270101_cierre_05_pedidos_de_cada_dia.sql` y `sql/20270101_cierre_06_reportes.sql`.
 
 ## Plataforma de asesores (`/asesores/`)
 
