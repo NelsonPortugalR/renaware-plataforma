@@ -329,7 +329,7 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
 - **Leer el back office cada mañana.** `select ci__preparar()` da la llave y qué mirar; `public/cierre/lector.js` corre en
   la pestaña de Inicio del back office con la sesión ya abierta (solo pide páginas, no cambia nada) y deja lo leído en
   `crm_bo_staging`; `select ci__cargar('<lote>')` lo pasa a `crm_pedidos` (que alimenta post venta), a `ci_ordenes` y a
-  `ci_lecturas`, y devuelve qué cambió y si el tablero cuadra. De un pedido que ya estaba solo cambia estado, fechas, guía,
+  `ci_lecturas`, y devuelve qué cambió, si el tablero cuadra y cómo va la meta (`ci__resumen()`). De un pedido que ya estaba solo cambia estado, fechas, guía,
   puntos y período. Un pedido despachado que el volumen todavía no cuenta (`suma = false`) queda por confirmar. Si el
   precio es de asesor, los puntos van a quien compró; si quien compró no está en la red, al vendedor del back office.
   Para pasar una lectura hecha a mano está `ci__leer(json)`.
