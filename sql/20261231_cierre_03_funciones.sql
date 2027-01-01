@@ -266,7 +266,8 @@ AS $function$
                 when exists (select 1 from hitos h where h.registro_id = r.id and h.tipo::text = 'entregado') then 'entregado'
                 when exists (select 1 from hitos h where h.registro_id = r.id and h.tipo::text = 'despachado') then 'despachado'
                 when r.resultado::text = 'aprobado' then 'aprobado' when coalesce(r.numero_pedido::text, '') ~ '\d' then 'evaluacion' else 'registrado' end estado,
-           r.titular cliente, r.tipo::text = 'credito' credito, coalesce((r.detalle ->> 'tipo_venta') ~* 'autocompra', false) propia, r.creado_en visto
+           r.titular cliente, r.tipo::text = 'credito' credito, coalesce((r.detalle ->> 'tipo_venta') ~* 'autocompra', false) propia,
+           greatest(r.creado_en, (select max(h.creado_en) from hitos h where h.registro_id = r.id and h.tipo::text in ('aprobado', 'observado', 'rechazado', 'despachado', 'entregado'))) visto
       from registros r
       left join cod k on k.k = btrim(r.asesor_codigo)
       left join nom n on n.k = clave_nombre(coalesce(nullif(btrim(r.detalle ->> 'asesor'), ''), r.asesor))
