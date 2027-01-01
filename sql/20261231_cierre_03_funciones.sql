@@ -2,9 +2,9 @@
 -- 03 · El cálculo y las funciones de la página, tal como están en la base.
 -- Las que empiezan con ci__ son internas: nadie las puede llamar desde el navegador. Las cuatro ci_ (sin doble guion bajo)
 -- piden sesión de administrador. Todas solo leen, salvo ci__leer, ci_marcar_pedido, ci_avisar y ci_aviso_anular, que escriben en las tablas ci_,
--- ci__preparar (una llave que vence sola) y ci__cargar, que además pone al día los pedidos (crm_pedidos).
+-- ci__preparar (una llave que vence sola), ci__guardar (deja la lectura en crm_bo_staging) y ci__cargar, que además pone al día los pedidos (crm_pedidos).
 
--- Quién perdió el código en un cierre y no volvió.
+-- Quién perdió el código y no volvió: por la lista oficial de cada cierre o, si fue antes de P26/2026, por ci_personas.perdio_codigo.
 create or replace function ci__bajas()
  RETURNS TABLE(persona_id uuid, ind integer)
  LANGUAGE sql
@@ -18,6 +18,14 @@ AS $function$
      and not exists (select 1 from ci_ingresos i where i.persona_id = d.persona_id and i.ind > d.ind)
      and not coalesce(periodo_indice(p.ingreso_fecha) > d.ind, false)
    group by d.persona_id
+  union all                                                -- los que lo perdieron antes de la primera lista oficial
+  select c.persona_id, c.perdio_codigo
+    from ci_personas c
+    join eq_personas p on p.id = c.persona_id
+   where c.perdio_codigo is not null
+     and not exists (select 1 from ci_desactivar d where d.persona_id = c.persona_id and not d.se_mantuvo and d.ind < periodo_indice(hoy_lima()) and exists (select 1 from ci_oficial o where o.ind = d.ind))
+     and not exists (select 1 from ci_ingresos i where i.persona_id = c.persona_id and i.ind > c.perdio_codigo)
+     and not coalesce(periodo_indice(p.ingreso_fecha) > c.perdio_codigo, false)
 $function$;
 
 -- Quién califica en su cargo y lo que le falta.
@@ -310,6 +318,9 @@ begin
     'periodos', (select jsonb_agg(jsonb_build_object('id', 184 + i, 'ind', i, 'desde', periodo_inicio(i), 'hasta', periodo_inicio(i) + 13) order by i desc)
                    from generate_series(case when hoy_lima() - periodo_inicio(act) <= 5 then least(v, act - 1) else v end, act) i where not exists (select 1 from ci_oficial o where o.ind = i)),
     'listas', (select jsonb_agg(184 + i order by i desc) from generate_series(act - 2, act) i),
+    'abiertos', (select coalesce(jsonb_agg(jsonb_build_object('pedido', c.n_orden, 'cliente', c.cliente, 'estado', c.estatus, 'puntos', c.puntos, 'ordenado', c.fecha_ordenado, 'periodo', 'P' || periodo_numero(periodo_indice(ci__fecha(left(c.fecha_ordenado, 10))))) order by c.n_orden), '[]') from crm_pedidos c where periodo_indice(ci__fecha(left(c.fecha_ordenado, 10))) >= act - 2 and ci__estado(c.estatus) not in ('entregado', 'rechazado', 'cancelado')),
+    'afiliados', (select coalesce(jsonb_agg(jsonb_build_object('nombre', upper(e.nombre), 'fecha', n.fecha, 'codigo', e.codigo_asesor) order by n.fecha desc, e.nombre), '[]')          -- los que ya están guardados: en «Nuevos Asesores» solo interesa quien no está aquí
+                   from ci_ingresos n join eq_personas e on e.id = n.persona_id where n.ind >= act or (n.ind = act - 1 and not exists (select 1 from ci_oficial o where o.ind = n.ind))),
     'listos', (select coalesce(jsonb_agg(c.n_orden order by c.n_orden), '[]') from crm_pedidos c where periodo_indice(ci__fecha(left(c.fecha_ordenado, 10))) >= act - 4 and ci__estado(c.estatus) in ('entregado', 'rechazado', 'cancelado')));
 end $function$;
 
@@ -369,7 +380,7 @@ AS $function$
     from z
 $function$;
 
--- Ingresos por período: manda la lista oficial; en el abierto, también los de la plataforma.
+-- Ingresos por período: manda la lista oficial; en el abierto, también los de la plataforma. Cuentan para quien afilió, aunque después haya perdido su código.
 create or replace function ci__ingresos()
  RETURNS TABLE(persona_id uuid, ind integer, fecha date, pat uuid, oficial boolean, con_codigo boolean)
  LANGUAGE sql
@@ -381,7 +392,8 @@ AS $function$
   select i.persona_id, i.ind, i.fecha, coalesce((select c.misma_que from ci_personas c where c.persona_id = i.patrocinador_id), i.patrocinador_id), true, true
     from ci_ingresos i
   union all
-  select g.id, periodo_indice(g.ingreso), g.ingreso, g.pat, false, coalesce(length(g.codigo) between 4 and 7, false)
+  select g.id, periodo_indice(g.ingreso), g.ingreso,          -- cuenta para quien la afilió, aunque después haya perdido su código y la línea subiera
+         (select coalesce(c.misma_que, e.patrocinador_id) from eq_personas e left join ci_personas c on c.persona_id = e.patrocinador_id where e.id = g.id), false, coalesce(length(g.codigo) between 4 and 7, false)
     from g
    where g.ingreso is not null and not g.raiz
      and (periodo_indice(g.ingreso) = periodo_indice(hoy_lima()) or periodo_indice(g.ingreso) not in (select c.ind from cargados c))
@@ -548,10 +560,15 @@ declare
   r record; a int[]; t int[]; i int; k int; j int; v int; u int; sig int; duda boolean;
 begin
   for r in
-    with p as materialized (
+    with q0 as materialized (
       select z.persona_id id, z.ind i, coalesce(sum(z.puntos) filter (where z.cuenta in ('segura', 'camino')), 0)::int a, coalesce(sum(z.puntos) filter (where z.cuenta <> 'no'), 0)::int t
         from ci__pedidos(lo, p_ind) z where z.persona_id is not null and z.ind between lo and p_ind group by 1, 2),
-    g as materialized (select x.id, periodo_indice(x.ingreso) ing from ci__gente() x where not x.raiz)
+    p as materialized (                                    -- en un período cerrado, si el back office le cuenta más puntos que sus pedidos, mandan los del back office
+      select coalesce(q0.id, w.id) id, coalesce(q0.i, w.i) i, greatest(coalesce(q0.a, 0), coalesce(w.v, 0)) a, greatest(coalesce(q0.t, 0), coalesce(w.v, 0)) t
+        from q0 full join (select o.persona_id id, o.ind i, max(o.ppv)::int v from ci_volumen_oficial o where o.ind between lo and p_ind - 1 and o.ppv > 0 group by 1, 2) w on w.id = q0.id and w.i = q0.i),
+    g as materialized (                                    -- una ficha de un período anterior que nunca salió en el back office (código provisional) no es un código activo
+      select x.id, periodo_indice(x.ingreso) ing from ci__gente() x
+       where not x.raiz and (coalesce(length(x.codigo) between 4 and 7, false) or periodo_indice(x.ingreso) >= p_ind or exists (select 1 from ci_ingresos c where c.persona_id = x.id)))
     select g.id, coalesce((select max(c.ind) from ci_ingresos c where c.persona_id = g.id and c.ind <= p_ind), case when g.ing <= p_ind then g.ing end) ing, b.ind baja,
            exists (select 1 from ci_desactivar d where d.persona_id = g.id and d.ind = p_ind) avisa,
            (select max(w.ind) from ci_volumen_oficial w where w.persona_id = g.id and w.ind <= p_ind) vista,
@@ -784,6 +801,28 @@ begin
          r.veces, r.periodos, r.dobla, r.detalle
     from r left join k on k.id = r.concurso left join cuenta q on q.id = r.concurso and q.p = r.persona_id;
 end $function$;
+
+-- Compara con el back office cuántos códigos activos hay y cuántas personas tienen sus 250 puntos.
+create or replace function ci__control(p_ind integer, p_niveles jsonb, p_con_250 integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+-- Dos cifras del back office que dicen si la lista de códigos está completa: cuántos asesores activos hay (la suma de «Niveles de línea descendente», sin la raíz)
+-- y cuántas personas ya tienen sus 250 puntos en 13 períodos (Volume34 de la raíz en getdownlinevolumes).
+-- p_niveles = {"10": asesores, "20": desarrolladores, "30": líderes, "40": líderes senior}. Lo que no se leyó va nulo y no se compara.
+  with q as (select (ci__regla('desactivacion') ->> 'periodos')::int n, (ci__regla('desactivacion') ->> 'ppv')::int v),
+  c as materialized (select x.persona_id id from ci__codigos(p_ind) x where x.vence >= p_ind),
+  ped as materialized (select z.persona_id id, z.ind i, sum(z.puntos) a from q, ci__pedidos(p_ind - q.n + 1, p_ind) z where z.persona_id is not null and z.cuenta in ('segura', 'camino') group by 1, 2),
+  ofi as materialized (select o.persona_id id, o.ind i, max(o.ppv) b from q, ci_volumen_oficial o where o.ind between p_ind - q.n + 1 and p_ind - 1 and o.ppv > 0 group by 1, 2),
+  s as (select id, sum(greatest(coalesce(a, 0), coalesce(b, 0))) t from ped full join ofi using (id, i) group by 1),
+  r as (select (select sum(x.value::int) from jsonb_each_text(p_niveles) x)::int bo,
+               (select count(*) from c join eq_personas e on e.id = c.id where coalesce(length(e.codigo_asesor) between 4 and 7, false) or exists (select 1 from ci_ingresos i where i.persona_id = c.id))::int tab,
+               (select count(*) from s join c using (id), q where s.t >= q.v)::int tab_250)
+  select jsonb_build_object('codigos_back_office', r.bo, 'codigos_tablero', r.tab, 'con_250_back_office', p_con_250, 'con_250_tablero', r.tab_250,
+                            'cuadra', coalesce(r.bo = r.tab, true) and coalesce(p_con_250 = r.tab_250, true)) from r
+$function$;
 
 -- Empiece Ya de todos los que lo tienen abierto o cerraron en el período.
 create or replace function ci__empiece(p_ind integer, vol ci_t_vol[], p_todo boolean)
@@ -1202,10 +1241,11 @@ AS $function$
   select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
     'persona', p.v ->> 'nombre', 'trato', p.v ->> 'trato', 'titulo', case when coalesce((p.v ->> 't')::int, 0) > 0 then (array['Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver'])[(p.v ->> 't')::int] else 'Asesor' end,
     'se_afilio', p.v ->> 'ing', 'patrocinador', t.j #>> array['personas', p.v ->> 'pat', 'nombre'], 'en_el_grupo_de_nelson', p.v -> 'mio', 'activos_en_su_equipo', p.v -> 'eq',
+    'afiliados_directos', (select jsonb_agg((x.value ->> 'nombre') || coalesce(' (' || to_char((x.value ->> 'ing')::date, 'DD/MM/YYYY') || ')', '') order by x.value ->> 'ing' desc nulls last) from jsonb_each(t.j -> 'personas') x where x.value ->> 'pat' = p.id and (x.value #>> '{c,v}')::int >= p.i),          -- los que tienen código activo
     'codigo', case when p.fin is null then null when p.fin < p.i then jsonb_build_object('activo', false, 'vencio', periodo_inicio(p.fin + 1) - 1)
                    else jsonb_build_object('activo', true, 'hasta', periodo_inicio(p.fin + 1) - 1, 'tiene', p.tiene, 'le_faltan_para_mantenerlo', greatest(0, (ci__regla('desactivacion') ->> 'ppv')::int - p.tiene), 'revisar_en_back_office', p.v #> '{c,r}') end,
     'puntos', (select jsonb_agg(jsonb_build_object('periodo', 'P' || periodo_numero((x ->> 'ind')::int), 'personales', x -> 'ppv', 'de_grupo', x -> 'gpv', 'si_se_confirma_lo_pendiente', x -> 'todo')) from jsonb_array_elements(p.v -> 'vol') x),
-    'ventas_personales_por_periodo', p.v -> 'h',
+    'ventas_personales_por_periodo', (select jsonb_object_agg('P' || periodo_numero(h.key::int) || ' de ' || to_char(periodo_inicio(h.key::int) + 13, 'YYYY'), h.value) from jsonb_each(p.v -> 'h') h),
     'empiece_ya', coalesce((select jsonb_build_object('ya_lo_gano_antes', e -> 'gano_antes', 'hasta', e -> 'hasta', 'nivel_ganado', e -> 'n', 'puntos', e #> '{hoy,ppv}', 'afiliados', jsonb_array_length(e #> '{hoy,af}'), 'le_falta_por_nivel', e #> '{hoy,f}', 'le_falta_si_se_confirma_lo_pendiente', e #> '{todo,f}', 'fecha_en_que_gano', p.v -> 'ey')
                               from jsonb_array_elements(t.j -> 'empiece') e where e ->> 'p' = p.id limit 1),
                            case when p.v ? 'ey' or p.v ? 'eyn' then jsonb_build_object('ya_lo_gano', true, 'fecha', p.v -> 'ey', 'nivel', p.v #> '{eyn,n}') else jsonb_build_object('su_plazo_ya_paso', true) end),
@@ -1276,7 +1316,7 @@ begin
   -- 1) cada pedido, con los nombres de siempre. Lo que no se entendió no entra y se avisa
   with s as (select distinct on (x.n_orden) x.n_orden n, x.datos d from crm_bo_staging x where x.lote = p_lote and x.n_orden > 0 order by x.n_orden, x.id desc),
   z as (
-    select s.n, s.d, btrim(regexp_replace(coalesce(s.d ->> 'est', ''), '\s+\d{1,2}/\d{1,2}/\d{4}\s*$', '')) e, ci__fecha(s.d ->> 'ord') ord, ci__fecha(s.d ->> 'bp') bp, (s.d ->> 'pts')::numeric pts, ci__notas(s.d ->> 'notas') nota from s),
+    select s.n, s.d, btrim(regexp_replace(coalesce(case when s.d ->> 'est' ~* '^\s*a la espera' then nullif(btrim(m #>> array['listas', s.n::text]), '') end, s.d ->> 'est', ''), '\s+\d{1,2}/\d{1,2}/\d{4}\s*$', '')) e, ci__fecha(s.d ->> 'ord') ord, ci__fecha(s.d ->> 'bp') bp, (s.d ->> 'pts')::numeric pts, ci__notas(s.d ->> 'notas') nota from s),
   y as (
     select z.*, z.e <> '' and z.ord is not null and z.ord <= (cuando at time zone 'America/Lima')::date and z.bp is not null and z.pts is not null and btrim(coalesce(z.d ->> 'vend', '')) <> '' and btrim(coalesce(z.d ->> 'cli', '')) <> '' bien from z)
   select coalesce(jsonb_agg(jsonb_build_object('n', y.n, 'ord', y.ord, 'ind', periodo_indice(y.ord), 'per', ci__etiqueta(periodo_indice(y.bp)), 'crudo', y.e, 'pts', y.pts::int, 'nota', y.nota, 'd', y.d - 'notas',
@@ -1365,6 +1405,55 @@ begin
 
   return jsonb_strip_nulls(jsonb_build_object('leido', to_char(cuando at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI'), 'pedidos_leidos', total, 'pedidos_nuevos_en_el_sistema', nn, 'pedidos_actualizados', nc, 'novedades', novedades,
     'mal_leidos', malos, 'no_se_pudieron_abrir', nullif(m -> 'sin_leer', '[]'), 'abiertos_que_no_salieron', idos, 'periodos', per, 'resumen', ci__resumen()));
+end $function$;
+
+-- Guarda una lectura hecha página por página, sin lector.js, y la pasa a los pedidos y al tablero. Es la de cada mañana.
+create or replace function ci__guardar(p jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+-- Guarda una lectura del back office hecha página por página (sin lector.js) y la pasa a los pedidos y al tablero con ci__cargar.
+-- p = {"leido_en": "2027-01-02 07:50-05",
+--      "periodos": {"26": {"raiz": {"ppv", "gpv", "tov", "nuevos"}, "volumen": [{"nombre", "ppv", "gpv", "tov"}], "afiliados": [{"nombre", "fecha": "2026-12-28", "patrocinador"}]}},
+--      "listas": {"<pedido>": "<estado de la lista>"}, "sin_leer": ["<pedido>"],
+--      "pedidos": [{"n_orden", "ord", "bp", "est", "pts", "vend", "idv", "cli", "desp", "env", "ent", "gdr", "com", "apr", "cv", "notas", …}]}
+-- Control de los códigos, opcional: "niveles": {"10": 293, "20": 4, "30": 3, "40": 1} (Niveles de línea descendente) y "activos" dentro de «raiz» (Volume34). Sale en «codigos».
+-- «volumen» es opcional: si el total no cuadra, hay que mandarlo, con todas las personas que tienen puntos propios (sin la raíz).
+-- Fechas de los pedidos, como salen: dd/mm/aaaa. Un pedido que ya está en el sistema basta con esos campos; uno nuevo lleva todos.
+declare
+  cuando timestamptz := (p ->> 'leido_en')::timestamptz; l text; q jsonb; k text; v jsonb; falta text[]; vol jsonb := '{}'; rai jsonb := '{}'; rec jsonb := '{}'; base text[] := array['n_orden', 'ord', 'bp', 'est', 'pts', 'vend', 'cli'];
+  r jsonb; i int;
+  todo text[] := array['idv', 'alm', 'tord', 'comis', 'doc', 'cv', 'dir', 'ciu', 'tot', 'prod'];
+begin
+  if cuando is null or cuando > now() + interval '5 minutes' or cuando < now() - interval '12 hours' then raise exception 'Revisa leido_en: %', p ->> 'leido_en'; end if;
+  if jsonb_typeof(p -> 'periodos') is distinct from 'object' or p -> 'periodos' = '{}' then raise exception 'Falta «periodos», con los totales de la raíz'; end if;
+  for k, v in select * from jsonb_each(p -> 'periodos') loop
+    if k !~ '^\d+$' or exists (select 1 from unnest(array['ppv', 'gpv', 'tov', 'nuevos']) c where v #>> array['raiz', c] !~ '^\d+$' or v #>> array['raiz', c] is null) then raise exception 'Período %: la raíz lleva ppv, gpv, tov y nuevos', k; end if;
+    if k::int not in (periodo_indice(hoy_lima()), periodo_indice(hoy_lima()) - 1) then raise exception 'El período % no es el actual ni el anterior', k; end if;
+    rai := rai || jsonb_build_object(k, v -> 'raiz');
+    rec := rec || jsonb_build_object(k, coalesce(v -> 'afiliados', '[]'));
+    if jsonb_typeof(v -> 'volumen') is distinct from 'array' then continue; end if;          -- sin el volumen por persona solo se compara el total
+    vol := vol || jsonb_build_object(k, jsonb_build_array((v -> 'raiz') || '{"raiz": true, "nombre": "raíz"}') || (v -> 'volumen'));
+    if coalesce((select sum((x ->> 'ppv')::int) from jsonb_array_elements(coalesce(v -> 'volumen', '[]')) x), 0) + (v #>> '{raiz,ppv}')::int <> (v #>> '{raiz,tov}')::int then
+      raise exception 'Período %: los puntos propios de la raíz más los de cada persona suman %, y la producción total dice %. Falta abrir alguna línea', k,
+        coalesce((select sum((x ->> 'ppv')::int) from jsonb_array_elements(coalesce(v -> 'volumen', '[]')) x), 0) + (v #>> '{raiz,ppv}')::int, v #>> '{raiz,tov}'; end if;
+  end loop;
+  for q in select * from jsonb_array_elements(coalesce(p -> 'pedidos', '[]')) loop
+    select array_agg(c) into falta from unnest(base || case when exists (select 1 from crm_pedidos r where r.n_orden::text = q ->> 'n_orden') then '{}'::text[] else todo end) c where coalesce(btrim(q ->> c), '') = '';
+    if falta is not null then raise exception 'Al pedido % le falta: %', coalesce(q ->> 'n_orden', '(sin número)'), array_to_string(falta, ', '); end if;
+  end loop;
+  l := 'bo-' || to_char(now() at time zone 'America/Lima', 'YYYY-MM-DD-HH24MISS');
+  insert into crm_bo_staging (lote, n_orden, datos)
+    values (l, 0, jsonb_build_object('n_orden', '0', 'leido_en', p ->> 'leido_en', 'raices', rai, 'volumen', vol, 'reclutas', rec, 'listas', coalesce(p -> 'listas', '{}'), 'sin_leer', coalesce(p -> 'sin_leer', '[]')));
+  insert into crm_bo_staging (lote, n_orden, datos) select l, (x ->> 'n_orden')::bigint, x from jsonb_array_elements(coalesce(p -> 'pedidos', '[]')) x;
+  r := ci__cargar(l) || jsonb_build_object('lote', l);
+  select max(x::int) into i from jsonb_object_keys(p -> 'periodos') x;
+  if p ? 'niveles' or p #>> array['periodos', i::text, 'raiz', 'activos'] is not null then
+    r := r || jsonb_build_object('codigos', ci__control(i, p -> 'niveles', (p #>> array['periodos', i::text, 'raiz', 'activos'])::int));
+  end if;
+  return r;
 end $function$;
 
 -- Permisos: las internas, para nadie; las de la página, solo con sesión (y adentro se revisa que sea administrador)

@@ -27,7 +27,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `public/cierre/index.html` — el **Cierre del período** (`/cierre/`, solo administrador): dónde actuar antes de que
   cierre, con la meta de Nelson, los pedidos, los Empiece Ya, los premios, los ascensos, los códigos por vencer, la ficha
   que contesta por cada persona y el borrador de cada mensaje. Ver más abajo.
-- `public/cierre/lector.js` — lo que lee el back office de Rena Ware cada mañana. Solo lee. Ver más abajo.
+- `public/cierre/lector.js` — lee el back office de Rena Ware desde un navegador que corre scripts. Solo lee. Ver más abajo.
 - `public/asesores/index.html` — la **plataforma de asesores** (`/asesores/`): el inicio de la
   asesora con lo suyo, el buscador, precios, zonas de crédito, premios, Nivel Cero y puntos
   («¿ya ganó Empiece Ya?» está hecho pero apagado para las asesoras); y dentro, **Entrenamientos**, **Listas** (`#listas`) y **Horario**
@@ -326,19 +326,26 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
 - **Su meta.** Arriba de Actuar va la meta del período (`ci_reglas`, fila `meta`): producción total, grupos calificados,
   Empiece Ya ganados en su grupo y venta personal, en el período o promediando con el anterior. También los afiliados
   nuevos: suyos, de su grupo y en total. «Su grupo» (`ci__mios`) llega hasta quien ya tenía título al empezar.
-- **Leer el back office cada mañana.** `select ci__preparar()` da la llave y qué mirar; `public/cierre/lector.js` corre en
-  la pestaña de Inicio del back office con la sesión ya abierta (solo pide páginas, no cambia nada) y deja lo leído en
-  `crm_bo_staging`; `select ci__cargar('<lote>')` lo pasa a `crm_pedidos` (que alimenta post venta), a `ci_ordenes` y a
-  `ci_lecturas`, y devuelve qué cambió, si el tablero cuadra y cómo va la meta (`ci__resumen()`). De un pedido que ya estaba solo cambia estado, fechas, guía,
-  puntos y período. Un pedido despachado que el volumen todavía no cuenta (`suma = false`) queda por confirmar. Si el
-  precio es de asesor, los puntos van a quien compró; si quien compró no está en la red, al vendedor del back office.
-  Para pasar una lectura hecha a mano está `ci__leer(json)`.
+- **Leer el back office cada mañana.** Lo hace una tarea programada de Claude desde su navegador en la nube, que no corre
+  scripts: abre las páginas una por una, solo las mira, y guarda todo con una consulta. `select ci__preparar()` dice qué
+  mirar (períodos, pedidos que siguen en camino, pedidos que ya terminaron y afiliados que ya están) y `select
+  ci__guardar('<json>')` revisa que no falte nada, lo deja en `crm_bo_staging` y llama a `ci__cargar('<lote>')`, que lo
+  pasa a `crm_pedidos` (que alimenta post venta), a `ci_ordenes` y a `ci_lecturas`, y devuelve qué cambió, si el tablero
+  cuadra y cómo va la meta (`ci__resumen()`). De un pedido que ya estaba solo cambia estado, fechas, guía, puntos y
+  período. Un pedido despachado que el volumen todavía no cuenta (`suma = false`) queda por confirmar. Si el precio es de
+  asesor, los puntos van a quien compró; si quien compró no está en la red, al vendedor del back office.
+  `public/cierre/lector.js` hace lo mismo en un navegador que sí corre scripts, con la sesión ya abierta. Para pasar una
+  lectura hecha a mano está `ci__leer(json)`.
 - **Puntaje adicional y horario de oficina.** `puntos_extra` acepta `{"semana":1,"pct":15}` (la primera semana de cada
   período) y avisos con fechas. `oficina` tiene el horario y los feriados en que Rena Ware aprueba afiliaciones, ventas por
   correo y abonos: con eso la página dice si hay que esperar o si ya conviene preguntar. Los feriados se cargan cada año.
 - **Códigos.** Quién se desactiva en este período y en los que vienen (`ci__codigos`): menos de 250 puntos en ventas
   personales en 13 períodos, sin contar el de ingreso. En el período en curso manda la lista oficial (`ci_desactivar`).
-  A quien siguió activo aunque por sus pedidos ya habría vencido, lo marca para revisar.
+  A quien siguió activo aunque por sus pedidos ya habría vencido, lo marca para revisar. `ci__control` compara con el back
+  office cuántos códigos activos hay y cuántas personas tienen sus 250 puntos.
+- **La línea sube.** Cuando alguien pierde su código, su gente pasa a quien está arriba (`ci__gente`), igual que en el back
+  office. Quién lo perdió sale de la lista oficial de cada cierre (`ci__bajas`) y, si fue antes de P26/2026, de
+  `ci_personas.perdio_codigo`. Un afiliado cuenta siempre para quien lo afilió (`ci__ingresos`).
 - **La ficha contesta.** Buscar encuentra a cualquiera de la red, también a quien ya no tiene código, y su ficha trae las
   respuestas a lo que más preguntan (puntos, Empiece Ya, ascenso, premio, código, pedido), en su trato y para copiar.
 - **Actuar** ordena todo en tres bloques: lo que se puede perder, lo que se cierra este período y lo que sigue abierto.

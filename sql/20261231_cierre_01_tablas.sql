@@ -18,8 +18,10 @@ create table if not exists ci_personas (
   avisar_a       uuid references eq_personas(id),
   mueve_equipo   boolean,                                  -- true: se le cuenta también lo de más abajo; false: no se le habla de mover a su equipo
   nota           text,
-  actualizado_en timestamptz not null default now()
+  actualizado_en timestamptz not null default now(),
+  perdio_codigo  int                                       -- período en que perdió su código, si fue antes de la primera lista oficial (P26/2026)
 );
+alter table ci_personas add column if not exists perdio_codigo int;
 
 -- Historia de títulos: una fila cada vez que cambia. 0 Asesor, 1 Desarrollador de Equipo, 2 Líder, 3 Líder Senior,
 -- 4 Líder Ejecutivo, 5 Silver, 6 Gold, 7 Platinum. gracia: períodos en los que califica con el GPV de gracia.
