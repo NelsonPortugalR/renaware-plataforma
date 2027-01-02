@@ -28,6 +28,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   dónde actuar, la meta de Nelson, los pedidos, los Empiece Ya, los premios, los ascensos, los códigos por vencer, los
   rankings, la ficha que contesta por cada persona, y los reportes de cierre y parcial con el mensaje de cada una. Ver más abajo.
 - `public/cierre/motor.js` — las otras cinco secciones: **Tablero**, **Enviar**, **Bandeja**, **Asistencia** y **Equipo**. Ver más abajo.
+- `public/cierre/facturas.js` — las comisiones por facturar y las declaraciones del equipo, dentro del motor. Ver más abajo.
 - `public/cierre/bienvenida.js` — copia de `supabase/functions/wa-auto/reglas.js` del repositorio `renaware-bienvenida`: los
   textos de la bienvenida. No se edita aquí: si cambian allá, se vuelve a copiar.
 - `public/cierre/lector.js` — lee el back office de Rena Ware desde un navegador que corre scripts. Solo lee. Ver más abajo.
@@ -53,7 +54,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 162 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 195 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -333,6 +334,30 @@ prefijo `me_`; la página es `motor.js`, que usa las piezas de `index.html` y se
   respuestas a lo que más preguntan (`me_respuestas`) viven en la base, no en este repositorio.
 - **Asistencia.** La de un nuevo en la oficina se guarda en `n0_asistencias`; la de los demás y la del Zoom, en `me_asistencias`.
 - Las reglas (desde cuándo, qué Zoom, cuántos días) están en `ci_reglas`, fila `motor`.
+
+### Facturas y declaraciones, dentro del motor
+
+Pedido de Nelson (01/01/2027). La página es `facturas.js` (se carga después de `motor.js` y usa sus piezas por `Motor.util`) y el SQL,
+`sql/20270101_equipo_02_facturacion.sql`. Si `me_facturas()` falla, el motor sigue igual sin esta parte.
+
+- **Nada se duplica.** Lo pendiente, lo emitido y lo declarado son de Facturación (`fact_*`). `me_facturacion` solo guarda cómo se trata
+  a cada persona: quién hace su factura, a quién se le avisa, si se le ofrece ayuda, desde cuándo tiene RUC, si lo dio de baja, si se le
+  escribe aunque no esté en el motor. De qué factura habló cada mensaje queda en `me_envios.datos`.
+- **Comisiones pendientes.** Quien nunca ha facturado recibe el monto y el video del RUC, sin la descripción. Cuando avisa que ya lo tiene, el
+  segundo mensaje con todo para facturar. Quien ya facturó, la descripción de cada semana. Si no factura, un recordatorio por semana
+  (`factura:<lunes>`), repartido de lunes a miércoles y dicho de dos maneras. A quien ya factura se le recuerda recién cuando se carga el
+  cuadro siguiente de Rena Ware, porque antes no se sabe si ya la emitió; «Que salgan igual» se salta esa espera. Lo de una persona puede
+  ir en el mensaje de otra (`avisar_a`).
+- **Las que emitimos nosotros** salen primero en la Bandeja y, con lo que hay que copiar, en Bandeja › Facturas. «Ya la emití» pone la misma
+  marca que Facturación (`me_factura_emitida`) y recién ahí sale su mensaje, con los días en que le pagan según el día de emisión
+  (`deposito` en la regla). Después de ese plazo ya no sale.
+- **Declaraciones.** La del mes, una semana antes de su fecha y la víspera, a quien tiene RUC, también si no facturó. La anual, a todo el que
+  facturó ese año, aunque no esté en el motor o haya dado de baja su RUC. La fecha sale del último dígito del RUC o, si no está
+  cargado, del que le toca por su DNI (`me__ruc`). «Ya declaró» sin fecha se guarda como avisado y sin constancia: no se inventa el día.
+- **A quién.** A los del motor; de los demás, a quien Nelson elige en la lista. `escribir = false` corta las comisiones y la del mes, no la anual.
+- **Las reglas** (días de espera, montos mínimos, depósitos, avisos, cronogramas de la anual, videos) están en `ci_reglas`, fila `facturacion`.
+  Los vencimientos mensuales de 2027 están calculados: cuando SUNAT publique los suyos se comparan y se sube `oficial_hasta`. En enero de
+  cada año: los 72 vencimientos del año, y `anual.anio` con sus dos cronogramas.
 
 ## Cierre del período (`/cierre/#actuar`)
 

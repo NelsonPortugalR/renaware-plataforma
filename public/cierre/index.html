@@ -267,6 +267,13 @@
   .semana-v + .semana-v{margin-top:4px} .semana-v .meta{grid-template-columns:96px 1fr minmax(74px,auto)}
   .cuadros.tres-c{margin-top:12px}
   .item > .boton{margin-top:8px}
+  /* Facturas y declaraciones */
+  .por-emitir{border-top:1px solid var(--borde);margin-top:12px;padding-top:10px} .por-emitir small{display:block;font-size:14.5px;margin-top:2px}
+  .por-emitir .resp,.por-emitir-lista .resp{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px} .resp p{flex:1;overflow-wrap:anywhere}
+  .por-emitir-lista{margin-top:10px} .monto{white-space:nowrap}
+  .emitida{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:end} .emitida .campo{padding:8px 10px;min-width:0} .emitida > p,.emitida .acciones{grid-column:1/-1} .emitida .chico[role]:empty{display:none}
+  .cambios{margin-top:12px;border-top:1px solid var(--borde);padding-top:4px} .cambios .de-quien{margin-top:6px} .cambios .de-quien > p{margin-bottom:5px}
+  .renglones a.quien,.renglones .quien{font-size:16.5px}
   .acceso{padding:40px 20px;text-align:center;display:grid;gap:12px}
   .aviso-error{background:var(--superficie);border-left:5px solid var(--alto);border-radius:3px 10px 10px 3px;padding:13px 15px;margin-top:14px}
   .cargando{padding:60px 20px;text-align:center;color:var(--suave)}
@@ -285,6 +292,7 @@
 <div class="sr" aria-live="polite" id="aviso"></div>
 <noscript>Activa JavaScript para ver el motor de equipo.</noscript>
 <script src="motor.js"></script>
+<script src="facturas.js"></script>
 <script>
 'use strict';
 const SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
@@ -292,6 +300,7 @@ const SB_KEY = 'sb_publishable_pftOAOUR51_Q5gq-Qqra-g_cc0rzhth';
 const K_STAFF = 'sb-kiexpdaaoegbtesqmaff-auth-token';   // sesión de oficina de la plataforma (mismo dominio)
 const K_COPIA = 'rw_cierre_';                            // última lectura de cada período, solo mientras la pestaña está abierta
 const MOTOR = [['tablero', 'Tablero'], ['enviar', 'Enviar'], ['bandeja', 'Bandeja'], ['asistencia', 'Asistencia'], ['equipo', 'Equipo']];      // motor.js
+const DE_BANDEJA = [['facturas', 'Facturas'], ['declaraciones', 'Declaraciones']];                                                                         // dentro de Bandeja: facturas.js
 const VISTAS = [['actuar', 'Actuar'], ['reportes', 'Reportes'], ['empiece', 'Empiece Ya'], ['premios', 'Premios'], ['ascensos', 'Ascensos'], ['ranking', 'Ranking'], ['pedidos', 'Pedidos'], ['codigos', 'Códigos']];
 const TITULOS = ['Asesor', 'Desarrollador de Equipo', 'Líder', 'Líder Senior', 'Líder Ejecutivo', 'Líder Ejecutivo Silver', 'Líder Ejecutivo Gold', 'Líder Ejecutivo Platinum'];
 const ROMANO = ['', 'I', 'II', 'III'];
@@ -943,21 +952,21 @@ function cabecera(corta){
 /* ---------- pintar ---------- */
 function ruta(){
   const [v, tipo, id] = location.hash.replace(/^#/, '').split('/');
-  return {v: MOTOR.concat(VISTAS).some(x => x[0] === v) ? v : 'tablero', hoja: tipo ? {tipo, id: id ? decodeURIComponent(id) : ''} : null};
+  return {v: MOTOR.concat(DE_BANDEJA, VISTAS).some(x => x[0] === v) ? v : 'tablero', hoja: tipo ? {tipo, id: id ? decodeURIComponent(id) : ''} : null};
 }
 let vistaPintada = null, enPeriodo = 'actuar';
 function pintar(subir){
   if (!D) return;
   const {v} = ruta(), motor = Motor.vistas[v];
   if (motor && V && D !== V) { D = V; elegido = null; prepararNombres(); }                                    // el motor trabaja con el período abierto
-  const nav = h('nav', {class: 'pestanas', 'aria-label': 'Motor de equipo'}, MOTOR.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, t, h('span', {class: 'cuenta num oculto', 'data-cuenta': id}))), h('a', {href: '#' + (motor ? enPeriodo : v), 'aria-current': motor ? null : 'page'}, 'Período'));
+  const nav = h('nav', {class: 'pestanas', 'aria-label': 'Motor de equipo'}, MOTOR.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === (DE_BANDEJA.some(x => x[0] === v) ? 'bandeja' : v) ? 'page' : null}, t, h('span', {class: 'cuenta num oculto', 'data-cuenta': id}))), h('a', {href: '#' + (motor ? enPeriodo : v), 'aria-current': motor ? null : 'page'}, 'Período'));
   if (motor) app.replaceChildren(nav, h('div', {id: 'vista'}, motor()));
   else {
     enPeriodo = v;
     const cuerpo = {actuar: vistaActuar, reportes: vistaReportes, ranking: vistaRanking, empiece: vistaEmpiece, premios: vistaPremios, ascensos: vistaAscensos, pedidos: vistaPedidos, codigos: vistaCodigos}[v];
     app.replaceChildren(nav, h('div', {id: 'periodo'}, cabecera(v !== 'actuar')), h('nav', {class: 'subpestanas', 'aria-label': 'Del período'}, VISTAS.map(([id, t]) => h('a', {href: '#' + id, 'aria-current': id === v ? 'page' : null}, id === 'actuar' && !D.periodo.abierto ? 'Resultado' : t))), h('div', {id: 'vista'}, cuerpo()));
   }
-  document.title = (MOTOR.concat(VISTAS).find(x => x[0] === v)[1]) + (motor ? ' · Motor de equipo' : ' · Período ' + perEt());
+  document.title = (MOTOR.concat(DE_BANDEJA, VISTAS).find(x => x[0] === v)[1]) + (motor ? ' · Motor de equipo' : ' · Período ' + perEt());
   app.querySelectorAll('.pestanas, .subpestanas').forEach(n => { const x = n.querySelector('[aria-current]'); if (x && n.scrollWidth > n.clientWidth) n.scrollLeft = x.offsetLeft - n.clientWidth / 2 + x.offsetWidth / 2; });
   if (subir && vistaPintada !== v) { const s = app.querySelector('.subpestanas'), y = s && VISTAS.some(x => x[0] === vistaPintada) ? s.offsetTop - 58 : 0; if (window.scrollY > y) window.scrollTo(0, y); }
   vistaPintada = v;
@@ -1076,7 +1085,7 @@ function hojaPersona(id){
     h('div', {class: 'acciones'}, p.yo ? null : h('button', {class: 'boton fuerte', type: 'button', onclick: () => abrirHoja('mensaje', p.va_a || id)}, p.va_a ? 'Mensaje ' + aQuien(p.va_a) : 'Mensaje'), p.cel ? h('a', {class: 'boton', href: 'https://wa.me/51' + p.cel, target: '_blank', rel: 'noopener'}, 'Abrir su WhatsApp') : null, p.cel ? h('a', {class: 'boton', href: 'tel:+51' + p.cel}, 'Llamar') : null),
     h('dl', {class: 'datos'}, p.cel ? [h('dt', {}, 'Celular'), h('dd', {class: 'num'}, p.cel)] : null, p.cod && p.cod.length < 8 ? [h('dt', {}, 'Código'), h('dd', {class: 'num'}, p.cod)] : null,
       p.va_a ? [h('dt', {}, 'Lo suyo'), h('dd', {}, 'se le dice ' + aQuien(p.va_a))] : null, a ? [h('dt', {}, 'Le escribiste'), h('dd', {}, 'el ' + cuando(a.en) + (a.tema ? ' (' + a.tema.toLowerCase() + ')' : ''))] : null, p.nota ? [h('dt', {}, 'Nota'), h('dd', {}, p.nota)] : null, p.eq && !p.yo ? [h('dt', {}, 'Su equipo'), h('dd', {}, plural(p.eq, 'persona activa', 'personas activas'))] : null),
-    Motor.enFicha(id),
+    Motor.enFicha(id), Facturas.enFicha(id),
     rs.length ? h('section', {class: 'seccion'}, h('h2', {}, p.yo ? 'En corto' : 'Si te pregunta'), p.yo ? null : h('p', {class: 'apoyo'}, 'Listo para copiar, ' + (p.trato === 'tú' ? 'de tú.' : 'de usted.')),
       h('div', {class: 'filas'}, rs.map(([k, x]) => h('div', {class: 'respuesta'}, h('h3', {}, k), h('div', {class: 'resp'}, h('p', {}, x), p.yo ? null : h('button', {class: 'boton', type: 'button', 'aria-label': 'Copiar: ' + k, onclick: ev => copiar(x, ev.currentTarget)}, 'Copiar')))))) : null,
     p.vol ? h('table', {class: 'tabla num'}, h('thead', {}, h('tr', {}, h('th', {}, 'Período'), h('th', {}, 'Suyos'), h('th', {}, 'De grupo'), h('th', {}, 'Toda su red'))), h('tbody', {}, p.vol.slice(0, 6).map(v => h('tr', {}, h('td', {}, P(v.ind)), h('td', {}, mil(v.ppv)), h('td', {}, mil(v.gpv)), h('td', {}, mil(v.tov)))),
