@@ -43,14 +43,14 @@ const TEXTOS = [
   [/m[oó]dulo/i, [x => `${x.C} estaremos en módulos desde ${x.H.replace(/^a /, '')}${x.L ? ', ' + x.L : ''}${x.N}\n\nMe confirman porfa quiénes van y en qué horario 💪🏼💪🏼`,
     x => `${x.C} es día de módulos, comenzamos ${x.H}${x.L ? ' ' + x.L : ''}${x.N}\n\nQuienes van me confirman por aquí porfa 💪🏼💪🏼`]]];
 const ZOOM = [x => `${x.C} ${x.H} tenemos capacitación por Zoom${x.Q}${x.N}\n\nEs por aquí: ${x.E}\n\nNos vemos ahí equipo!!! 💪🏼💪🏼`, x => `Les comparto el enlace para la capacitación de ${x.C} ${x.H}${x.Q}${x.N}:\n${x.E}\n\nLos(as) esperamos!!! 💪🏼💪🏼`,
-  x => `${x.LUN ? 'Comenzamos la semana con capacitación' + x.Q + ', ' + x.C + ' ' + x.H + ' por Zoom' : 'Nos conectamos ' + x.C + ' ' + x.H + ' por Zoom' + x.Q}${x.N}\n\n${x.E}\n\nEntren unos minutos antes 🙌🏻🙌🏻`];
+  x => `${x.LUN ? x.C + ' comenzamos la semana con capacitación por Zoom ' + x.H : 'Nos conectamos ' + x.C + ' ' + x.H + ' por Zoom'}${x.Q}${x.N}\n\n${x.E}\n\nEntren unos minutos antes 🙌🏻🙌🏻`];
 const ZOOM_SUYO = [x => `${x.C} ${x.H} tenemos nuestra capacitación por Zoom${x.N}\n\nEs por aquí: ${x.E}\n\nInviten también a sus prospectos, los(as) espero!!! 🙌🏻🙌🏻`, x => `Nos vemos ${x.C} ${x.H} por Zoom${x.N}\n\n${x.E}\n\nTraigan sus dudas, y compartan el enlace con sus prospectos 💪🏼💪🏼`,
   x => `Les comparto el enlace para nuestro Zoom de ${x.C} ${x.H}${x.N}:\n${x.E}\n\nLos(as) espero!!! 🥳🥳`];
 const OTRA = [x => `${x.C} ${x.H} tenemos ${x.T}${x.Z ? ' por Zoom' : x.L ? ' ' + x.L : ''}${x.Q}${x.N}${x.Z ? '\n\nEs por aquí: ' + x.E : ''}\n\nLos(as) esperamos!!! 🥳🥳`];
 const suyo = e => /nelson/i.test(e.quien || '');
 const quien = e => String(e.quien || '').replace(/ y\/o /i, ' y ');
 function invita(a){
-  const e = ev(a), t = cuandoSale(a), z = e.modo === 'zoom', fijo = TEXTOS.find(([r]) => r.test(e.t)), xs = fijo ? fijo[1] : z ? (/capacitaci/i.test(e.t) ? suyo(e) ? ZOOM_SUYO : ZOOM : OTRA) : OTRA, i = Math.max(0, Math.round(entre('2027-01-04', U.lunesDe(e.f)) / 7)) % xs.length;
+  const e = ev(a), t = cuandoSale(a), z = e.modo === 'zoom', fijo = TEXTOS.find(([r]) => r.test(e.t)), xs = fijo ? fijo[1] : z ? (/capacitaci/i.test(e.t) ? suyo(e) ? ZOOM_SUYO : ZOOM : OTRA) : OTRA, van = Math.max(0, Math.round(entre('2027-01-04', U.lunesDe(e.f)) / 7)), i = (/lanzamiento/i.test(e.t) ? van >> 1 : van) % xs.length;      // el lanzamiento es cada dos semanas
   const raro = /campo|m[oó]dulo/i.test(e.t), x = {C: dice(e.f, t), H: U.aLas(e.h), L: raro && !e.lugar ? '' : U.lugarTxt(e), N: U.notaDe(e), Q: e.quien && !suyo(e) ? ', con ' + quien(e) : '', E: e.enlace || FALTA, Z: z, LUN: U.sem(e.f) === 1, T: minus(e.t)};
   return abre(t, xs[i](x), i % 2 === 1);
 }
