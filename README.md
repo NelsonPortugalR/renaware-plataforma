@@ -351,6 +351,10 @@ Pedido de Nelson (01/01/2027). La página es `facturas.js` (se carga después de
   toca llegar (`cuadro.sale`, `cuadro.llega` en `me_facturas`, con los feriados de `oficina`) o el día en que se carga, si llega después, y
   a más tardar el jueves. Mientras tanto Enviar dice a cuántas personas les falta y desde cuándo salen. Si pasa el día y no está, la Bandeja
   lo avisa y «Que salgan igual» se salta la espera. Ni el segundo mensaje, ni «ya la facturamos», ni las declaraciones esperan.
+- **El PDF se carga solo** (`sql/20270102_equipo_03_pdf_semanal.sql`). Una tarea programada de Claude lo busca en el correo los viernes, sábados y lunes en
+  la noche (`fact__fpd_toca()` dice si falta), lo lee con `herramientas/leer_fpd.py` y corre la consulta que deja ese programa. `fact__cargar_fpd` comprueba
+  la huella del texto, compara con el PDF anterior, da por facturadas las que ya no salen, agrega las nuevas y devuelve qué cambió. Se detiene sin guardar nada si
+  cambió un monto, si desaparecen más de 20 de una vez o más de 8 de hace tres meses: al empezar el año Rena Ware puede retirar las del anterior.
 - **Las que emitimos nosotros** salen primero en la Bandeja y, con lo que hay que copiar, en Bandeja › Facturas. «Ya la emití» pone la misma
   marca que Facturación (`me_factura_emitida`) y recién ahí sale su mensaje, con los días en que le pagan según el día de emisión
   (`deposito` en la regla). Después de ese plazo ya no sale.
