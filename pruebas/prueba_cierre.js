@@ -3,7 +3,8 @@
 // Recorre el tablero como Nelson: dónde actuar, Empiece Ya, premios, ascensos y pedidos; cambia el estado de un pedido,
 // arma un mensaje y lo anota como enviado, mira un período cerrado, y prueba sin sesión, sin permiso y sin internet.
 // También su meta, quién se desactiva en los próximos períodos, las respuestas listas de la ficha, el 15 % y el horario de oficina;
-// los rankings, si cada premio ya se declaró, y los reportes de cierre y parcial con el mensaje de cada persona.
+// los rankings, si cada premio ya se declaró, y los reportes de cierre y parcial con el mensaje de cada persona. Del motor: los mensajes
+// de cada semana, las facturas y lo que va al grupo, con sus imágenes.
 // Correr: node pruebas/prueba_cierre.js [carpeta_capturas]   (necesita playwright; si está global:
 //         NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js)
 const {chromium} = require('playwright');
@@ -118,21 +119,27 @@ const conFacturas = () => facturas({
   [OLGA]: {s: {ruc_en: '2027-01-11'}, d: '5', i: '2027-01', f: [fac('fo', '52/26', 200, 1, '2027-01-04T15:00:00Z', 'primera')]}, [BETO]: {d: '1', f: [fac('fb', '50/26', 300)]},
   [DORA]: {n: 3, ult: '2026-06-02', r: true, d: '0', i: '2026-12', an: 1000, pri: '2026-04'}, [NORMA2]: {n: 1, ult: '2026-12-04', r: true, d: '0', i: '2026-12', an: 400, pri: '2026-12', m: {'2026-12': 400}}});
 
+/* ---------- lo que va al grupo, con la forma que devuelve me_grupo_datos ----------
+   Martes 29/12 a la 1:05 p. m.: ya toca el taller de mañana y lo del cierre del P26; el último día del 15 % es mañana y el Zoom, el jueves */
+const aviso_ = (c, t, desde, hasta, mas) => Object.assign({c, t, desde, hasta}, mas), grupo = mas => Object.assign({ahora: '2026-12-29T13:05', envios: [], flyers: {}, avisos: [
+  aviso_('ranking:25', 'ranking', '2026-12-29T10:00', '2027-01-02T00:00', {ind: 25, rep: 7}), aviso_('ganadores:25', 'ganadores', '2026-12-29T10:00', '2027-01-02T00:00', {ind: 25, rep: 7}), aviso_('ev:' + EV.mie, 'evento', '2026-12-29T13:00', '2026-12-30T16:30', {ev: EV.mie}),
+  aviso_('extra:2026-12-30', 'extra', '2026-12-30T06:00', '2026-12-31T00:00', {pct: 15}), aviso_('ev:' + EV.jue, 'evento', '2026-12-31T06:00', '2026-12-31T21:00', {ev: EV.jue}), aviso_('ev:' + EV.vie, 'evento', '2026-12-31T13:00', '2027-01-01T16:30', {ev: EV.vie})]}, mas);
+
 /* ---------- el sitio y Supabase simulado ---------- */
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u);
   if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
-const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar', 'ci_reportes', 'ci_reporte_crear', 'me_datos', 'me_bienvenida', 'me_enviar', 'me_enviar_deshacer', 'me_borrador', 'me_estado', 'me_ajustar', 'me_asistio', 'me_evento_tomado', 'me_evento_guardar', 'me_preguntar', 'me_resolver', 'me_visto', 'me_facturas', 'me_facturacion_guardar', 'me_factura_emitida', 'me_factura_deshacer', 'me_factura_pagada', 'me_declaro', 'me_enviar_datos'];
+const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar', 'ci_reportes', 'ci_reporte_crear', 'me_datos', 'me_bienvenida', 'me_enviar', 'me_enviar_deshacer', 'me_borrador', 'me_estado', 'me_ajustar', 'me_asistio', 'me_evento_tomado', 'me_evento_guardar', 'me_preguntar', 'me_resolver', 'me_visto', 'me_facturas', 'me_facturacion_guardar', 'me_factura_emitida', 'me_factura_deshacer', 'me_factura_pagada', 'me_declaro', 'me_enviar_datos', 'me_grupo_datos', 'me_grupo_anotar', 'me_grupo_deshacer'];
 
 (async () => {
   await new Promise(r => srv.listen(0, r));
   const SITIO = 'http://127.0.0.1:' + srv.address().port, browser = await chromium.launch();
   const S = {estado: 'observado', modo: 'bien', llamadas: [], usadas: new Set()}, errores = [];
-  async function abrir({sesion = true, ancho = 360, oscuro = false, hash = '#actuar'} = {}){
+  async function abrir({sesion = true, ancho = 360, oscuro = false, hash = '#actuar', antes, dato} = {}){
     const ctx = await browser.newContext({viewport: {width: ancho, height: 740}, isMobile: ancho < 600, hasTouch: true, deviceScaleFactor: 2, colorScheme: oscuro ? 'dark' : 'light', locale: 'es-PE', timezoneId: 'America/Lima'});
     await ctx.route('https://fonts.g**/**', r => r.abort());
     await ctx.route(SB + '/**', async rt => {
       const u = new URL(rt.request().url()), fn = u.pathname.split('/rpc/')[1], a = rt.request().postDataJSON() || {};
-      if (fn !== 'me_datos' && fn !== 'me_facturas') S.llamadas.push({fn: fn || u.pathname, a, aut: rt.request().headers().authorization}); S.usadas.add(fn || u.pathname);
+      if (!['me_datos', 'me_facturas', 'me_grupo_datos'].includes(fn)) S.llamadas.push({fn: fn || u.pathname, a, aut: rt.request().headers().authorization}); S.usadas.add(fn || u.pathname);
       if (S.modo === 'sin-red') return rt.abort();
       if (S.modo === 'sin-permiso') return rt.fulfill({status: 400, json: {message: 'Solo el administrador puede ver el cierre'}});
       if (S.modo === 'falla') return rt.fulfill({status: 500, json: {message: 'Algo falló en la base'}});
@@ -141,6 +148,9 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
       if (fn === 'ci_avisar') return rt.fulfill({json: {ok: true, id: 10, en: '2026-12-31T23:30:00Z'}});
       if (fn === 'me_datos') return rt.fulfill({json: S.motor || motor()});
       if (fn === 'me_bienvenida') return rt.fulfill({json: bienvenida()});
+      if (fn === 'me_grupo_datos') return S.sinGrupo ? rt.fulfill({status: 500, json: {message: 'No se pudo leer lo del grupo'}}) : rt.fulfill({json: S.grupo || {ahora: '2026-12-29T11:00', avisos: [], envios: [], flyers: {}}});
+      if (fn === 'me_grupo_anotar') return rt.fulfill({json: {ok: true, id: 700 + S.llamadas.length, en: '2026-12-29T18:06:00Z'}});
+      if (fn === 'me_grupo_deshacer') return rt.fulfill({json: {ok: true}});
       // las facturas guardan de verdad, para ver cómo cambia la lista
       const FP = (S.fact || {}).p || {}, xp = FP[a.p_persona];
       if (fn === 'me_facturas') return S.sinFacturas ? rt.fulfill({status: 500, json: {message: 'No se pudo leer Facturación'}}) : rt.fulfill({json: S.fact || facturas()});
@@ -153,7 +163,7 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
       if (fn === 'me_enviar' || fn === 'me_enviar_datos') return rt.fulfill({json: {ok: true, id: 500 + S.llamadas.length, en: S.ahora || '2026-12-31T23:30:00Z'}});
       if (fn === 'me_estado') return rt.fulfill({json: {e: a.p_estado, m: a.p_motivo || undefined, det: a.p_detalle || undefined, rev: a.p_revisar || undefined, desde: '2026-12-29'}});
       if (fn === 'me_asistio') return rt.fulfill({json: {n: a.p_presente ? 1 : 0, nuevo: a.p_persona === PEDRO ? {clases: a.p_presente ? 3 : 2, estado: 'en_curso', vence: '2027-01-14', test: {}} : null}});
-      if (fn === 'me_evento_guardar') return rt.fulfill({json: Object.assign({ok: true, nota: null, enlace: null}, a.p)});
+      if (fn === 'me_evento_guardar') { const e = (S.motor || motor()).eventos.find(x => x.id === a.p_id) || {}; return rt.fulfill({json: Object.assign({ok: true, nota: e.nota || null, enlace: e.enlace || null}, a.p)}); }
       if (fn === 'me_preguntar') return rt.fulfill({json: {ok: true, id: 77, en: '2026-12-29T16:00:00Z'}});
       if (fn === 'me_resolver') return rt.fulfill({json: {ok: true, respuesta: a.p_pregunta ? 90 : null}});
       if (/^me_(ajustar|evento_tomado|visto|enviar_deshacer|borrador)$/.test(fn)) return rt.fulfill({json: {ok: true}});
@@ -164,6 +174,7 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
       return rt.fulfill({status: 404, json: {message: 'no existe'}});
     });
     if (sesion) await ctx.addInitScript(() => localStorage.setItem('sb-kiexpdaaoegbtesqmaff-auth-token', JSON.stringify({access_token: 'tok-admin', refresh_token: 'r', expires_at: 4102444800})));
+    if (antes) await ctx.addInitScript(antes, dato);
     const page = await ctx.newPage();
     page.on('pageerror', e => errores.push(e.message));
     await page.goto(SITIO + '/cierre/' + hash);
@@ -439,6 +450,47 @@ const PERMITIDAS = ['ci_tablero', 'ci_marcar_pedido', 'ci_avisar', 'ci_declarar'
   S.motor = null; await (async () => { const antes = S.modo; ({ctx, page} = await abrir({hash: '#tablero'})); await page.waitForSelector('text=Cómo va tu equipo'); await ctx.close(); S.modo = antes; })();
   for (const o of [{ancho: 1100}, {ancho: 360, oscuro: true}]) for (const v of ['tablero', 'enviar', 'bandeja', 'asistencia', 'equipo']) { ({ctx, page} = await abrir(Object.assign({hash: '#' + v}, o))); await page.waitForSelector('#vista .seccion, #vista .campo'); await page.waitForTimeout(120); const bien = await sinDesborde(page); if (!bien) ok(false, v + ' se desborda', o); if (o.oscuro) await foto(page, '19-oscuro-' + v); else await foto(page, '20-ancho-' + v); await ctx.close(); }
   ok(true, 'el motor se ve bien en la computadora y en modo oscuro');
+
+  /* ---------- lo que va al grupo ---------- */
+  HOY.v = '2026-12-29'; S.grupo = grupo(); S.motor = null; S.llamadas.length = 0;
+  ({ctx, page} = await abrir({hash: '#bandeja'})); await page.waitForSelector('#para-grupo .bloque'); t = await txt(page, '#para-grupo'); const fg = x => page.locator('#para-grupo .bloque', {hasText: x}).first(), abreG = async x => { const b = fg(x); if (!await b.evaluate(y => y.open)) await b.locator('> summary').click(); await b.locator('textarea').first().waitFor(); return b; }, textoG = async x => (await abreG(x)).locator('textarea').first().inputValue();
+  ok(/^Para el grupo/.test(t) && t.includes('Ranking del P26') && t.includes('Ganadores del P26') && /Taller de cocina y entrenamiento en productos\s*Mañana miércoles 30, 4:30 p\. m\./.test(t) && /Lo que sigue para el grupo \(3\)/.test(t), 'la bandeja abre con lo que toca mandar al grupo, y aparte lo que sigue', t);
+  const nB = async () => Number(await page.locator('.pestanas [data-cuenta=bandeja]').innerText()), n0B = await nB(); ok(n0B === await page.evaluate(() => Motor.util.porDecidir()) && await page.evaluate(() => Grupo.tocan()) === 3, 'y cuentan en el número de la bandeja', n0B);
+  let g1 = await textoG('Taller de cocina y entrenamiento'); ok(g1.startsWith('Buenas tardes equipo!!!') && /mañana miércoles 30 a las 4:30pm/i.test(g1) && g1.includes('en la oficina') && g1.includes('prepararemos un volteado de piña') && !/¡|\?|undefined|null|\[/.test(g1), 'la invitación al grupo dice cuándo, dónde y qué haremos, sin preguntas', g1);
+  await fg('Taller de cocina y entrenamiento').locator('.lamina img').waitFor(); const lam = await fg('Taller de cocina y entrenamiento').locator('.lamina img').evaluate(i => [i.naturalWidth, i.naturalHeight]); ok(lam.join() === '1080,1350', 'y trae su imagen dibujada', lam); await foto(page, '27-grupo-bandeja'); ok(await sinDesborde(page), 'sin desborde');
+  S.llamadas.length = 0; await fg('Taller de cocina y entrenamiento').locator('textarea').fill(g1 + '\n\nLleven su mandil'); await fg('Taller de cocina y entrenamiento').locator('text=Ya lo envié').click(); await page.waitForSelector('text=Hoy ya marcaste 1');
+  ok(S.llamadas[0].fn === 'me_grupo_anotar' && S.llamadas[0].a.p_clave === 'ev:' + EV.mie && S.llamadas[0].a.p_evento === EV.mie && S.llamadas[0].a.p_estado === 'enviado' && S.llamadas[0].a.p_texto.endsWith('Lleven su mandil') && S.llamadas[0].a.p_borrador === g1 && await nB() === n0B - 1, 'al marcarlo anota lo que se mandó y cómo estaba, y baja la cuenta', S.llamadas);
+  await page.click('text=Hoy ya marcaste 1'); ok(/Taller de cocina[^]*Enviado, 1:06 p\. m\./.test(await txt(page, '#para-grupo')), 'queda a la vista lo de hoy'); S.llamadas.length = 0; await page.locator('#para-grupo >> text=Deshacer').click(); await page.waitForFunction(() => Grupo.tocan() === 3); ok(S.llamadas[0].fn === 'me_grupo_deshacer' && await nB() === n0B, 'y se puede deshacer', S.llamadas);
+  // el ranking y los ganadores del cierre
+  const rg = await abreG('Ranking del P26'); await rg.locator('.pieza-grupo').nth(2).locator('.lamina img').waitFor(); const rt_ = await rg.locator('textarea').evaluateAll(xs => xs.map(x => x.value));
+  ok(rt_.length === 3 && /^Buenas tardes equipo!!!\n\nLes comparto equipo el TOP 3 en ventas personales, felicitaciones Ana Dos @, Beto Seis @ y Luz Tres @!!! Gran trabajo!! 🥳🥳$/.test(rt_[0].replace(/ De Prueba/g, '').replace(/Ana Prueba/, 'Ana Dos').replace(/Beto Prueba/, 'Beto Seis').replace(/Luz Prueba/, 'Luz Tres')) && !rt_[1].startsWith('Buenas') && rt_.every(x => !/\d\. /.test(x)), 'el ranking sale en tres mensajes con su imagen, y solo el primero saluda', rt_);
+  const Cg = await page.evaluate(async () => { const a = Grupo.avisos().find(x => x.t === 'ranking'); return Grupo.cierre(a); }); ok(!JSON.stringify(Cg).includes('Empresa') && !JSON.stringify(Cg).includes('Internacional') && Cg.ranking[2].d.filas.map(x => x.p + ' ' + x.v).join() === '1 2 afiliados,2 1 afiliado', 'en las imágenes no sale Nelson, y cada puesto lleva lo suyo', Cg.ranking.map(x => x.d.filas));
+  const gg = await textoG('Ganadores del P26'); ok(gg.includes('Cerramos el periodo 26, felicitaciones a cada uno(a) de ustedes') && /Ascendió: Rosa \S+ @ a Desarrollador de Equipo\nGanó su Empiece Ya: Rosa \S+ @ \(nivel I\)/.test(gg) && gg.includes('cuando termina un periodo, comienza otro') && Cg.ganadores.d.grupos.map(x => x.t + ' ' + x.xs.map(y => y.d).join()).join('|') === 'Ascendió Desarrollador de Equipo|Ganó su Empiece Ya Nivel I', 'los ganadores van juntos: quién ascendió, quién ganó su Empiece Ya y los premios', [gg, Cg.ganadores.d]);
+  await fg('Ganadores del P26').locator('.lamina img').waitFor(); await fg('Ganadores del P26').locator('text=Uno por uno, para etiquetar').click(); ok((await fg('Ganadores del P26').innerText()).includes('por haber logrado el nivel I del Programa Empiece Ya!!!'), 'y uno por uno, para etiquetar'); await foto(page, '28-grupo-cierre'); await fg('Ranking del P26').locator('> summary').click(); await fg('Ganadores del P26').locator('> summary').click();
+  // lo que sigue: el texto se escribe para el día en que sale, y cada Zoom pide su enlace
+  await page.click('text=Lo que sigue para el grupo'); t = await txt(page, '#para-grupo'); ok(/Mañana miércoles 30\s*Último día del 15 % adicional/.test(t) && /Jueves 31 de diciembre\s*Capacitación por Zoom[^]*falta el enlace[^]*Charla de la oportunidad\s*El viernes 1, 4:30 p\. m\.\s*desde la 1 p\. m\./.test(t) && t.includes('El viernes 8 de enero, con el reporte de cierre del P1, salen el ranking y los ganadores.') === false, 'lo que sigue sale por día y a qué hora', t);
+  const ex = await textoG('Último día del 15 %'); ok(ex.startsWith('Buenos días equipo!!!\n\nCon fuerza hoy!!! Último día del 15% de puntaje adicional') && /💪🏼💪🏼💪🏼$/.test(ex), 'el miércoles de la primera semana anuncia el último día del 15 %', ex);
+  let zo = await abreG('Capacitación por Zoom'); ok((await zo.locator('textarea').inputValue()).startsWith('Buenos días equipo!!!') && /hoy jueves a las 9pm/i.test(await zo.locator('textarea').inputValue()) && (await zo.innerText()).includes('Falta el enlace de este Zoom.'), 'si lo adelanta, igual está escrito para ese día', await zo.locator('textarea').inputValue());
+  const pops = []; ctx.on('page', x => pops.push(x.url())); await zo.locator('text=Abrir en WhatsApp').click(); ok((await zo.innerText()).includes('Falta el enlace del Zoom: ponlo arriba.') && !pops.length, 'sin el enlace no se abre WhatsApp');
+  S.llamadas.length = 0; await zo.locator('input[type=url]').first().fill('https://zoom.us/j/77'); await zo.locator('.destaca >> text=Guardar').click(); await page.waitForFunction(() => [...document.querySelectorAll('#para-grupo textarea')].some(x => x.value.includes('https://zoom.us/j/77'))); ok(S.llamadas[0].fn === 'me_evento_guardar' && S.llamadas[0].a.p.enlace === 'https://zoom.us/j/77' && await page.evaluate(() => { const b = [...document.querySelectorAll('#para-grupo details:not(.bloque)')].find(x => /Lo que sigue/.test(x.innerText)); return !!b && b.open; }), 'al ponerlo entra al texto y todo sigue abierto', S.llamadas);
+  const Zp = await page.evaluate(async () => { const m = Motor.plan().find(x => x.t === 'zoom'); return (await Motor.armar(m)).B.join(' '); }); ok(Zp.includes('https://zoom.us/j/77'), 'y es el mismo enlace de la invitación de cada persona', Zp); await ctx.close();
+  // el enlace de la vez pasada se propone, no se usa solo; un volante propio reemplaza a la imagen; el segundo mensaje de la tarde no saluda otra vez
+  S.motor = motor(); S.motor.eventos.unshift(actividad('jue', '2026-12-24', '21:00', 'Capacitación por Zoom', {id: id(190), modo: 'zoom', lugar: null, asis: false, enlace: 'https://zoom.us/j/viejo'})); S.grupo = grupo({envios: [{id: 5, c: 'ganadores:25', e: 'enviado', en: '2026-12-29T18:01:00Z'}], flyers: {'2026-12-30-1630': {n: 'Volante de prueba', ruta: 'x/flyer-2026-12-30-1630.png', ct: 'image/png'}}});
+  ({ctx, page} = await abrir({hash: '#bandeja'})); const PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), vol_ = []; await page.route(SB + '/storage/**', r => { vol_.push(r.request().url()); return r.fulfill({contentType: 'image/png', headers: {'access-control-allow-origin': '*'}, body: PX}); });
+  await page.waitForSelector('#para-grupo .bloque'); g1 = await textoG('Taller de cocina y entrenamiento'); await fg('Taller de cocina y entrenamiento').locator('.lamina img').waitFor(); ok(!/equipo!!!/.test(g1) && /^(Mañana|Nos|Los|Les)/.test(g1) && vol_[0].endsWith('/entrenamientos/x/flyer-2026-12-30-1630.png'), 'el segundo de la tarde va directo, y si hay un volante de ese día sale ese', [g1, vol_]);
+  const ez = page.locator('.item', {hasText: 'El enlace del Zoom'}); ok((await ez.innerText()).includes('La vez pasada: zoom.us/j/viejo') && await page.evaluate(async () => { const xs = Motor.plan().filter(x => x.t === 'zoom'); for (const m of xs) if ((await Motor.armar(m)).B.join(' ').includes('viejo')) return false; return xs.length > 0; }), 'el enlace de la semana pasada se propone, pero no se pone solo', await ez.innerText());
+  S.llamadas.length = 0; await ez.locator('text=Usar el mismo').click(); await page.waitForFunction(() => !document.querySelector('#vista').innerText.includes('El enlace del Zoom')); ok(S.llamadas[0].a.p.enlace === 'https://zoom.us/j/viejo' && S.llamadas[0].a.p_id === EV.jue, 'con un toque se usa el mismo', S.llamadas); await ctx.close();
+  // compartir desde el celular: en Android va todo junto; en iPhone, la imagen, y el texto queda copiado
+  for (const [cual, ua] of [['Android', 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'], ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1']]) {
+    S.motor = null; S.grupo = grupo(); ({ctx, page} = await abrir({hash: '#bandeja', antes: u => { Object.defineProperty(navigator, 'userAgent', {get: () => u}); window.__c = []; navigator.canShare = () => true; navigator.share = async x => { window.__c.push({n: x.files.map(f => f.name + ' ' + f.type), t: x.text || null}); }; navigator.clipboard.writeText = async x => { window.__copia = x; }; }, dato: ua}));
+    await page.waitForSelector('#para-grupo .bloque'); const b = await abreG('Taller de cocina y entrenamiento'); await b.locator('.lamina img').waitFor(); await b.locator('.lamina .boton').first().click(); await page.waitForFunction(() => window.__c.length); const r = await page.evaluate(() => ({c: window.__c[0], copia: window.__copia || null}));
+    ok(r.c.n[0] === 'Taller de cocina y entrenamiento en productos miércoles 30.jpg image/jpeg' && (cual === 'Android' ? r.c.t.startsWith('Buenas tardes equipo') && !r.copia : r.c.t === null && r.copia.startsWith('Buenas tardes equipo') && (await b.innerText()).includes('El texto ya está copiado')), 'en ' + cual + (cual === 'Android' ? ' comparte la imagen con su texto' : ' comparte la imagen y deja el texto copiado'), r); await ctx.close();
+  }
+  // si eso no carga, lo demás sigue; y si no toca nada, no estorba
+  S.grupo = null; S.sinGrupo = true; ({ctx, page} = await abrir({hash: '#bandeja'})); await page.waitForSelector('text=Te toca decidir'); ok((await txt(page)).includes('No se pudo leer lo del grupo'), 'si los avisos del grupo no cargan, lo dice y el resto de la bandeja sigue'); S.sinGrupo = false; await ctx.close();
+  ({ctx, page} = await abrir({hash: '#bandeja'})); await page.waitForSelector('text=Te toca decidir'); ok(!await page.locator('#para-grupo').count(), 'si no hay nada para el grupo, no aparece'); await ctx.close();
+  for (const o of [{ancho: 1100}, {ancho: 360, oscuro: true}]) { S.grupo = grupo(); ({ctx, page} = await abrir(Object.assign({hash: '#bandeja'}, o))); await page.waitForSelector('#para-grupo .bloque'); for (const x of ['Taller de cocina y entrenamiento', 'Ganadores del P26']) { const b = await abreG(x); await b.locator('.lamina img').waitFor(); } ok(await sinDesborde(page), 'se ve bien ' + (o.oscuro ? 'en modo oscuro' : 'en la computadora')); await foto(page, '29-grupo-' + (o.oscuro ? 'oscuro' : 'ancho')); await ctx.close(); }
+  S.grupo = null;
 
   /* ---------- facturas y declaraciones ---------- */
   HOY.v = '2027-01-11'; S.ahora = '2027-01-11T16:30:00Z'; const lunes11 = () => Object.assign(motor(), {hoy: '2027-01-11', lunes: '2027-01-11', eventos: [], nuevos: {}, bandeja: [], bienvenida: {}}); S.motor = lunes11(); S.fact = conFacturas(); S.llamadas.length = 0;

@@ -275,6 +275,10 @@
   .emitida{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:end} .emitida .campo{padding:8px 10px;min-width:0} .emitida > p,.emitida .acciones{grid-column:1/-1} .emitida .chico[role]:empty{display:none}
   .cambios{margin-top:12px;border-top:1px solid var(--borde);padding-top:4px} .cambios .de-quien{margin-top:6px} .cambios .de-quien > p{margin-bottom:5px}
   .renglones a.quien,.renglones .quien{font-size:16.5px}
+  /* Para el grupo: el texto, su imagen y el enlace de cada Zoom */
+  .lamina{display:flex;gap:14px;align-items:flex-start;margin:4px 0 14px} .lamina img{display:block;width:132px;height:auto;border-radius:9px;border:1px solid var(--borde)} .lamina .acciones{flex-direction:column} .lamina .acciones + p{margin-top:8px}
+  .pieza-grupo + .pieza-grupo{border-top:1px solid var(--borde);padding-top:12px} .pieza-grupo h4{font-size:16px;margin:0 0 8px} .pieza-grupo .chico[role=alert]:empty,.lamina .apoyo:empty{display:none}
+  .el-mismo{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;justify-content:space-between} .el-mismo span{overflow-wrap:anywhere}
   .acceso{padding:40px 20px;text-align:center;display:grid;gap:12px}
   .aviso-error{background:var(--superficie);border-left:5px solid var(--alto);border-radius:3px 10px 10px 3px;padding:13px 15px;margin-top:14px}
   .cargando{padding:60px 20px;text-align:center;color:var(--suave)}
@@ -294,6 +298,7 @@
 <noscript>Activa JavaScript para ver el motor de equipo.</noscript>
 <script src="motor.js"></script>
 <script src="facturas.js"></script>
+<script src="grupo.js"></script>
 <script>
 'use strict';
 const SB_URL = 'https://kiexpdaaoegbtesqmaff.supabase.co';
@@ -395,6 +400,11 @@ function apellido(n){
   return t.length >= 3 ? t[t.length - 2] : t[t.length - 1];
 }
 const titulo = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+/* En el back office los nombres vienen en mayúsculas y sin tildes: se ponen las de siempre, que en el flyer de ganadores se notan */
+const CON_TILDE = Object.fromEntries(('Alarcón Alemán Álvarez Arévalo Ávalos Ávila Beltrán Cáceres Calderón Cárdenas Céspedes Chávez Córdova Dávila Díaz Domínguez Durán Enríquez Farfán Fernández Gálvez García Gómez Góngora González Gutiérrez Guzmán Hernández Huamán Huamaní '
+  + 'Jiménez Juárez Lázaro León López Lovón Marín Marón Martínez Méndez Montúfar Muñoz Núñez Pérez Ramírez Reátegui Rincón Ríos Rodríguez Román Saldívar Sánchez Suárez Vásquez Vázquez Velásquez Zárate Zumarán María José Jesús Rocío Lucía Sofía Mónica Verónica Raúl Rubén Andrés Inés Héctor Víctor Óscar César Félix Martín').split(' ').map(x => [limpia(x), x]));
+const acento = t => t.split(' ').map(x => CON_TILDE[limpia(x)] || x).join(' ');
+const suApellido = n => acento(titulo(apellido(n)));
 let repetidos = {};
 function prepararNombres(){
   repetidos = {};
@@ -410,10 +420,10 @@ function nom(id, yo = 'Tú'){
   const p = D.personas[id];
   if (!p) return 'Sin nombre';
   if (p.yo) return yo;
-  const base = p.llaman || titulo(p.nombre.split(/\s+/)[0]);
+  const base = p.llaman || acento(titulo(p.nombre.split(/\s+/)[0]));
   const clave = limpia(base.replace(/^(Sra?\.)\s+/, ''));
   if (p.llaman && !(repetidos[clave] > 1)) return base;
-  return p.llaman && / /.test(p.nombrar || '') && !/^(la|el) Sra?\./.test(p.nombrar) ? p.nombrar : base + ' ' + titulo(apellido(p.nombre));
+  return p.llaman && / /.test(p.nombrar || '') && !/^(la|el) Sra?\./.test(p.nombrar) ? p.nombrar : base + ' ' + suApellido(p.nombre);
 }
 const conArt = n => n.replace(/^Sr\. /, 'el Sr. ').replace(/^Sra\. /, 'la Sra. ');
 const quien = id => suyos(id) ? 'tú' : conArt(nom(id));
@@ -1357,10 +1367,10 @@ function ranking(que, dos){
   else Object.entries(D.personas).forEach(([id, p]) => { const n = ps.reduce((a, i) => a + (volDe(id, i)[que] || 0), 0); if (n > 0 && (!p.yo || que === 'ppv')) xs.push({id, n}); });
   return xs.filter(x => D.personas[x.id]).sort((a, b) => b.n - a.n || nivelDe(a.id) - nivelDe(b.id) || D.personas[a.id].nombre.localeCompare(D.personas[b.id].nombre));
 }
-const corto = id => { const p = D.personas[id]; return (p.llaman || titulo(p.nombre.split(/\s+/)[0])).replace(/^Sra?\. /, '') + ' ' + titulo(apellido(p.nombre)); };
+const corto = id => { const p = D.personas[id]; return (p.llaman || acento(titulo(p.nombre.split(/\s+/)[0]))).replace(/^Sra?\. /, '') + ' ' + suApellido(p.nombre); };
 /* Para el grupo, con la forma de Nelson y sin él: no se felicita a sí mismo */
 function rankingGrupo(que, dos){
-  const xs = ranking(que, dos).filter(x => !suyos(x.id)).slice(0, 10), t = RANKING[que][1], top = xs.length > 1 ? 'el TOP ' + xs.length : 'el primer lugar', quienes = lista(xs.slice(0, 3).map(x => corto(x.id) + ' @'));
+  const xs = ranking(que, dos).filter(x => !suyos(x.id)).slice(0, 10), t = RANKING[que][1], top = xs.length > 1 ? 'el TOP ' + xs.length : 'el primer lugar', arriba = xs[3] && xs[2].n === xs[3].n ? xs.filter(x => x.n > xs[3].n) : xs.slice(0, 3), quienes = arriba.length ? lista(arriba.map(x => corto(x.id) + ' @')) : 'a cada uno(a)';      // nombra a los tres primeros; si el tercero empata con el que sigue, solo a quienes están arriba del empate
   if (!xs.length) return '';
   return 'Les comparto equipo ' + (D.periodo.abierto ? 'cómo va ' + top + ' en ' + t + (dos ? ' de los dos últimos periodos' : '') + ', excelente ' + quienes + '!!! Con fuerza equipo!!! 💪🏼💪🏼' : top + ' en ' + t + (dos ? ' de los dos últimos periodos' : '') + ', felicitaciones ' + quienes + '!!! Gran trabajo!! 🥳🥳')
     + '\n\n' + xs.map((x, i) => (i + 1) + '. ' + corto(x.id) + ': ' + (que === 'af' ? plural(x.n, 'afiliado', 'afiliados') : mil(x.n) + ' puntos')).join('\n');
@@ -1533,15 +1543,20 @@ function filaMensaje(rep, m){
   });
   return caja;
 }
+/* Una felicitación por noticia del período que se mira, para etiquetar a cada quien. A sí mismo no se felicita */
+function felicitaciones(){
+  const g = ganadores(), xs = [];
+  (D.subieron || []).filter(x => !suyos(x.p)).forEach(x => { const u = (D.personas[x.p] || {}).trato === 'usted'; xs.push('Felicitaciones ' + (u ? 'estimad' + (esM(x.p) ? 'o' : 'a') + ' ' : '') + corto(x.p) + ' @ por ' + (u ? 'su' : 'tu') + ' ascenso a ' + TITULOS[x.a] + '!!! 🥳🥳'); });
+  g.ey.filter(e => !suyos(e.p)).forEach(e => xs.push('Felicitaciones ' + corto(e.p) + ' @ por haber logrado el nivel ' + ROMANO[e.n] + ' del Programa Empiece Ya!!! 🥳🥳' + (suyos(e.pat) ? '' : '\nFelicidades ' + corto(e.pat) + ' @ por fortalecer ' + ((D.personas[e.pat] || {}).trato === 'tú' ? 'tu' : 'su') + ' equipo!!')));
+  g.pr.filter(x => !(x[0].pide || {}).asciende_a && !suyos(x[1].p)).forEach(([c, f]) => xs.push('Felicitaciones ' + corto(f.p) + ' @ por haber ganado ' + elPremio(c.premio) + '!!! 🥳🥳'));
+  return xs;
+}
 /* Una burbuja por noticia, como las manda al grupo */
 function paraElGrupo(rep){
   if (rep.tipo !== 'cierre') return [];
   const {t, s} = rep.datos;
   return con(t, () => {
-    const g = ganadores(), xs = ['ppv', 'gpv', 'af'].map(k => rankingGrupo(k));
-    (D.subieron || []).forEach(x => { const u = (D.personas[x.p] || {}).trato === 'usted'; xs.push('Felicitaciones ' + (u ? 'estimad' + (esM(x.p) ? 'o' : 'a') + ' ' : '') + corto(x.p) + ' @ por ' + (u ? 'su' : 'tu') + ' ascenso a ' + TITULOS[x.a] + '!!! 🥳🥳'); });
-    g.ey.forEach(e => xs.push('Felicitaciones ' + corto(e.p) + ' @ por haber logrado el nivel ' + ROMANO[e.n] + ' del Programa Empiece Ya!!! 🥳🥳' + (suyos(e.pat) ? '' : '\nFelicidades ' + corto(e.pat) + ' @ por fortalecer ' + ((D.personas[e.pat] || {}).trato === 'tú' ? 'tu' : 'su') + ' equipo!!')));
-    g.pr.filter(x => !(x[0].pide || {}).asciende_a).forEach(([c, f]) => xs.push('Felicitaciones ' + corto(f.p) + ' @ por haber ganado ' + elPremio(c.premio) + '!!! 🥳🥳'));
+    const xs = ['ppv', 'gpv', 'af'].map(k => rankingGrupo(k)).concat(felicitaciones());
     const x = s ? con(s, () => { const e = extraHoy(); return e ? 'Con fuerza equipo!!! Hasta el ' + conDia(e.hasta) + ' cada venta suma ' + e.pct + '% de puntaje adicional 💪🏼💪🏼💪🏼' : ''; }) : '';
     return xs.concat(x).filter(Boolean);
   });

@@ -57,7 +57,7 @@ function franja(id){
 const evento = id => M.eventos.find(e => e.id === id);
 const deLaSemana = (l, zoom) => M.eventos.filter(e => e.activo && (e.modo === 'zoom') === !!zoom && lunesDe(e.f) === l).sort((a, b) => (a.f + a.h < b.f + b.h ? -1 : 1));
 const zoomDe = l => deLaSemana(l, true).find(e => sem(e.f) === M.cfg.zoom.dia && e.h === M.cfg.zoom.hora);
-const enlaceDe = e => e.enlace || (M.eventos.filter(x => x.enlace && x.t === e.t && x.h === e.h && sem(x.f) === sem(e.f)).sort((a, b) => a.f < b.f ? 1 : -1)[0] || {}).enlace || '';     // el último que se usó en ese Zoom
+const enlaceAntes = e => (M.eventos.filter(x => x.enlace && x.id !== e.id && x.t === e.t && x.h === e.h && sem(x.f) === sem(e.f) && x.f < e.f).sort((a, b) => a.f < b.f ? 1 : -1)[0] || {}).enlace || '';     // el último que se usó en ese Zoom: puede cambiar de una semana a otra, así que solo se propone
 const enOficinaE = e => !e.lugar || /oficina|cayma/i.test(e.lugar);
 const queHay = e => (QUE.find(([r]) => r.test(e.t)) || [0, 'tenemos ' + minus(e.t)])[1];
 const elEvento = e => e.modo === 'zoom' ? 'el Zoom' : (QUE.find(([r]) => r.test(e.t)) || [0, 0, minus(e.t)])[2];
@@ -180,7 +180,7 @@ function aSuClase(m){
   return B;
 }
 function alZoom(m){
-  const id = m.p, e = m.ev, c = cuandoEs(e.f), url = enlaceDe(e) || '[falta el enlace]', n = nuevo(id), ey = enSus30(n) && donde(id) === 'zoom' ? avanceEy(id) : '';
+  const id = m.p, e = m.ev, c = cuandoEs(e.f), url = e.enlace || '[falta el enlace]', n = nuevo(id), ey = enSus30(n) && donde(id) === 'zoom' ? avanceEy(id) : '';
   const t = numero(id) % 2 ? '[Te|' + mayus(lo(id)) + '] esperamos ' + c + ' ' + aLas(e.h) + ' en nuestro Zoom' + notaDe(e) + ', es por aquí: ' + url + '\n\n[Me avisas|Me avisa] cualquier cosa 🙌🏻' : mayus(c) + ' ' + aLas(e.h) + ' tenemos capacitación por Zoom' + notaDe(e) + ', [te|le] dejo el enlace: ' + url + '\n\nNos vemos ahí 🙌🏻';
   return [saluda(id) + '\n' + t].concat(ey ? [ey + '\n\nVale la pena! 💪🏼'] : []);
 }
@@ -225,15 +225,16 @@ async function deBienvenida(m){
   const r = await pedirReglas(), n = nuevo(m.p), p = n && r.asesorPorId(n.i);
   if (!p) throw new Error('No encuentro su ficha en Bienvenida.');
   const t = r.itemBv(p, m.k).texto, fuera = donde(m.p) === 'zoom';
-  const falta = t.match(/\[[^\]\n]{3,60}\]/g), vence = m.k === 3 ? promoVencida() : '';
-  return {B: [fuera ? paraFuera(t, m.k) : t], archivos: r.S.items.filter(i => Number(i.dia) === m.k && i.ruta).sort((a, b) => a.orden - b.orden), nota: [falta ? 'Antes de enviarlo, completa ' + lista([...new Set(falta)]) + '.' : '', vence ? 'Ojo: ' + vence + '.' : '', fuera ? 'Adaptado para quien no es de Arequipa: sin oficina ni botella. Dale una mirada.' : ''].filter(Boolean).join(' ')};
+  const falta = porCompletar(t), vence = m.k === 3 ? promoVencida() : '';
+  return {B: [fuera ? paraFuera(t, m.k) : t], archivos: r.S.items.filter(i => Number(i.dia) === m.k && i.ruta).sort((a, b) => a.orden - b.orden), nota: [falta ? 'Antes de enviarlo, completa ' + falta + '.' : '', vence ? 'Ojo: ' + vence + '.' : '', fuera ? 'Adaptado para quien no es de Arequipa: sin oficina ni botella. Dale una mirada.' : ''].filter(Boolean).join(' ')};
 }
+const porCompletar = t => { const f = t.match(/\[[^\]\n]{3,60}\]/g); return f ? lista([...new Set(f)]) : ''; };      // «[código]», «[falta el enlace]»
 async function armar(m){
   if (m.de) return Facturas.armar(m);
   if (m.t === 'bv') return deBienvenida(m);
   if (m.t === 'reporte') return {B: (delReporte().xs.get(m.p) || {B: []}).B};
   const f = {oficina: aLaOficina, zoom: alZoom, cambio: delCambio, clases: m.que === 'clase' ? aSuClase : deSuTest}[m.t];
-  return {B: m.B || f(m).flatMap(b => enBurbujas(adaptar(b, !deTu(m.p)))), nota: m.t === 'zoom' && !enlaceDe(m.ev) ? 'Falta el enlace del Zoom: ponlo arriba y sale en todos.' : ''};
+  return {B: m.B || f(m).flatMap(b => enBurbujas(adaptar(b, !deTu(m.p)))), nota: m.t === 'zoom' && !m.ev.enlace ? 'Falta el enlace del Zoom: ponlo arriba y sale en todos.' : ''};
 }
 const temaDe = m => m.de ? Facturas.temaDe(m) : ({bv: 'Bienvenida ' + m.k + ' de 5', clases: m.que === 'clase' ? 'Clases y Empiece Ya' : 'Test y botella', oficina: 'Invitación a la oficina', zoom: 'Invitación al Zoom', reporte: m.rep ? tituloRep(m.rep) : '', cambio: 'Cambio de horario', asesora: 'Consulta por su afiliada'}[m.t]);
 function porque(m){
@@ -268,18 +269,25 @@ async function anotar(m, texto, e, original){
 async function deshacer(v){ await rpc('me_enviar_deshacer', {p_id: v.id}); aviso.textContent = 'Listo, vuelve a estar por enviar.'; await cargar(true); }
 const urlMedia = r => SB_URL + '/storage/v1/object/public/wa-media/' + String(r).split('/').map(encodeURIComponent).join('/');
 const SIN = {video: 'video/mp4', pdf: 'application/pdf', imagen: 'image/jpeg'};
+const enIphone = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, enTelefono = () => enIphone() || /Android/i.test(navigator.userAgent);
+const compartible = () => { if (/Android/i.test(navigator.userAgent) && /OPR\/|OPX\/|OMI\/|Opera Mini/i.test(navigator.userAgent)) return false; try { return !!navigator.share && !!navigator.canShare && navigator.canShare({files: [new File(['x'], 'a.jpg', {type: 'image/jpeg'})]}); } catch (e) { return false; } };      // Opera dice que sí, pero a WhatsApp le llega solo el texto
+/* En iPhone, con texto al lado, WhatsApp deja fuera el archivo: va solo el archivo y el texto queda copiado para pegarlo. Devuelve «pegar» cuando fue así */
+async function compartir(f, texto){
+  const solo = {files: [f]}, con = {files: [f], text: texto};
+  if (texto && enIphone()) { const copia = navigator.clipboard ? navigator.clipboard.writeText(texto).then(() => 'pegar', () => '') : ''; await navigator.share(solo); return copia; }
+  await navigator.share(texto && navigator.canShare(con) ? con : solo); return '';
+}
 /* Un archivo de la bienvenida o un video de facturas: en el celular se comparte directo a WhatsApp; si no se puede, se abre para guardarlo */
 function archivo(a){
   let listo = null;
-  const url = a.url || urlMedia(a.ruta), pie = a.descripcion || '', viejo = a.url ? null : archivoViejo(a.nombre), puede = !!(navigator.share && navigator.canShare), b = h('button', {class: 'boton', type: 'button', onclick: async () => {
+  const url = a.url || urlMedia(a.ruta), pie = a.descripcion || '', viejo = a.url ? null : archivoViejo(a.nombre), puede = compartible(), pega = h('small', {class: 'apoyo', role: 'status'}), b = h('button', {class: 'boton', type: 'button', onclick: async () => {
     try {
       if (!listo) { b.disabled = true; b.textContent = 'Preparando…'; const x = await (await fetch(url)).blob(); listo = new File([x], (a.nombre || 'archivo').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.' + (String(a.ruta).split('.').pop() || 'bin'), {type: a.content_type || x.type || SIN[a.tipo]}); }
       b.disabled = false; b.textContent = 'Compartir';
-      const con = {files: [listo], text: pie}, solo = {files: [listo]};
-      await navigator.share(navigator.canShare(con) ? con : solo);
+      if (await compartir(listo, pie) === 'pegar') pega.textContent = 'El texto ya está copiado: pégalo debajo.';
     } catch (e) { b.disabled = false; b.textContent = e.name === 'NotAllowedError' ? 'Listo: toca para compartir' : 'Compartir'; if (!/Abort|NotAllowed/.test(e.name)) window.open(url, '_blank', 'noopener'); }
   }}, 'Compartir');
-  return h('div', {class: 'archivo'}, h('span', {}, a.nombre, viejo ? h('small', {style: 'color:var(--medio)'}, 'Es del ' + fecha(viejo.f) + ': revisa si sigue vigente') : pie ? h('small', {class: 'apoyo'}, pie) : null), h('div', {class: 'acciones'}, puede ? b : null, h('a', {class: 'boton', href: url, target: '_blank', rel: 'noopener'}, 'Abrir')));
+  return h('div', {class: 'archivo'}, h('span', {}, a.nombre, viejo ? h('small', {style: 'color:var(--medio)'}, 'Es del ' + fecha(viejo.f) + ': revisa si sigue vigente') : pie ? h('small', {class: 'apoyo'}, pie) : null, pega), h('div', {class: 'acciones'}, puede ? b : null, h('a', {class: 'boton', href: url, target: '_blank', rel: 'noopener'}, 'Abrir')));
 }
 function filaEnvio(m, {alTerminar, det, der} = {}){
   const p = D.personas[m.p] || {}, K = 'rw_me_' + m.c + '_' + m.p, v0 = envioDe(m), marca = h('span', {class: 'cuantos'}), error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'});
@@ -309,7 +317,7 @@ function filaEnvio(m, {alTerminar, det, der} = {}){
     const trato = p.trato ? null : elige('Le hablas de', [['tú', 'Tú'], ['usted', 'Usted']], {v: 'usted'}, async k => { try { await ajustar(m.p, {trato: k}); try { localStorage.removeItem(K); } catch (y) {} cuerpo.remove(); delete caja.dataset.listo; abrir(); } catch (y) { error.textContent = mensajeError(y); } });
     if (trato) trato.style.margin = '0 0 10px';
     cuerpo.replaceChildren(...[x.nota ? h('p', {class: 'destaca', style: 'margin:0 0 10px'}, x.nota) : null, trato, ...areas.map(y => h('div', {}, y, h('div', {class: 'burbuja-pie'}, h('button', {class: 'boton', type: 'button', onclick: ev => copiar(y.value, ev.currentTarget)}, 'Copiar'),
-      p.cel ? h('button', {class: 'boton', type: 'button', onclick: () => window.open('https://wa.me/51' + p.cel + '?text=' + encodeURIComponent(y.value), '_blank', 'noopener')}, 'Abrir en WhatsApp') : null))),
+      p.cel ? h('button', {class: 'boton', type: 'button', onclick: () => { const f = porCompletar(y.value); if (f) { error.textContent = 'Antes de enviarlo, completa ' + f + '.'; return; } error.textContent = ''; window.open('https://wa.me/51' + p.cel + '?text=' + encodeURIComponent(y.value), '_blank', 'noopener'); }}, 'Abrir en WhatsApp') : null))),
       (x.archivos || []).length ? h('div', {class: 'archivos'}, h('p', {class: 'apoyo chico'}, 'Después del texto van:'), x.archivos.map(archivo)) : null, p.cel ? null : h('p', {class: 'apoyo'}, 'No hay celular suyo en la base.'), h('div', {class: 'acciones'}, listo, nova), error, m.de ? Facturas.cambios(m) : null].filter(Boolean));
     areas.forEach(alto);
   };
@@ -323,17 +331,17 @@ const hoyTxt = n => n ? plural(n, 'mensaje', 'mensajes') + ' para hoy' : 'Listo,
 /* «Qué haremos» y el enlace del Zoom: salen en la invitación de todos */
 function campoEvento(e, que){
   const zoom = que === 'enlace', c = h('input', {class: 'campo', type: zoom ? 'url' : 'text', maxlength: zoom ? 300 : 200, value: (zoom ? e.enlace : e.nota) || '', placeholder: zoom ? 'https://…' : e.modo === 'zoom' ? 'Ej.: cómo sacar citas' : 'Ej.: prepararemos un volteado de piña', 'aria-label': (zoom ? 'Enlace del Zoom del ' : 'Qué haremos el ') + diaUi(e.f)}), msg = h('small', {class: 'apoyo', role: 'status'});
-  const b = h('button', {class: 'boton', type: 'submit'}, 'Guardar');
+  const b = h('button', {class: 'boton', type: 'submit'}, 'Guardar'), antes = zoom && !e.enlace ? enlaceAntes(e) : '';
   return h('form', {class: 'campo-evento', onsubmit: async ev => {
     ev.preventDefault(); b.disabled = true; msg.textContent = '';
     try { const r = await rpc('me_evento_guardar', {p_id: e.id, p: {[que]: c.value}}), x = evento(e.id); Object.assign(x, {nota: r.nota, enlace: r.enlace}); guardarM(); aviso.textContent = 'Guardado.'; pintar(); } catch (y) { msg.textContent = mensajeError(y); msg.style.color = 'var(--alto)'; b.disabled = false; }
-  }}, c, b, msg);
+  }}, c, b, msg, antes ? h('div', {class: 'el-mismo'}, h('span', {class: 'apoyo chico'}, 'La vez pasada: ' + antes.replace(/^https?:\/\//, '').slice(0, 42) + (antes.length > 50 ? '…' : '')), h('button', {class: 'enlace', type: 'button', onclick: ev => { c.value = antes; ev.currentTarget.closest('form').requestSubmit(); }}, 'Usar el mismo')) : null);
 }
 function grupoEnvio(ms, i){
   const m = ms[0], e = m.ev, t = m.t, pend = ms.filter(x => !envioDe(x)).length;
   const cab = t === 'oficina' ? 'A la oficina, ' + diaUi(e.f) : t === 'zoom' ? 'Al Zoom del ' + diaUi(e.f) : t === 'reporte' ? tituloRep(m.rep) : TIPOS[t];
   const sub = t === 'oficina' ? punto(e.t + ', ' + horaUi(e.h) + (enOficinaE(e) ? '' : ', ' + e.lugar)) : t === 'zoom' ? punto(horaUi(e.h) + (e.quien ? ', con ' + e.quien : '')) : t === 'bv' ? 'Uno al día, con sus archivos.' : t === 'clases' ? 'En sus primeros 30 días: cuántas clases lleva, su botella y su Empiece Ya.' : t === 'reporte' ? 'Lo que le falta a cada uno, con lo último del ' + (m.rep.tipo === 'parcial' ? 'tablero' : 'cierre') + '.' : t === 'cambio' ? 'Ya los habías invitado.' : t === 'factura' ? 'La primera vez, cómo sacar su RUC; si ya facturó, su descripción. Si no factura, vuelve a salir la otra semana.' : t === 'declara' ? 'Una semana antes de su fecha y la víspera.' : '';
-  const nota = t === 'oficina' ? h('details', {class: 'ajuste', open: null}, h('summary', {}, e.nota ? 'Qué haremos: ' + e.nota : 'Agregar qué haremos'), campoEvento(e, 'nota')) : t === 'zoom' ? [enlaceDe(e) ? null : h('div', {class: 'aviso-error'}, h('p', {}, 'Falta el enlace de este Zoom.'), campoEvento(e, 'enlace')), h('details', {class: 'ajuste'}, h('summary', {}, e.nota ? 'El tema: ' + e.nota : 'Agregar el tema'), campoEvento(e, 'nota'))] : null;
+  const nota = t === 'oficina' ? h('details', {class: 'ajuste', open: null}, h('summary', {}, e.nota ? 'Qué haremos: ' + e.nota : 'Agregar qué haremos'), campoEvento(e, 'nota')) : t === 'zoom' ? [e.enlace ? null : h('div', {class: 'aviso-error'}, h('p', {}, 'Falta el enlace de este Zoom.'), campoEvento(e, 'enlace')), h('details', {class: 'ajuste'}, h('summary', {}, e.nota ? 'El tema: ' + e.nota : 'Agregar el tema'), campoEvento(e, 'nota'))] : null;
   return h('details', {class: 'grupo', open: !i}, h('summary', {}, h('h3', {}, cab), h('span', {class: 'faltan-grupo num'}, pend)), sub ? h('p', {class: 'apoyo chico'}, sub) : null, nota, ms.map(x => filaEnvio(x)), pend > 3 ? ninguno(ms) : null);
 }
 function ninguno(ms){                                        // dos toques: el primero pregunta
@@ -394,7 +402,7 @@ function casosDe(){
   porDecidir().filter(id => M.nuevos[id]).forEach(id => pon('nuevo:' + id, 1, () => casoNuevo(id)));
   porTomar().forEach(e => pon('asis:' + e.id, 0, () => caso('alto', h('h3', {}, e.t), diaUi(e.f) + ', ' + horaUi(e.h), h('p', {}, 'Falta la asistencia.'), [h('button', {class: 'boton fuerte', type: 'button', onclick: () => abrirHoja('evento', e.id)}, 'Tomar asistencia'), accion('No vino nadie', () => tomado(e), {dice: 'Anotado.'})])));
   const z = [zoomDe(M.lunes), zoomDe(mas(M.lunes, 7))].find(x => x && faltanMin(x) > 0);
-  if (z && faltanMin(z) > 0 && !enlaceDe(z)) pon('enlace:' + z.id, 0, () => caso('alto', h('h3', {}, 'El enlace del Zoom'), diaUi(z.f) + ', ' + horaUi(z.h), [h('p', {}, 'Ponlo una vez y sale en todas las invitaciones, también en las de las próximas semanas.'), campoEvento(z, 'enlace')]));
+  if (z && !z.enlace && entre(hoy, z.f) <= 2) pon('enlace:' + z.id, 0, () => caso('alto', h('h3', {}, 'El enlace del Zoom'), diaUi(z.f) + ', ' + horaUi(z.h), [h('p', {}, 'Sale en la invitación de cada persona y en la del grupo.'), campoEvento(z, 'enlace')]));
   const bv = M.bienvenida || {}, pv = promoVencida(), av = bv.archivos || [], conBv = id => { const n = nuevo(id), k = n ? [1, 2, 3, 4, 5].filter(x => !n.pasos['bv' + x]).length : 0; return enSus30(n) && k && (k < 5 || n.dia <= 10); };
   if ((pv || av.length) && van().concat(porDecidir()).some(conBv)) pon('bienvenida:' + (bv.hasta || '') + av.length, 1, () => caso('medio', h('h3', {}, 'La bienvenida tiene datos vencidos'), '', [pv ? h('p', {}, 'El mensaje 3 ' + pv + '.') : null, av.length ? h('p', {}, (av.length === 1 ? 'Este archivo es' : 'Estos archivos son') + ' de una campaña anterior: ' + lista(av.map(x => minus(x.n) + ' (mensaje ' + x.dia + ')')) + '.') : null], [h('a', {class: 'boton', href: 'https://renaware-bienvenida.pages.dev', target: '_blank', rel: 'noopener'}, 'Abrir Bienvenida'), accion('Así está bien', () => visto('bienvenida:' + (bv.hasta || '') + av.length, mas(hoy, 14)))]));
   const sin = deLaSemana(l).filter(e => !e.nota && faltanMin(e) > 120);
@@ -433,7 +441,7 @@ function buscador(){
 async function preguntar(id, t){ const r = await rpc('me_preguntar', {p_persona: id, p_texto: t}); M.bandeja.push({id: r.id, p: id, t: 'pregunta', txt: t.trim(), de: 'nelson', en: r.en}); guardarM(); }
 function vistaBandeja(){
   const xs = casosDe(), nuevos = xs.filter(x => /^nuevo/.test(x.k)), otros = xs.filter(x => !/^nuevo/.test(x.k));
-  return [Facturas.chips('bandeja'), h('section', {class: 'seccion'}, h('h2', {}, xs.length ? 'Te toca decidir' : 'Nada por decidir'), otros.length ? h('ul', {class: 'lista'}, verMas('me-otros', otros.map(x => x.f()), 6)) : xs.length ? null : h('p', {class: 'apoyo'}, 'Los afiliados nuevos, las asistencias y las preguntas que no estén resueltas salen aquí.')),
+  return [Facturas.chips('bandeja'), delGrupo().vista(), h('section', {class: 'seccion'}, h('h2', {}, xs.length ? 'Te toca decidir' : 'Nada por decidir'), otros.length ? h('ul', {class: 'lista'}, verMas('me-otros', otros.map(x => x.f()), 6)) : xs.length ? null : h('p', {class: 'apoyo'}, 'Los afiliados nuevos, las asistencias y las preguntas que no estén resueltas salen aquí.')),
     nuevos.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Afiliados nuevos (' + nuevos.length + ')'), h('p', {class: 'apoyo'}, 'Va quien hace el negocio. A los demás no les sale ningún mensaje.'), h('ul', {class: 'lista'}, verMas('me-nuevos', nuevos.map(x => x.f()), 5))) : null,
     h('section', {class: 'seccion'}, h('h2', {}, 'Lo que preguntan'), h('p', {class: 'apoyo'}, 'Tus respuestas, listas para copiar. Lo que no está se anota y queda guardado para la próxima.'), buscador())];
 }
@@ -478,7 +486,7 @@ function hojaEvento(id){
   const ya = Object.keys(D.personas).filter(x => vinoA(x, e) && !inv.includes(x) && !todos.includes(x));
   return [cabHoja(e.t, mayus(conDia(e.f)) + ', ' + horaUi(e.h) + ' · ' + (zoom ? 'Zoom' : enOficinaE(e) ? 'Oficina' : e.lugar) + (e.quien ? ' · ' + e.quien : '')),
     e.activo ? null : h('p', {class: 'aviso-error'}, 'Está apagada en el horario: esta vez no hay.'),
-    faltanMin(e) > 0 ? [h('p', {class: 'apoyo chico'}, zoom ? 'El tema' : 'Qué haremos'), campoEvento(e, 'nota'), zoom ? [h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'El enlace' + (!e.enlace && enlaceDe(e) ? ' (si lo dejas vacío, va el de la última vez)' : '')), campoEvento(e, 'enlace')] : null] : null,
+    faltanMin(e) > 0 ? [h('p', {class: 'apoyo chico'}, zoom ? 'El tema' : 'Qué haremos'), campoEvento(e, 'nota'), zoom ? [h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'El enlace'), campoEvento(e, 'enlace')] : null] : null,
     puede ? [h('p', {class: 'cuenta-asistencia', role: 'status'}, cuenta), inv.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Invitados'), h('div', {class: 'filas'}, inv.map(fila))) : null,
       h('section', {class: 'seccion'}, h('h2', {}, inv.length ? 'Los demás' : 'Quiénes van'), h('div', {class: 'filas'}, ya.concat(todos.filter(x => !inv.includes(x) && (zoom || donde(x) !== 'zoom'))).map(fila))), h('section', {class: 'seccion'}, h('h2', {}, 'Alguien más'), c, h('div', {class: 'filas'}, extra)), error,
       h('div', {class: 'acciones', style: 'margin-top:18px'}, h('button', {class: 'boton fuerte', type: 'button', onclick: async ev => { const b = ev.currentTarget; b.disabled = true; try { await tomado(e); aviso.textContent = 'Asistencia lista.'; cerrarHoja(); pintar(); } catch (y) { b.disabled = false; error.textContent = mensajeError(y); } }}, 'Listo, ya la tomé'))]
@@ -530,7 +538,7 @@ function comoFue(i){                                        // de los que van: q
   return {ini, fin, n: ids.length, vendio: ids.filter(con), afilio: D.afil && D.afil[i] ? ids.filter(afil) : null, vino: fin >= M.cfg.desde ? ids.filter(vn) : null, resultado: ids.filter(id => con(id) || afil(id)), solo: ids.filter(id => !con(id) && !afil(id) && vn(id)), nada: ids.filter(id => !con(id) && !afil(id) && !vn(id))};
 }
 function vistaTablero(){
-  const pl = plan(), hoyN = pl.filter(m => m.d === M.hoy).length, casos = casosDe().length, tomar = porTomar().length, c = comoFue(D.ind), ids = van(), por = n => (n / (c.n || 1) * 100).toFixed(1) + '%', sig = pl.find(m => m.d > M.hoy);
+  const pl = plan(), hoyN = pl.filter(m => m.d === M.hoy).length, casos = casosDe().length, gr = delGrupo().tocan(), tomar = porTomar().length, c = comoFue(D.ind), ids = van(), por = n => (n / (c.n || 1) * 100).toFixed(1) + '%', sig = pl.find(m => m.d > M.hoy);
   const cuadro = (n, t, s, v, ancho) => h('a', {class: 'cuadro' + (ancho ? ' ancho' : ''), href: '#' + v}, h('strong', {class: 'num'}, n), h('span', {}, t), s ? h('small', {}, s) : null);
   const quienes = (cls, t, xs) => h('details', {class: 'bloque con-color'}, h('summary', {}, h('span', {}, h('i', {class: cls}), h('b', {}, t)), h('span', {class: 'cuantos'}, h('strong', {class: 'num'}, xs.length))), h('div', {class: 'resto suma'}, xs.length ? xs.map(id => h('button', {class: 'boton', type: 'button', onclick: () => abrirHoja('persona', id)}, nom(id))) : 'Nadie todavía.'));
   const sems = []; for (let l = M.lunes; l >= lunesDe(M.cfg.desde) && sems.length < 8; l = mas(l, -7)) sems.push(l);
@@ -538,7 +546,7 @@ function vistaTablero(){
   const nuevos = ids.map(id => [id, nuevo(id)]).filter(([, n]) => n && (enSus30(n) || n.estado === 'logro' && !n.botella)).sort((a, b) => a[1].vence < b[1].vence ? -1 : 1);
   const pers = [3, 2, 1, 0].map(i => D.ind - i).map(i => [i, comoFue(i)]);
   return [h('section', {class: 'seccion'}, h('h2', {}, 'Hoy'), h('div', {class: 'cuadros tres-c'},
-      cuadro(hoyN, hoyN === 1 ? 'mensaje por enviar' : 'mensajes por enviar', hoyN ? mayus(lista(ORDEN.map(t => [t, pl.filter(m => m.d === M.hoy && m.t === t).length]).filter(x => x[1]).map(([t, n]) => n + ' ' + DE_TIPO[t]))) + '.' : sig ? 'Lo siguiente, el ' + conDia(sig.d) : '', 'enviar', true), cuadro(casos, 'por decidir', '', 'bandeja'), cuadro(tomar, tomar === 1 ? 'asistencia por tomar' : 'asistencias por tomar', '', 'asistencia'))),
+      cuadro(hoyN, hoyN === 1 ? 'mensaje por enviar' : 'mensajes por enviar', hoyN ? mayus(lista(ORDEN.map(t => [t, pl.filter(m => m.d === M.hoy && m.t === t).length]).filter(x => x[1]).map(([t, n]) => n + ' ' + DE_TIPO[t]))) + '.' : sig ? 'Lo siguiente, el ' + conDia(sig.d) : '', 'enviar', true), cuadro(casos, 'por decidir', gr ? 'Y ' + plural(gr, 'mensaje', 'mensajes') + ' para el grupo.' : '', 'bandeja'), cuadro(tomar, tomar === 1 ? 'asistencia por tomar' : 'asistencias por tomar', '', 'asistencia'))),
     h('section', {class: 'seccion'}, h('h2', {}, 'Cómo va tu equipo'), h('p', {class: 'apoyo'}, 'De las ' + c.n + ' personas que van, en el ' + P(D.ind) + ' (hasta el ' + fecha(D.periodo.hasta) + ').'),
       h('div', {class: 'pila', role: 'img', 'aria-label': c.resultado.length + ' vendieron o afiliaron, ' + c.solo.length + ' solo vinieron y ' + c.nada.length + ' todavía nada'}, c.resultado.length ? h('span', {class: 's-entregado', style: 'width:' + por(c.resultado.length)}) : null, c.solo.length ? h('span', {class: 's-camino', style: 'width:' + por(c.solo.length)}) : null),
       quienes('s-entregado', 'Vendieron o afiliaron', c.resultado), quienes('s-camino', 'Solo vinieron', c.solo), quienes('s-nada', 'Todavía nada', c.nada),
@@ -551,14 +559,15 @@ function vistaTablero(){
 }
 
 /* ---------- arranque y avisos ---------- */
-function cuentas(){ if (!M || !D) return {}; try { return {enviar: plan().filter(m => m.d === M.hoy && !envioDe(m)).length, bandeja: casosDe().length, asistencia: porTomar().length}; } catch (e) { return {}; } }
+const delGrupo = () => { try { return Grupo; } catch (e) { return {cargar: async () => {}, vista: () => null, tocan: () => 0}; } };            // grupo.js: si no cargó, lo demás sigue
+function cuentas(){ if (!M || !D) return {}; try { return {enviar: plan().filter(m => m.d === M.hoy && !envioDe(m)).length, bandeja: casosDe().length + delGrupo().tocan(), asistencia: porTomar().length}; } catch (e) { return {}; } }
 function contar(){ const c = cuentas(); document.querySelectorAll('.pestanas [data-cuenta]').forEach(x => { const n = c[x.dataset.cuenta] || 0; x.textContent = n || ''; x.classList.toggle('oculto', !n); }); }
 function repinta(){ if (!D || !M && !falla) return; if (Motor.vistas[ruta().v] && !app.querySelector('.bloque[open] .resto')) pintar(); else contar(); }       // no le cierra el mensaje que está leyendo
 async function cargar(forzar){
   if (pidiendo) return; pidiendo = true;
-  const facturas = Facturas.cargar();                                                                          // si falla, el motor sigue sin esa parte
+  const partes = Promise.all([Facturas.cargar(), delGrupo().cargar()]);                                        // si fallan, el motor sigue sin esa parte
   if (!M && !forzar) { M = leer(K_M, sessionStorage); if (M) repinta(); }
-  try { const x = await rpc('me_datos'); await facturas; M = x; falla = ''; reglas = null; pideReglas = null; guardarM(); } catch (e) { falla = e.status === 401 ? '' : mensajeError(e); }
+  try { const x = await rpc('me_datos'); await partes; M = x; falla = ''; reglas = null; pideReglas = null; guardarM(); } catch (e) { falla = e.status === 401 ? '' : mensajeError(e); }
   pidiendo = false;
   if (D) { if (forzar && Motor.vistas[ruta().v]) pintar(); else repinta(); if (ruta().hoja && ['persona', 'evento'].includes(ruta().hoja.tipo)) pintarHoja(); }
 }
@@ -566,7 +575,8 @@ const conDatos = f => () => M ? [falla ? h('p', {class: 'aviso-error', role: 'al
 return {
   vistas: {tablero: conDatos(vistaTablero), enviar: conDatos(vistaEnviar), bandeja: conDatos(vistaBandeja), asistencia: conDatos(vistaAsistencia), equipo: conDatos(vistaEquipo),
     facturas: conDatos(() => [Facturas.chips('facturas'), Facturas.vistas.facturas()]), declaraciones: conDatos(() => [Facturas.chips('declaraciones'), Facturas.vistas.declaraciones()])},
-  util: {get M(){ return M; }, numero, donde, mas, sem, lunesDe, enLima, diaUi, cuandoEs, saluda, deTu, dentro, van, accion, caso, visto, oculto, filaEnvio, contar, porDecidir: () => casosDe().length},
+  util: {get M(){ return M; }, numero, donde, mas, sem, lunesDe, enLima, diaUi, cuandoEs, saluda, deTu, dentro, van, accion, caso, visto, oculto, filaEnvio, contar, porDecidir: () => casosDe().length + delGrupo().tocan(),
+    evento, horaUi, aLas, notaDe, lugarTxt, enOficinaE, campoEvento, alto, enIphone, enTelefono, compartible, compartir},
   cargar, contar, cuentas, enFicha, hojaEvento, reporteEnviado, plan, armar,
   /* ¿Va en el motor? null mientras no se sabe. En pausa: tampoco se la nombra en el mensaje de otros */
   va: id => M ? dentro(id) : null, enPausa: id => !!M && (me(id) || {}).e === 'pausa',

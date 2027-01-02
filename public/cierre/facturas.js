@@ -4,7 +4,7 @@
    Las frases de la primera vez son las que Nelson aprobó en diciembre de 2026: [a|b] es «tú» o «usted». Si esto no carga, el motor sigue igual. */
 'use strict';
 const Facturas = (() => {
-const U = Motor.util, K_F = 'rw_cierre_facturas', PORTAL = 'https://renaware-facturacion.pages.dev', CHIPS = [['bandeja', 'Por decidir'], ['facturas', 'Facturas'], ['declaraciones', 'Declaraciones']];
+const U = Motor.util, K_F = 'rw_cierre_facturas', PORTAL = 'https://renaware-facturacion.pages.dev', CHIPS = [['bandeja', 'Pendientes'], ['facturas', 'Facturas'], ['declaraciones', 'Declaraciones']];
 let F = null, falla = '', recien = null;
 
 /* ---------- qué tiene cada quien ---------- */
@@ -340,7 +340,7 @@ function casos(pon){
   if (ns.length) pon('facturar', -1, () => U.caso('alto', h('h3', {}, 'Por facturar nosotros'), plural(ns.reduce((s, id) => s + pend(id).length, 0), 'factura', 'facturas'), h('ul', {class: 'renglones'}, ns.map(id => h('li', {}, h('span', {}, btnPersona(id), h('small', {class: 'apoyo'}, mayus(semanas(pend(id))))), h('span', {class: 'num'}, soles(suma(pend(id))))))), [h('a', {class: 'boton fuerte', href: '#facturas'}, 'Facturar')]));
   if (espera() && h0 > (C.llega || U.mas(C.hasta, 9))) {                // antes de ese día no hay nada que decidir: lo dice Enviar
     const n = enEspera();
-    pon('fpd:' + (C.n + 1), 1, () => U.caso('medio', h('h3', {}, 'Falta el PDF de ' + manda()), 'semana ' + semCuadro(C.n + 1), [h('p', {}, (C.llega ? 'Debía llegar el ' + conDia(C.llega) + '. ' : '') + 'Sin él no sé quién ya facturó ni si hay comisiones nuevas' + (n ? ', y ' + plural(n, 'mensaje espera', 'mensajes esperan') + ' por eso' : '') + '.'), h('p', {class: 'apoyo chico'}, 'El último cargado es el de la semana ' + semCuadro(C.n) + '. Cuando llegue al correo, dile a Claude que lo cargue.')],
+    pon('fpd:' + (C.n + 1), 1, () => U.caso('medio', h('h3', {}, 'Falta el PDF de ' + manda()), 'semana ' + semCuadro(C.n + 1), [h('p', {}, (C.llega ? 'Debía llegar el ' + conDia(C.llega) + '. ' : '') + 'Sin él no sé quién ya facturó ni si hay comisiones nuevas' + (n ? ', y ' + plural(n, 'mensaje espera', 'mensajes esperan') + ' por eso' : '') + '.'), h('p', {class: 'apoyo chico'}, 'El último cargado es el de la semana ' + semCuadro(C.n) + '. Claude lo busca en tu correo y lo carga solo. Si ya te llegó, pídele que lo cargue ahora.')],
       [n ? U.accion('Que salgan igual', () => U.visto('igual:' + C.n, U.mas(h0, 6))) : null, U.accion('Todavía no llega', () => U.visto('fpd:' + (C.n + 1), U.mas(h0, 1)))]));
   }
   const sg = (F.siguen || []).filter(x => D.personas[x[0]]);            // emitidas que Rena Ware no procesó: si no les llegó el PDF, no la pagan

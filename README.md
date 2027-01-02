@@ -29,6 +29,8 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
   rankings, la ficha que contesta por cada persona, y los reportes de cierre y parcial con el mensaje de cada una. Ver más abajo.
 - `public/cierre/motor.js` — las otras cinco secciones: **Tablero**, **Enviar**, **Bandeja**, **Asistencia** y **Equipo**. Ver más abajo.
 - `public/cierre/facturas.js` — las comisiones por facturar y las declaraciones del equipo, dentro del motor. Ver más abajo.
+- `public/cierre/grupo.js` — lo que va al grupo de WhatsApp del equipo, dentro de la Bandeja, y `public/cierre/laminas.js`, que dibuja sus imágenes
+  (invitaciones, TOP 10, ganadores) con las tipografías de `public/cierre/fuentes/`. Ver más abajo.
 - `public/cierre/bienvenida.js` — copia de `supabase/functions/wa-auto/reglas.js` del repositorio `renaware-bienvenida`: los
   textos de la bienvenida. No se edita aquí: si cambian allá, se vuelve a copiar.
 - `public/cierre/lector.js` — lee el back office de Rena Ware desde un navegador que corre scripts. Solo lee. Ver más abajo.
@@ -54,7 +56,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 201 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 228 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -329,11 +331,32 @@ prefijo `me_`; la página es `motor.js`, que usa las piezas de `index.html` y se
 - **Enviar.** Cada texto es un borrador en la voz de Nelson, en tú o en usted. «Ya se lo envié» lo anota (`me_enviar`) en los avisos
   del cierre y, si corresponde, en Nivel Cero y Bienvenida; si lo cambió, queda guardado cómo estaba (`me_borrador`) para aprender.
   Nada sale solo. Un mensaje por persona y clave («oficina:2027-01-04» es la invitación de esa semana).
+- **El enlace del Zoom** es de cada fecha (`hor_eventos.enlace`): puede cambiar de una semana a otra, así que el de la vez pasada solo se
+  propone («Usar el mismo»). Con un dato por completar, «[falta el enlace]» o «[código]», no se abre WhatsApp.
+- **Compartir un archivo** (`compartir` en `motor.js`): en Android va con su texto; en iPhone va solo y el texto queda copiado, porque
+  juntos WhatsApp deja fuera uno de los dos.
 - **Bandeja.** Lo que se calcula (afiliados nuevos, asistencias sin tomar, enlace del Zoom, qué haremos en la semana, de dónde es y
   cómo se le habla, códigos perdidos, pausas por revisar, la bienvenida con datos vencidos) y lo que se anota (`me_bandeja`). Las
   respuestas a lo que más preguntan (`me_respuestas`) viven en la base, no en este repositorio.
 - **Asistencia.** La de un nuevo en la oficina se guarda en `n0_asistencias`; la de los demás y la del Zoom, en `me_asistencias`.
 - Las reglas (desde cuándo, qué Zoom, cuántos días) están en `ci_reglas`, fila `motor`.
+
+### Lo que va al grupo, dentro de la Bandeja
+
+Pedido de Nelson (01/01/2027): que en la Bandeja salga cada mensaje al grupo cuando toca enviarlo. SQL en `sql/20270102_equipo_04_grupo.sql`; la
+página es `grupo.js` (se carga después de `motor.js`; si falla, el motor sigue igual sin esta parte).
+
+- **Cuándo toca lo decide la base** (`me__grupo`), y lo usan la página (`me_grupo_datos`) y «Hoy» de la plataforma (`me__pendientes`). Cada actividad del
+  horario se avisa la tarde anterior; si es un Zoom de la tarde o de la noche, esa misma mañana; si es lunes, desde el domingo. Sigue a la vista hasta que
+  empieza, y el texto pasa solo de «mañana» a «hoy». Campo y módulos entran igual, si están en el horario. El último día del puntaje adicional sale de
+  `ci_reglas`, fila `puntos_extra`: el miércoles de la primera semana de cada período. El ranking y los ganadores, desde que existe el reporte de cierre y
+  por cinco días.
+- **Los textos** van en la voz de Nelson para el grupo, con dos o tres versiones por actividad que se turnan cada semana. Saludan una vez por la mañana, una
+  por la tarde y una por la noche. Si adelanta uno, está escrito para el momento en que sale.
+- **Las imágenes** se dibujan en el teléfono (`laminas.js`), con el estilo de las piezas que aprobó para sus estados. Si en Entrenamientos hay un volante de esa
+  actividad (documento `flyer-AAAA-MM-DD-HHMM`), va ese. En el ranking, quienes empatan llevan el mismo puesto; él no sale ni en el ranking ni entre los ganadores.
+  Los nombres del back office vienen sin tildes: `CON_TILDE`, en `index.html`, pone las de los apellidos más comunes.
+- «Ya lo envié» y «No va esta vez» quedan en `me_grupo`, con el texto que se mandó y cómo estaba antes de que lo cambiara. Nada sale solo.
 
 ### Facturas y declaraciones, dentro del motor
 
