@@ -54,7 +54,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 195 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 197 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -351,6 +351,8 @@ Pedido de Nelson (01/01/2027). La página es `facturas.js` (se carga después de
 - **Las que emitimos nosotros** salen primero en la Bandeja y, con lo que hay que copiar, en Bandeja › Facturas. «Ya la emití» pone la misma
   marca que Facturación (`me_factura_emitida`) y recién ahí sale su mensaje, con los días en que le pagan según el día de emisión
   (`deposito` en la regla). Después de ese plazo ya no sale.
+- **Emitidas y sin pagar.** Si una factura emitida hace más de una semana sigue en el último cuadro de Rena Ware, la Bandeja lo avisa con el
+  correo listo para preguntar: puede que no les haya llegado el PDF. «Ya las pagaron» (`me_factura_pagada`) llena `cobrada_en`.
 - **Declaraciones.** La del mes, una semana antes de su fecha y la víspera, a quien tiene RUC, también si no facturó. La anual, a todo el que
   facturó ese año, aunque no esté en el motor o haya dado de baja su RUC. La fecha sale del último dígito del RUC o, si no está
   cargado, del que le toca por su DNI (`me__ruc`). «Ya declaró» sin fecha se guarda como avisado y sin constancia: no se inventa el día.

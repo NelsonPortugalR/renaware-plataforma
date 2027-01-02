@@ -77,6 +77,9 @@ begin
     'cliente', (select jsonb_build_object('n', initcap(lower(r.razon_social)), 'ruc', r.ruc, 'correo', r.correo_facturacion) from fact_receptores r where r.activo and r.razon_social ilike 'rena ware%' limit 1),
     'videos', coalesce((select jsonb_object_agg(k.key, jsonb_build_object('nombre', r.titulo, 'ruta', r.ruta, 'tipo', r.tipo, 'content_type', r.content_type)) from jsonb_each_text(coalesce(cfg -> 'videos', '{}')) k join ent_recursos r on r.id = k.value::uuid and not r.borrado), '{}'),
     'familia', coalesce((select jsonb_agg(jsonb_build_array(e.id, f.etiqueta_semana, f.neto) order by e.nombre, f.periodo_ind, f.semana) from fact_facturas f join eq_personas e on e.id = f.persona_id and not e.es_raiz where f.estado = 'borrador' and exists (select 1 from fact_emisores q where q.persona_id = e.id and q.relacion = 'propio')), '[]'),
+    -- ya emitidas hace más de una semana y Rena Ware las sigue mostrando pendientes: quizá no les llegó el PDF. En la foto, la semana va corrida (1/2027 es la 53)
+    'siguen', coalesce((select jsonb_agg(jsonb_build_array(f.persona_id, f.id, f.etiqueta_semana, f.neto, f.fecha_emision, f.serie || '-' || f.numero) order by f.fecha_emision, f.periodo_ind, f.semana) from fact_facturas f join eq_personas e on e.id = f.persona_id and not e.es_raiz join fact_config c on c.id = 'vigente'
+      where f.origen = 'fpd' and f.estado in ('emitida', 'enviada') and not f.fecha_estimada and f.cobrada_en is null and f.fecha_emision <= c.aurora_hasta - 7 and exists (select 1 from fact_fpd_snapshot s where s.reporte = c.aurora_reporte and s.cod = f.codigo_asesor and s.sem = f.periodo_ind * 2 + f.semana)), '[]'),
     'p', coalesce((with
       pend as (select f.persona_id id, jsonb_agg(jsonb_build_array(f.id, f.etiqueta_semana, f.neto, f.total, coalesce(f.detraccion, 0), f.descripcion, v.n, v.en, v.q) order by f.periodo_ind, f.semana) l from fact_facturas f
                  left join lateral (select count(*) n, max(e.en) en, (array_agg(e.datos -> 'f' ->> f.id::text order by e.en desc))[1] q from me_envios e where e.tipo = 'factura' and e.estado = 'enviado' and e.anulado_en is null and e.datos -> 'f' ? f.id::text) v on true
@@ -142,6 +145,16 @@ begin
   return jsonb_build_object('ok', true, 'n', n);
 end $function$;
 
+-- «Ya le pagaron»: para dejar de preguntar por una factura que Rena Ware seguía mostrando pendiente
+create or replace function me_factura_pagada(p_ids uuid[]) returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare n int;
+begin
+  if not tiene_rol('admin') then raise exception 'Solo el administrador puede marcar una factura.'; end if;
+  update fact_facturas f set cobrada_en = now(), actualizado_en = now() where f.id = any(p_ids) and f.estado in ('emitida', 'enviada') and f.cobrada_en is null;
+  get diagnostics n = row_count;
+  return jsonb_build_object('ok', true, 'n', n);
+end $function$;
+
 -- «Ya declaró». Si se sabe el día, va el día; si no, queda como avisado y sin constancia: nunca se inventa la fecha.
 create or replace function me_declaro(p_persona uuid, p_tipo text, p_anio int, p_mes int default null, p_fecha date default null, p_si boolean default true) returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 declare d fact_declaraciones; r text;
@@ -175,7 +188,7 @@ begin
 end $function$;
 
 do $$ declare f record; begin
-  for f in select p.oid::regprocedure::text firma, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('me__ruc', 'me_facturas', 'me_facturacion_guardar', 'me_factura_emitida', 'me_factura_deshacer', 'me_declaro', 'me_enviar_datos') loop
+  for f in select p.oid::regprocedure::text firma, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('me__ruc', 'me_facturas', 'me_facturacion_guardar', 'me_factura_emitida', 'me_factura_deshacer', 'me_factura_pagada', 'me_declaro', 'me_enviar_datos') loop
     execute 'revoke all on function ' || f.firma || ' from public, anon, authenticated';
     if f.proname not like 'me\_\_%' then execute 'grant execute on function ' || f.firma || ' to authenticated'; end if;
   end loop;
