@@ -139,7 +139,8 @@ def datos(rol):
             if m['id'] == 'm1': m['lecciones'].append(lec('l8', 'Listas de precios y promociones', None, [enlace('r20', 'Precios y promociones', 'https://renaware-peru.nelson1614.workers.dev'), enlace('r21', 'Listas y fotos', SITIO + '/asesores/#listas')]))
             if m['id'] == 'm2': m['lecciones'].append(lec('l9', 'Redes sociales', 'Fotos y videos listos para tus estados.', [enlace('r22', 'Fotos y videos del día', SITIO + '/asesores/#estados')]))
             if m['id'] == 'm5': m['lecciones'].append(lec('l10', 'Repuestos: cartuchos y piezas', 'De cada filtro de agua y de la botella filtrante.', [enlace('r23', 'Repuestos con foto y precio', SITIO + '/asesores/#repuestos=Filtros%20de%20agua')]))
-            if m['id'] == 'm3': m['lecciones'] += [lec('l11', 'Repuestos: asas y perillas', 'Cuál le toca a cada olla.', [enlace('r24', 'Repuestos con foto y precio', SITIO + '/asesores/#repuestos=Asas%20y%20perillas')]),
+            if m['id'] == 'm3': m['lecciones'] += [lec('l11', 'Repuestos: asas y perillas', 'Cuál le toca a cada olla.', [enlace('r24', 'Repuestos con foto y precio', SITIO + '/asesores/#repuestos=Asas%20y%20perillas'),
+                                                       {'id': 'r26', 'tipo': 'video', 'titulo': 'Qué asa o perilla necesita tu cliente', 'ruta': 't9/asas.mp4', 'archivo': 'asas.mp4', 'bytes': 8024382, 'content_type': 'video/mp4', 'paginas': None, 'portada': 't9/portada.jpg', 'url': None, 'orden': 2, 'activo': True}]),
                                                    lec('l12', 'Reparaciones: soldadura y pulido', None, [enlace('r25', 'Reparaciones con su precio', SITIO + '/asesores/#servicios=Soldadura,Pulido')])]
     if TRES['hay']: base['modulos'] = en_niveles(base['modulos'])
     if rol != 'admin':   # la función real no manda lo oculto al asesor
@@ -853,6 +854,7 @@ with sync_playwright() as pw:
     ctx, p = telefono('#repuestos=Asas%20y%20perillas')
     t = limpio(texto(p))
     ok(p.locator('h1').inner_text() == 'Repuestos: asas y perillas' and p.url.endswith('leccion=l11') and p.locator('.aviso').inner_text() == 'Para el asa, mira el soporte soldado en la olla.' and 'Asas\n2 piezas' in t and 'Perillas\n1 pieza' in t, 'Un solo equipo se ordena por tipo de pieza, con cómo reconocerla; y …/asesores/#repuestos=… abre esa lección')
+    ok(t.index('Video') < t.index('Qué asa o perilla necesita tu cliente') < t.index('Para el asa, mira el soporte') < t.index('Asas\n2 piezas') and p.locator('.recurso').count() == 1 and p.evaluate("document.querySelector('.recurso').getBoundingClientRect().bottom < innerHeight"), 'Si la lección trae un video, va antes de la lista y se ve sin bajar')
     p.click('summary:has-text("Asas")'); p.wait_for_timeout(300)
     ok('Asa pequeña\nSoporte moderno, ollas de 1 a 6 L\nS/ 24 · cód. 30107' in limpio(texto(p)), 'El detalle de cada pieza va en su propia línea')
     ctx.close()

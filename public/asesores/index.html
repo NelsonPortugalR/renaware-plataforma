@@ -981,12 +981,16 @@ function vistaLeccion(l){
   const grupos = ['guia', 'video', 'libro', 'enlace'].map(t => [t, rs.filter(r => r.tipo === t && !leccionEnTarjetas(r) && !seDibujaAqui(r))]).filter(g => g[1].length);
   enTarjetas.forEach(r => out.push(tarjetaRecurso(r, l)));
   if (estados.length) out.push(...vistaEstados(l));
-  aqui.forEach(r => { const c = catalogoDe(r); if (c) out.push(vistaCatalogo(l, c)); });
-  if (!grupos.length && !enTarjetas.length && !aqui.length) out.push(h('p', {class: 'aviso', style: 'margin-top:16px'}, oficina() ? 'Esta lección no tiene materiales. Sube la guía en PDF o agrega un video o un libro.' : 'El material de esta lección está en preparación.'));
-  grupos.forEach(([t, lista]) => {
+  const pintarGrupo = ([t, lista]) => {
     out.push(h('h2', {}, t === 'guia' ? 'Guía' : t === 'video' ? (lista.length > 1 ? 'Videos' : 'Video') : t === 'libro' ? (lista.length > 1 ? 'Libros' : 'Libro') : 'Enlaces'));
     lista.forEach(r => out.push(tarjetaRecurso(r, l)));
-  });
+  };
+  // El video que enseña a reconocer la pieza va antes de la lista: después de ella quedaba en la segunda pantalla del celular.
+  const primero = aqui.some(catalogoDe) ? grupos.filter(g => g[0] === 'video') : [];
+  primero.forEach(pintarGrupo);
+  aqui.forEach(r => { const c = catalogoDe(r); if (c) out.push(vistaCatalogo(l, c)); });
+  if (!grupos.length && !enTarjetas.length && !aqui.length) out.push(h('p', {class: 'aviso', style: 'margin-top:16px'}, oficina() ? 'Esta lección no tiene materiales. Sube la guía en PDF o agrega un video o un libro.' : 'El material de esta lección está en preparación.'));
+  grupos.filter(g => !primero.includes(g)).forEach(pintarGrupo);
   if (edita()) aqui.forEach((r, i) => out.push(i ? null : h('h2', {}, 'El material de esta lección'), tarjetaRecurso(r, l)));
   if (!oficina()) {
     const hecho = l.progreso === 'completado';

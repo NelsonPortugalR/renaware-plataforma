@@ -635,7 +635,8 @@ con traspaso, o con `#oficina` y la clave).
   su precio, cambia aquí. Va plegado por modelo, con la foto del equipo para reconocerlo (uno abierto a la vez); si es
   un solo equipo, por tipo de pieza. La lección lo muestra porque su material es un enlace a
   `…/asesores/#repuestos=<familia o grupo>` o `…/asesores/#servicios=<secciones,separadas,por comas>` (`catalogoDe`),
-  con los nombres de `cot_grupos`; esa dirección también abre la lección directamente.
+  con los nombres de `cot_grupos`; esa dirección también abre la lección directamente. Si además trae un video, va
+  antes de la lista de piezas (1/1/2027).
 - **Listas**: la base de documentos por categoría (listas de precios, repuestos
   y servicios, concursos y programas). Cada documento tiene una `clave` estable
   (p. ej. `lista-promo-cliente`) para que otros sistemas jalen el vigente, y
