@@ -58,7 +58,8 @@ const evento = id => M.eventos.find(e => e.id === id);
 const deLaSemana = (l, zoom) => M.eventos.filter(e => e.activo && (e.modo === 'zoom') === !!zoom && lunesDe(e.f) === l).sort((a, b) => (a.f + a.h < b.f + b.h ? -1 : 1));
 const zoomDe = l => deLaSemana(l, true).find(e => sem(e.f) === M.cfg.zoom.dia && e.h === M.cfg.zoom.hora);
 const enlaceAntes = e => (M.eventos.filter(x => x.enlace && x.id !== e.id && x.t === e.t && x.h === e.h && sem(x.f) === sem(e.f) && x.f < e.f).sort((a, b) => a.f < b.f ? 1 : -1)[0] || {}).enlace || '';     // el último que se usó en ese Zoom: puede cambiar de una semana a otra, así que solo se propone
-const enOficinaE = e => !e.lugar || /oficina|cayma/i.test(e.lugar);
+const FUERA = /campo|m[oó]dulo/i;                                                                                // campo y módulos no son en la oficina, aunque todavía no digan dónde
+const enOficinaE = e => e.lugar ? /oficina|cayma 628/i.test(e.lugar) : !FUERA.test(e.t);
 const queHay = e => (QUE.find(([r]) => r.test(e.t)) || [0, 'tenemos ' + minus(e.t)])[1];
 const elEvento = e => e.modo === 'zoom' ? 'el Zoom' : (QUE.find(([r]) => r.test(e.t)) || [0, 0, minus(e.t)])[2];
 const numero = id => Number(id.replace(/\D/g, '').slice(-7) || 0);
@@ -154,14 +155,15 @@ function motivo(id, f){                                    // para qué le sirve
   return {ey: 'cómo [completas tu|completa su] Empiece Ya', ascenso: 'cómo [logras tu|logra su] ascenso', gracia: 'cómo [calificas|califica] este periodo', cargo: 'cómo [calificas|califica] este periodo', lider: 'cómo crece [tu|su] equipo', desactivar: 'cómo [mantienes tu|mantiene su] código', viaje: 'cómo [avanzas|avanza] hacia [tu|su] viaje'}[a.t] || '';
 }
 const notaDe = e => { const t = e.nota ? minus(e.nota.trim().replace(/[.\s]+$/, '')) : ''; return t ? ', ' + (e.modo === 'zoom' && !/^\S+[aei]mos\b/.test(t) ? 'veremos ' : '') + t : ''; };      // «prepararemos…», «veremos cómo…»
-const lugarTxt = e => enOficinaE(e) ? 'en la oficina' : 'en ' + e.lugar.replace(/^en /i, '');
+const lugarTxt = e => enOficinaE(e) ? 'en la oficina' : e.lugar ? 'en ' + e.lugar.replace(/^en /i, '') : '';
+const enLugar = e => lugarTxt(e) && ' ' + lugarTxt(e);
 const invitados = e => /charla/i.test(e.t) ? ', [puedes|puede] venir con [tus|sus] invitados' : '';
 const vino = id => { const v = visitas(id)[0], d = v && entre(v[0], M.hoy); return v && d > 0 && d <= 8 ? 'Qué bueno que [viniste|vino] el ' + DIAS[sem(v[0])] + '! ' : ''; };
 function aLaOficina(m){
   const id = m.p, e = m.ev, c = cuandoEs(e.f), v = (numero(id) + dia(e.f).getDate()) % 3, te = '[te|' + lo(id) + '] esperamos', mo = motivo(id, e.f);
-  const t = [mayus(c) + ' ' + aLas(e.h) + ' ' + queHay(e) + ' ' + lugarTxt(e) + notaDe(e) + invitados(e) + ', ' + te + (mo ? ', así vemos ' + mo : ''),
-    '[Te|' + mayus(lo(id)) + '] esperamos ' + c + ' ' + aLas(e.h) + ' ' + lugarTxt(e) + ', ' + queHay(e) + notaDe(e) + invitados(e) + (mo ? ', y de paso vemos ' + mo : ''),
-    'Nos vemos ' + c + ' ' + aLas(e.h) + ' ' + lugarTxt(e) + ', ' + queHay(e) + notaDe(e) + invitados(e) + (mo ? ', así vemos ' + mo : '')][v];
+  const t = [mayus(c) + ' ' + aLas(e.h) + ' ' + queHay(e) + enLugar(e) + notaDe(e) + invitados(e) + ', ' + te + (mo ? ', así vemos ' + mo : ''),
+    '[Te|' + mayus(lo(id)) + '] esperamos ' + c + ' ' + aLas(e.h) + enLugar(e) + ', ' + queHay(e) + notaDe(e) + invitados(e) + (mo ? ', y de paso vemos ' + mo : ''),
+    'Nos vemos ' + c + ' ' + aLas(e.h) + enLugar(e) + ', ' + queHay(e) + notaDe(e) + invitados(e) + (mo ? ', así vemos ' + mo : '')][v];
   return [saluda(id) + '\n' + vino(id) + t + '\n\n' + FINAL[v]];
 }
 /* Cuánto lleva y cuánto le falta en su Empiece Ya */
@@ -173,9 +175,9 @@ function avanceEy(id){
 }
 function aSuClase(m){
   const id = m.p, e = m.ev, n = nuevo(id), f = 5 - n.clases, ey = avanceEy(id), te = '[Te|' + mayus(lo(id)) + '] esperamos ';
-  const otras = deLaSemana(lunesDe(e.f)).filter(x => x.asis && x.id !== e.id && x.f <= n.vence && faltanMin(x) > 120 && x.f + x.h > e.f + e.h).slice(0, 2).map(x => 'el ' + diaUi(x.f) + ' ' + aLas(x.h) + (enOficinaE(x) ? '' : ' ' + lugarTxt(x)));
+  const otras = deLaSemana(lunesDe(e.f)).filter(x => x.asis && x.id !== e.id && x.f <= n.vence && faltanMin(x) > 120 && x.f + x.h > e.f + e.h).slice(0, 2).map(x => 'el ' + diaUi(x.f) + ' ' + aLas(x.h) + (enOficinaE(x) ? '' : enLugar(x)));
   const cuenta = !n.clases ? 'Con 5 clases hasta el ' + fecha(n.vence) + ' y [tu|su] test [ganas tu|gana su] botella de acero!' : 'Ya [llevas|lleva] ' + n.clases + ' de 5 clases! ' + (f <= 2 ? 'Solo [te|le] ' + (f === 1 ? 'falta 1' : 'faltan 2') + ' y [tu|su] test para ganar' : 'Con ' + f + ' más y [tu|su] test [ganas|gana]') + ' [tu|su] botella de acero, [tienes|tiene] hasta el ' + fecha(n.vence);
-  const B = [saluda(id) + '\n' + cuenta + '\n\n' + te + cuandoEs(e.f) + ' ' + aLas(e.h) + ' ' + lugarTxt(e) + ', ' + queHay(e) + notaDe(e) + (otras.length ? (otras.length > 1 ? '. También cuentan ' : '. También cuenta ') + lista(otras) : '')];
+  const B = [saluda(id) + '\n' + cuenta + '\n\n' + te + cuandoEs(e.f) + ' ' + aLas(e.h) + enLugar(e) + ', ' + queHay(e) + notaDe(e) + (otras.length ? (otras.length > 1 ? '. También cuentan ' : '. También cuenta ') + lista(otras) : '')];
   if (ey) B.push(ey + '\n\nVale la pena! [Me avisas|Me avisa] cualquier cosa 💪🏼'); else B[0] += '\n\n' + FINAL[0];
   return B;
 }
@@ -194,7 +196,7 @@ function deSuTest(m){
 }
 function delCambio(m){
   const e = m.ev, id = m.p, otro = e.modo === 'zoom' ? null : eventoPara(id, lunesDe(e.f)) || eventoPara(id, mas(lunesDe(e.f), 7));
-  return [saluda(id) + '\n' + mayus(cuandoEs(e.f)) + ' no tendremos ' + elEvento(e) + (otro ? ', [te|' + lo(id) + '] esperamos ' + cuandoEs(otro.f) + ' ' + aLas(otro.h) + ' ' + lugarTxt(otro) : ', [te|le] aviso la nueva fecha') + '\n\n[Disculpa|Disculpe] por el cambio 🙏🏻'];
+  return [saluda(id) + '\n' + mayus(cuandoEs(e.f)) + ' no tendremos ' + elEvento(e) + (otro ? ', [te|' + lo(id) + '] esperamos ' + cuandoEs(otro.f) + ' ' + aLas(otro.h) + enLugar(otro) : ', [te|le] aviso la nueva fecha') + '\n\n[Disculpa|Disculpe] por el cambio 🙏🏻'];
 }
 /* A quien la afilió, para saber si hará el negocio */
 function aSuAsesora(s, ids){
@@ -340,7 +342,7 @@ function campoEvento(e, que){
 function grupoEnvio(ms, i){
   const m = ms[0], e = m.ev, t = m.t, pend = ms.filter(x => !envioDe(x)).length;
   const cab = t === 'oficina' ? 'A la oficina, ' + diaUi(e.f) : t === 'zoom' ? 'Al Zoom del ' + diaUi(e.f) : t === 'reporte' ? tituloRep(m.rep) : TIPOS[t];
-  const sub = t === 'oficina' ? punto(e.t + ', ' + horaUi(e.h) + (enOficinaE(e) ? '' : ', ' + e.lugar)) : t === 'zoom' ? punto(horaUi(e.h) + (e.quien ? ', con ' + e.quien : '')) : t === 'bv' ? 'Uno al día, con sus archivos.' : t === 'clases' ? 'En sus primeros 30 días: cuántas clases lleva, su botella y su Empiece Ya.' : t === 'reporte' ? 'Lo que le falta a cada uno, con lo último del ' + (m.rep.tipo === 'parcial' ? 'tablero' : 'cierre') + '.' : t === 'cambio' ? 'Ya los habías invitado.' : t === 'factura' ? 'La primera vez, cómo sacar su RUC; si ya facturó, su descripción. Si no factura, vuelve a salir la otra semana.' : t === 'declara' ? 'Una semana antes de su fecha y la víspera.' : '';
+  const sub = t === 'oficina' ? punto(e.t + ', ' + horaUi(e.h) + (enOficinaE(e) || !e.lugar ? '' : ', ' + e.lugar)) : t === 'zoom' ? punto(horaUi(e.h) + (e.quien ? ', con ' + e.quien : '')) : t === 'bv' ? 'Uno al día, con sus archivos.' : t === 'clases' ? 'En sus primeros 30 días: cuántas clases lleva, su botella y su Empiece Ya.' : t === 'reporte' ? 'Lo que le falta a cada uno, con lo último del ' + (m.rep.tipo === 'parcial' ? 'tablero' : 'cierre') + '.' : t === 'cambio' ? 'Ya los habías invitado.' : t === 'factura' ? 'La primera vez, cómo sacar su RUC; si ya facturó, su descripción. Si no factura, vuelve a salir la otra semana.' : t === 'declara' ? 'Una semana antes de su fecha y la víspera.' : '';
   const nota = t === 'oficina' ? h('details', {class: 'ajuste', open: null}, h('summary', {}, e.nota ? 'Qué haremos: ' + e.nota : 'Agregar qué haremos'), campoEvento(e, 'nota')) : t === 'zoom' ? [e.enlace ? null : h('div', {class: 'aviso-error'}, h('p', {}, 'Falta el enlace de este Zoom.'), campoEvento(e, 'enlace')), h('details', {class: 'ajuste'}, h('summary', {}, e.nota ? 'El tema: ' + e.nota : 'Agregar el tema'), campoEvento(e, 'nota'))] : null;
   return h('details', {class: 'grupo', open: !i}, h('summary', {}, h('h3', {}, cab), h('span', {class: 'faltan-grupo num'}, pend)), sub ? h('p', {class: 'apoyo chico'}, sub) : null, nota, ms.map(x => filaEnvio(x)), pend > 3 ? ninguno(ms) : null);
 }
@@ -397,6 +399,18 @@ function casoNuevo(id){
     p.trato ? null : elige('Le hablas de', [['tú', 'Tú'], ['usted', 'Usted']], trato), elige((esM(id) ? 'Lo' : 'La') + ' invitas a', [['oficina', 'La oficina'], ['zoom', 'Solo Zoom']], lugar), hueco],
     [accion('Entra', entra, {fuerte: true, dice: 'Entra al motor.'}), accion('No va', () => estado_(id, 'fuera', 'no_hace_negocio'), {dice: 'Queda fuera.'}), suya ? null : h('button', {class: 'boton', type: 'button', onclick: ev => { ev.currentTarget.disabled = true; const ids = porDecidir().filter(k => M.nuevos[k] && D.personas[k].pat === s).slice(0, 4), x = filaEnvio({p: s, c: 'asesora:' + M.hoy, t: 'asesora', por: 'Le preguntas por ' + lista(ids.map(k => nom(k))), B: aSuAsesora(s, ids)}, {alTerminar: () => pintar()}); hueco.replaceChildren(x); x.open = true; }}, 'Preguntarle ' + aQuien(s))]);
 }
+/* Campo del miércoles y módulos del viernes: Nelson los dice semana a semana. Al agregarlos quedan en el horario, y de ahí salen en las invitaciones, en la asistencia y en el aviso al grupo */
+const EXTRAS = [['campo', 2, 'Salida a campo', /campo/i, 'el martes'], ['modulos', 4, 'Módulos', /m[oó]dulo/i, 'el jueves']];
+const extrasDe = l => entre(M.hoy, l) > 1 ? [] : EXTRAS.map(([que, n, t, es, sale]) => ({que, f: mas(l, n), k: que + ':' + mas(l, n), t, es, sale})).filter(x => M.hoy < x.f && !oculto(x.k) && !M.eventos.some(e => x.es.test(e.t) && lunesDe(e.f) === l));
+function filaExtra(x){
+  const antes = M.eventos.filter(e => x.es.test(e.t) && e.f < x.f).sort((a, b) => a.f < b.f ? 1 : -1)[0] || {}, msg = h('small', {role: 'alert', style: 'color:var(--alto)'});      // la hora de la vez pasada, para no escribirla otra vez
+  const hora = h('input', {class: 'campo', type: 'time', value: antes.h || '', 'aria-label': x.t + ': a qué hora'}), lugar = h('input', {class: 'campo', type: 'text', maxlength: 160, placeholder: 'Dónde', autocomplete: 'off', 'aria-label': x.t + ': dónde'}), b = h('button', {class: 'boton fuerte', type: 'submit'}, 'Agregar');
+  return h('form', {class: 'extra', novalidate: '', onsubmit: async ev => {
+    ev.preventDefault(); if (!hora.value) { msg.textContent = 'Falta la hora.'; hora.focus(); return; }
+    b.disabled = true; msg.textContent = '';
+    try { const e = await rpc('me_evento_agregar', {p_que: x.que, p_fecha: x.f, p_hora: hora.value, p_lugar: lugar.value}); M.eventos = M.eventos.concat(e).sort((a, c) => a.f + a.h < c.f + c.h ? -1 : 1); memo = null; guardarM(); await delGrupo().cargar(); aviso.textContent = 'Queda en el horario. Al grupo se avisa ' + x.sale + ' en la tarde.'; pintar(); } catch (y) { msg.textContent = mensajeError(y); b.disabled = false; }
+  }}, h('p', {}, h('b', {}, mayus(diaUi(x.f))), ' ' + x.t), hora, lugar, h('div', {class: 'acciones'}, b, accion('Esta semana no', () => visto(x.k, x.f), {dice: 'Anotado.'})), msg);
+}
 function casosDe(){
   const xs = [], hoy = M.hoy, l = deLaSemana(M.lunes).some(e => faltanMin(e) > 120) ? M.lunes : mas(M.lunes, 7), pon = (k, g, f) => { if (!oculto(k)) xs.push({k, g, f}); };
   porDecidir().filter(id => M.nuevos[id]).forEach(id => pon('nuevo:' + id, 1, () => casoNuevo(id)));
@@ -406,7 +420,9 @@ function casosDe(){
   const bv = M.bienvenida || {}, pv = promoVencida(), av = bv.archivos || [], conBv = id => { const n = nuevo(id), k = n ? [1, 2, 3, 4, 5].filter(x => !n.pasos['bv' + x]).length : 0; return enSus30(n) && k && (k < 5 || n.dia <= 10); };
   if ((pv || av.length) && van().concat(porDecidir()).some(conBv)) pon('bienvenida:' + (bv.hasta || '') + av.length, 1, () => caso('medio', h('h3', {}, 'La bienvenida tiene datos vencidos'), '', [pv ? h('p', {}, 'El mensaje 3 ' + pv + '.') : null, av.length ? h('p', {}, (av.length === 1 ? 'Este archivo es' : 'Estos archivos son') + ' de una campaña anterior: ' + lista(av.map(x => minus(x.n) + ' (mensaje ' + x.dia + ')')) + '.') : null], [h('a', {class: 'boton', href: 'https://renaware-bienvenida.pages.dev', target: '_blank', rel: 'noopener'}, 'Abrir Bienvenida'), accion('Así está bien', () => visto('bienvenida:' + (bv.hasta || '') + av.length, mas(hoy, 14)))]));
   const sin = deLaSemana(l).filter(e => !e.nota && faltanMin(e) > 120);
-  if (sin.length) pon('semana:' + l, 2, () => caso('azul', h('h3', {}, 'Qué haremos en la semana'), semanaTxt(l), [h('p', {}, 'Sale en la invitación. Si lo dejas vacío, va solo la actividad y la hora.'), sin.map(e => h('div', {class: 'de-la-semana'}, h('b', {}, mayus(diaUi(e.f)) + ', ' + horaUi(e.h)), ' ' + e.t, campoEvento(e, 'nota'))), h('p', {}, 'Si hay campo el miércoles o módulos el viernes, dímelo por el chat o agrégalo en el ', h('a', {href: HORARIO}, 'horario'), ': entra a las invitaciones y cuenta para la botella.')], [accion('Así está bien', () => visto('semana:' + l, mas(l, 6)))]));
+  if (sin.length) pon('semana:' + l, 2, () => caso('azul', h('h3', {}, 'Qué haremos en la semana'), semanaTxt(l), [h('p', {}, 'Sale en la invitación. Si lo dejas vacío, va solo la actividad y la hora.'), sin.map(e => h('div', {class: 'de-la-semana'}, h('b', {}, mayus(diaUi(e.f)) + ', ' + horaUi(e.h)), ' ' + e.t, campoEvento(e, 'nota'))), h('p', {}, 'Si cambia una hora o agregas algo más, es en el ', h('a', {href: HORARIO}, 'horario'), '.')], [accion('Así está bien', () => visto('semana:' + l, mas(l, 6)))]));
+  const ex = extrasDe(l);
+  if (ex.length) pon('extras:' + l, ex.some(x => entre(hoy, x.f) === 1) ? 0 : .5, () => caso(ex.some(x => entre(hoy, x.f) === 1) ? 'alto' : 'medio', h('h3', {}, ex.length > 1 ? 'Campo y módulos' : ex[0].t), semanaTxt(l), [h('p', {}, 'Si hay, pon la hora y el lugar. Salen en las invitaciones, y al grupo se avisa la tarde anterior.'), ex.map(filaExtra)]));
   Facturas.casos(pon);
   M.bandeja.forEach(b => pon('pregunta:' + b.id, 1, () => casoPregunta(b)));
   Object.keys(M.personas).filter(id => D.personas[id]).forEach(id => {
@@ -484,7 +500,7 @@ function hojaEvento(id){
   const extra = h('div', {}), c = h('input', {class: 'campo', type: 'search', placeholder: 'Agregar a alguien más', autocomplete: 'off', 'aria-label': 'Buscar a alguien más', oninput: () => { const w = limpia(c.value.trim()).split(/\s+/).filter(Boolean), xs = w.length ? Object.entries(D.personas).filter(([k, p]) => !p.yo && w.every(y => limpia(p.nombre + ' ' + (p.llaman || '')).includes(y))).slice(0, 8) : []; extra.replaceChildren(...xs.map(([k]) => fila(k))); }});
   n();
   const ya = Object.keys(D.personas).filter(x => vinoA(x, e) && !inv.includes(x) && !todos.includes(x));
-  return [cabHoja(e.t, mayus(conDia(e.f)) + ', ' + horaUi(e.h) + ' · ' + (zoom ? 'Zoom' : enOficinaE(e) ? 'Oficina' : e.lugar) + (e.quien ? ' · ' + e.quien : '')),
+  return [cabHoja(e.t, mayus(conDia(e.f)) + ', ' + horaUi(e.h) + ' · ' + (zoom ? 'Zoom' : enOficinaE(e) ? 'Oficina' : e.lugar || 'Falta el lugar') + (e.quien ? ' · ' + e.quien : '')),
     e.activo ? null : h('p', {class: 'aviso-error'}, 'Está apagada en el horario: esta vez no hay.'),
     faltanMin(e) > 0 ? [h('p', {class: 'apoyo chico'}, zoom ? 'El tema' : 'Qué haremos'), campoEvento(e, 'nota'), zoom ? [h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'El enlace'), campoEvento(e, 'enlace')] : null] : null,
     puede ? [h('p', {class: 'cuenta-asistencia', role: 'status'}, cuenta), inv.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Invitados'), h('div', {class: 'filas'}, inv.map(fila))) : null,

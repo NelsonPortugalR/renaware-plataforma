@@ -253,6 +253,8 @@
   .elige{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:9px}
   .elige .boton{padding:6px 12px} .elige .boton[aria-pressed="true"]{background:var(--acero-claro);font-weight:700}
   .de-la-semana{margin-top:12px}
+  .extra{display:grid;grid-template-columns:minmax(118px,auto) 1fr;gap:8px;margin-top:12px} .extra + .extra{border-top:1px solid var(--borde);padding-top:12px}
+  .extra .campo{padding:9px 12px;min-width:0} .extra > p,.extra > .acciones,.extra > small{grid-column:1/-1} .extra > small:empty{display:none}
   .marca-guardar{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:15.5px}
   .asiste{display:flex;width:100%;min-height:52px;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;background:none;border:0;border-top:1px solid var(--borde);text-align:left;cursor:pointer}
   .asiste:first-child{border-top:0} .asiste small{display:block;font-size:14.5px}

@@ -51,7 +51,7 @@ const suyo = e => /nelson/i.test(e.quien || '');
 const quien = e => String(e.quien || '').replace(/ y\/o /i, ' y ');
 function invita(a){
   const e = ev(a), t = cuandoSale(a), z = e.modo === 'zoom', fijo = TEXTOS.find(([r]) => r.test(e.t)), xs = fijo ? fijo[1] : z ? (/capacitaci/i.test(e.t) ? suyo(e) ? ZOOM_SUYO : ZOOM : OTRA) : OTRA, van = Math.max(0, Math.round(entre('2027-01-04', U.lunesDe(e.f)) / 7)), i = (/lanzamiento/i.test(e.t) ? van >> 1 : van) % xs.length;      // el lanzamiento es cada dos semanas
-  const raro = /campo|m[oó]dulo/i.test(e.t), x = {C: dice(e.f, t), H: U.aLas(e.h), L: raro && !e.lugar ? '' : U.lugarTxt(e), N: U.notaDe(e), Q: e.quien && !suyo(e) ? ', con ' + quien(e) : '', E: e.enlace || FALTA, Z: z, LUN: U.sem(e.f) === 1, T: minus(e.t)};
+  const x = {C: dice(e.f, t), H: U.aLas(e.h), L: U.lugarTxt(e), N: U.notaDe(e), Q: e.quien && !suyo(e) ? ', con ' + quien(e) : '', E: e.enlace || FALTA, Z: z, LUN: U.sem(e.f) === 1, T: minus(e.t)};
   return abre(t, xs[i](x), i % 2 === 1);
 }
 const ultimo = a => abre(cuandoSale(a), 'Con fuerza hoy!!! Último día del ' + a.pct + '% de puntaje adicional\n\nSi tienen una venta por cerrar, hoy es el día, cualquier duda me avisan 💪🏼💪🏼💪🏼', true);

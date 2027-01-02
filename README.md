@@ -56,7 +56,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 228 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 242 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -357,6 +357,10 @@ página es `grupo.js` (se carga después de `motor.js`; si falla, el motor sigue
   actividad (documento `flyer-AAAA-MM-DD-HHMM`), va ese. En el ranking, quienes empatan llevan el mismo puesto; él no sale ni en el ranking ni entre los ganadores.
   Los nombres del back office vienen sin tildes: `CON_TILDE`, en `index.html`, pone las de los apellidos más comunes.
 - «Ya lo envié» y «No va esta vez» quedan en `me_grupo`, con el texto que se mandó y cómo estaba antes de que lo cambiara. Nada sale solo.
+
+- **Campo (miércoles) y módulos (viernes)** no son fijos. La Bandeja los pregunta desde el domingo, cada uno hasta la víspera: con la hora y el lugar,
+  `me_evento_agregar` los pone en `hor_eventos` y entran solos a las invitaciones, a la asistencia y al aviso del grupo. «Esta semana no» deja de
+  preguntar. SQL en `sql/20270102_equipo_05_campo_y_modulos.sql`. Solo «oficina» o «Cayma 628» en el lugar se dice «en la oficina»; sin lugar, no se dice.
 
 ### Facturas y declaraciones, dentro del motor
 
