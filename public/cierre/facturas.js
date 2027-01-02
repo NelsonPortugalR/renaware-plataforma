@@ -29,20 +29,24 @@ const ultimo = id => pend(id).map(f => f[7]).filter(Boolean).sort().pop() || nul
 const recuerda = id => pend(id).every(f => f[6] && f[8] === tipo(id));                                      // ya se le dijo todo: lo que va es un recordatorio
 
 /* ---------- cuándo le toca ---------- */
-const semCuadro = n => (n - 1) % 52 + 1;
-const igual = () => !!F.cuadro && U.oculto('igual:' + F.cuadro.n);                                          // «Que salgan igual», sin esperar el cuadro
-const llegoDespues = t => !!(F.cuadro && F.cuadro.en) && new Date(F.cuadro.en) > new Date(t);
-/* Desde qué día se le puede volver a hablar; null si toca esperar. A quien ya factura se le recuerda recién con el cuadro siguiente de Rena Ware: antes no se sabe si ya la emitió */
-function desde(id){
-  const fs = pend(id), s = aj(id), u = ultimo(id);
-  if (s.dijo_en && !llegoDespues(s.dijo_en)) return null;
-  if (!u || fs.some(f => !f[6])) return hoy();
-  if (fs.some(f => f[8] === 'ya') && tipo(id) === 'ya' && !llegoDespues(u) && !igual()) return null;
-  const d = U.enLima(u), a = U.mas(d, F.cfg.espera || 5), b = U.mas(U.lunesDe(d), 7);
-  return a > b ? a : b;
-}
+const mayor = (...xs) => xs.sort().pop(), menor = (...xs) => xs.sort()[0];
 const rango = (a, b) => { const xs = []; for (let d = a; d <= b && xs.length < 40; d = U.mas(d, 1)) xs.push(d); return xs; };
-const mayor = (...xs) => xs.sort().pop();
+/* Las comisiones salen con el PDF de la semana, que Rena Ware manda los viernes en la tarde o, si es feriado, el siguiente día útil (Nelson, 1/1/2027: mejor esperarlo).
+   Desde ese viernes todos esperan al nuevo, y sus mensajes salen al día siguiente del que le toca llegar, o el día en que se carga, si llega después */
+const semCuadro = n => (n - 1) % 52 + 1, cuadro = () => F.cuadro || {};
+const igual = () => !!F.cuadro && U.oculto('igual:' + F.cuadro.n);                                          // «Que salgan igual», sin esperarlo
+const espera = () => !!cuadro().hasta && hoy() >= U.mas(cuadro().hasta, 9) && !igual();
+const conElNuevo = () => mayor(U.mas(cuadro().llega || hoy(), 1), U.mas(hoy(), 1));
+const abre = () => espera() ? conElNuevo() : mayor('0', cuadro().sale || '0', cuadro().en ? U.enLima(cuadro().en) : '0');
+const llegoDespues = t => !!cuadro().en && new Date(cuadro().en) > new Date(t);
+/* Desde qué día se le puede hablar; null si dijo que ya la emitió y toca comprobarlo con el PDF que sigue. A quien ya factura se le recuerda recién con el siguiente: antes no se sabe si ya la emitió */
+function desde(id){
+  const s = aj(id), u = ultimo(id), fs = pend(id);
+  if (s.dijo_en && !llegoDespues(s.dijo_en)) return null;
+  if (!u || fs.some(f => !f[6])) return abre();
+  const d = U.enLima(u), sinSaber = tipo(id) === 'ya' && fs.some(f => f[8] === 'ya') && !llegoDespues(u) && !igual();
+  return mayor(U.mas(d, F.cfg.espera || 5), U.mas(U.lunesDe(d), 7), abre(), sinSaber ? conElNuevo() : '');
+}
 const finDeposito = f => U.mas(f, {0: 3, 1: 4, 2: 3, 3: 2, 4: 6, 5: 5, 6: 4}[U.sem(f)]);                     // el viernes de esa semana o el miércoles de la otra
 /* La declaración: qué día vence la suya y si todavía la debe */
 const meses = () => Object.keys(F.venc || {}).sort();
@@ -91,8 +95,11 @@ function poner(fase, r, pon, es){
     for (const l of [U.M.lunes, U.mas(U.M.lunes, 7)]) {
       const fin = U.mas(l, 5), c = 'factura:' + l, tocan = xs.filter(x => x[1] <= fin);
       if (!tocan.length || hecho(c)) continue;
-      const ini = mayor(h0, l, tocan.map(x => x[1]).sort()[0]), d = tocan.every(x => recuerda(x[0])) ? mayor(ini, U.mas(l, U.numero(r) % 3)) : ini;      // los recordatorios se reparten de lunes a miércoles: no salen todos juntos y alcanzan el pago de esa semana
-      if (pon({c, t: 'factura', que: 'pide', o: tocan.every(x => recuerda(x[0])) ? 3 : 2, de: orden(tocan.map(x => x[0]), r)}, rango(d, fin).concat(rango(ini, U.mas(d, -1))))) break;
+      const base = mayor(l, menor(...tocan.map(x => x[1]))), rec = tocan.filter(x => x[1] <= base).every(x => recuerda(x[0])), ini = mayor(h0, base);
+      let ult = U.mas(cuadro().hasta || fin, 8); while (ult < ini) ult = U.mas(ult, 7);                        // hasta el jueves: el viernes ya toca el PDF que sigue
+      const tope = menor(fin, ult);
+      const d = rec ? menor(tope, mayor(ini, U.mas(base, U.numero(r) % 3))) : ini;                             // los recordatorios se reparten en tres días, de lunes a miércoles si no hubo que esperar: no salen todos juntos y alcanzan el pago de esa semana
+      if (pon({c, t: 'factura', que: 'pide', o: rec ? 3 : 2, de: orden(tocan.filter(x => x[1] <= d).map(x => x[0]), r)}, rango(d, tope).concat(rango(ini, U.mas(d, -1)), rango(U.mas(tope, 1), fin)))) break;
     }
   }
 }
@@ -181,7 +188,7 @@ function ojo(m){
       const t = suma(pend(id)), q = m.de.length > 1 ? nom(id) + ': ' : '', s = aj(id);
       if (s.nota) out.push(q + punto(s.nota));
       if (tipo(id) === 'primera' && t < (F.cfg.monto_chico || 0)) out.push(q + (q ? 'son' : 'Son') + ' menos de S/ ' + F.cfg.monto_chico + ': para cobrarlos tendría que sacar RUC y declarar cada mes. Quizá no le conviene.');
-      if (dijo(id)) out.push(q + (q ? 'dijo' : 'Dijo') + ' que ya la emitió, y sigue en el cuadro de la semana ' + semCuadro(F.cuadro.n) + '.');
+      if (dijo(id)) out.push(q + (q ? 'dijo' : 'Dijo') + ' que ya la emitió, y sigue en el PDF de la semana ' + semCuadro(F.cuadro.n) + '.');
       if (avisos(id) >= 4) out.push(q + (q ? 'ya' : 'Ya') + ' van ' + avisos(id) + ' avisos.');
     });
   }
@@ -270,7 +277,13 @@ function porEmitir(id){
     h('div', {class: 'acciones', style: 'margin-top:12px'}, copiaCorreo(() => correo(id, fs.map((f, i) => [forms[i].querySelector('[type=text]').value.trim(), f[1], f[2]]))), U.accion('Que la haga ' + (esM(id) ? 'él' : 'ella'), () => ajusta(id, {emite: 'ella'}))));
 }
 const copiaCorreo = g => { const b = h('button', {class: 'boton', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(g()); b.textContent = 'Copiado ✓'; } catch (e) { b.textContent = 'No se pudo copiar'; } setTimeout(() => { b.textContent = 'Copiar el correo'; }, 1800); }}, 'Copiar el correo'); return b; };
-const estadoDe = id => { const u = ultimo(id), d = desde(id), s = aj(id); return (u ? 'le escribiste el ' + cuando(u) + (avisos(id) > 1 ? ' (' + avisos(id) + ' veces)' : '') : 'sin avisar') + (d == null ? s.dijo_en && !llegoDespues(s.dijo_en) ? '; dijo que ya la emitió' : '; espera el cuadro nuevo' : ''); };
+const estadoDe = id => { const u = ultimo(id), s = aj(id); return (u ? 'le escribiste el ' + cuando(u) + (avisos(id) > 1 ? ' (' + avisos(id) + ' veces)' : '') : 'sin avisar') + (s.dijo_en && !llegoDespues(s.dijo_en) ? '; dijo que ya la emitió' : ''); };
+/* Mientras se espera el PDF: qué semana falta, cuándo le toca llegar y desde cuándo salen */
+const manda = () => F.cfg.pdf_de || 'Rena Ware';
+const pdfQueFalta = () => 'el PDF de ' + manda() + ' de la semana ' + semCuadro(cuadro().n + 1);
+const seEspera = () => hoy() <= (cuadro().llega || '') ? ', que debe llegar ' + (cuadro().llega === hoy() ? 'hoy' : 'el ' + conDia(cuadro().llega)) + '. Salen desde el ' + conDia(conElNuevo()) + '.' : ', que todavía no llega.';
+const enEspera = () => espera() ? new Set(porAvisar().map(recibe)).size : 0;
+const avisoEnviar = () => { const n = F && D ? enEspera() : 0; return n ? h('p', {class: 'apoyo', style: 'margin-top:12px'}, 'Las comisiones de ' + plural(n, 'persona', 'personas') + ' esperan ' + pdfQueFalta() + seEspera()) : null; };
 function filaElegir(id){
   const fs = pend(id), p = D.personas[id], fila = h('div', {class: 'fila'}), error = h('p', {class: 'chico', role: 'alert', style: 'color:var(--alto)'});
   const si = h('button', {class: 'boton', type: 'button', onclick: async () => { si.disabled = true; try { await ajusta(id, {escribir: true}); const f = U.filaEnvio(pideAhora(recibe(id)), {alTerminar: repintar}); fila.replaceWith(f); f.open = true; U.contar(); } catch (e) { si.disabled = false; error.textContent = mensajeError(e); } }}, 'Escribirle');
@@ -284,10 +297,10 @@ function vistaFacturas(){
   return [av.length ? h('section', {class: 'seccion'}, h('h2', {}, 'Ya facturadas: falta avisarles'), avisa) : null,
     h('section', {class: 'seccion'}, h('h2', {}, 'Por facturar nosotros' + (ns.length ? ' (' + ns.length + ')' : '')), h('p', {class: 'apoyo'}, ns.length ? 'Primero la factura, y su PDF a ' + ((F.cliente || {}).correo || 'Rena Ware') + '. Al marcarla sale su mensaje, con los días en que le pagan.' : 'Hoy no hay ninguna.' + (hacemos.length ? ' Les facturan ustedes a ' + lista(hacemos) + '.' : '') + ' Para agregar o quitar a alguien, entra a su ficha.'),
       ns.length ? h('ul', {class: 'lista'}, ns.map(porEmitir)) : null, fam.length ? h('p', {class: 'chico', style: 'margin-top:10px'}, 'De tu familia: ' + lista(fam.map(x => (D.personas[x[0]] ? nom(x[0]) : 'una persona') + ', ' + soles(x[2]) + ' de la ' + semanas([x]))) + '. Se marca en ', h('a', {href: PORTAL, target: '_blank', rel: 'noopener'}, 'Facturación'), '.') : null),
-    h('section', {class: 'seccion'}, h('h2', {}, 'Les toca facturar (' + rs.length + ')'), h('p', {class: 'apoyo'}, rs.length ? total(porAvisar()) + ' + IGV entre todos. Sus mensajes salen solos en Enviar; si quieres mandar uno ahora, ábrelo.' : 'Nadie tiene comisiones pendientes.'), verMas('fac-les', rs.map(m => U.filaEnvio(m, {alTerminar: repintar, der: soles(suma(m.de.flatMap(pend))), det: m.de.map(x => (x === m.p ? '' : 'Por ' + conArt(nom(x)) + (m.de.length > 1 ? ', ' + soles(suma(pend(x))) : '') + ': ') + (tipo(x) === 'primera' ? 'nunca ha facturado' : semanas(pend(x))) + ' · ' + estadoDe(x)).map(mayus).join('. ')})), 12)),
+    h('section', {class: 'seccion'}, h('h2', {}, 'Les toca facturar (' + rs.length + ')'), h('p', {class: 'apoyo'}, rs.length ? total(porAvisar()) + ' + IGV entre todos. ' + (espera() ? 'Sus mensajes esperan ' + pdfQueFalta() + seEspera() + ' Si quieres mandar uno ahora, ábrelo.' : 'Sus mensajes salen solos en Enviar; si quieres mandar uno ahora, ábrelo.') : 'Nadie tiene comisiones pendientes.'), verMas('fac-les', rs.map(m => U.filaEnvio(m, {alTerminar: repintar, der: soles(suma(m.de.flatMap(pend))), det: m.de.map(x => (x === m.p ? '' : 'Por ' + conArt(nom(x)) + (m.de.length > 1 ? ', ' + soles(suma(pend(x))) : '') + ': ') + (tipo(x) === 'primera' ? 'nunca ha facturado' : semanas(pend(x))) + ' · ' + estadoDe(x)).map(mayus).join('. ')})), 12)),
     el.length ? h('section', {class: 'seccion', id: 'elegir'}, h('h2', {}, 'A quién más escribirle (' + el.length + ')'), h('p', {class: 'apoyo'}, 'No están en el motor y tienen ' + total(el) + ' + IGV por facturar. A quien elijas le sale su mensaje y, si no factura, el recordatorio de cada semana.'), h('div', {class: 'filas'}, verMas('fac-elegir', el.map(filaElegir), 8))) : null,
     no.length ? h('details', {}, h('summary', {}, 'A quienes no se les recuerda (' + no.length + ')'), h('div', {class: 'filas'}, no.map(id => h('div', {class: 'fila'}, h('div', {class: 'item-cab'}, btnPersona(id), h('span', {class: 'item-que num monto'}, soles(suma(pend(id))))), h('div', {class: 'item-pie', style: 'margin-top:4px'}, h('span', {class: 'apoyo'}, aj(id).escribir === false ? aj(id).nota || 'Marcaste que no va' : 'Son menos de S/ ' + F.cfg.monto_minimo), aj(id).escribir === false ? U.accion('Que sí vaya', () => ajusta(id, {escribir: U.dentro(id) ? null : true})) : null))))) : null,
-    h('p', {class: 'apoyo chico', style: 'margin-top:20px'}, 'Lo pendiente sale del cuadro que Rena Ware manda cada semana' + (C.n ? '. El último cargado es el de la semana ' + semCuadro(C.n) + ', hasta el ' + fecha(C.hasta) : '') + '. Lo tuyo va aparte, en ', h('a', {href: PORTAL, target: '_blank', rel: 'noopener'}, 'Facturación'), '.')];
+    h('p', {class: 'apoyo chico', style: 'margin-top:20px'}, 'Lo pendiente sale del PDF que ' + manda() + ' manda cada semana' + (C.n ? '. El último cargado es el de la semana ' + semCuadro(C.n) + ', hasta el ' + fecha(C.hasta) : '') + '. Lo tuyo va aparte, en ', h('a', {href: PORTAL, target: '_blank', rel: 'noopener'}, 'Facturación'), '.')];
 }
 
 /* ---------- BANDEJA › DECLARACIONES ---------- */
@@ -325,13 +338,13 @@ function casos(pon){
   if (!F || !D) return;
   const ns = nuestras(), h0 = hoy(), C = F.cuadro || {}, k = mesEnCurso(), el = elegibles();
   if (ns.length) pon('facturar', -1, () => U.caso('alto', h('h3', {}, 'Por facturar nosotros'), plural(ns.reduce((s, id) => s + pend(id).length, 0), 'factura', 'facturas'), h('ul', {class: 'renglones'}, ns.map(id => h('li', {}, h('span', {}, btnPersona(id), h('small', {class: 'apoyo'}, mayus(semanas(pend(id))))), h('span', {class: 'num'}, soles(suma(pend(id))))))), [h('a', {class: 'boton fuerte', href: '#facturas'}, 'Facturar')]));
-  if (C.hasta && entre(C.hasta, h0) >= 10 && !igual()) {
-    const esperan = new Set(porAvisar().filter(id => desde(id) == null).map(recibe)).size;
-    pon('fpd:' + (C.n + 1), 1, () => U.caso('medio', h('h3', {}, 'Falta el cuadro de la semana ' + semCuadro(C.n + 1)), '', [h('p', {}, 'El último que tengo es el de la semana ' + semCuadro(C.n) + '. Sin el nuevo no sé quién ya facturó' + (esperan ? ', y ' + plural(esperan, 'recordatorio espera', 'recordatorios esperan') + ' por eso' : '') + '.'), h('p', {class: 'apoyo chico'}, 'Rena Ware lo manda por correo los viernes. Cuando llegue, dile a Claude que lo cargue.')],
-      [esperan ? U.accion('Que salgan igual', () => U.visto('igual:' + C.n, U.mas(h0, 6))) : null, U.accion('Todavía no llega', () => U.visto('fpd:' + (C.n + 1), U.mas(h0, 1)))]));
+  if (espera() && h0 > (C.llega || U.mas(C.hasta, 9))) {                // antes de ese día no hay nada que decidir: lo dice Enviar
+    const n = enEspera();
+    pon('fpd:' + (C.n + 1), 1, () => U.caso('medio', h('h3', {}, 'Falta el PDF de ' + manda()), 'semana ' + semCuadro(C.n + 1), [h('p', {}, (C.llega ? 'Debía llegar el ' + conDia(C.llega) + '. ' : '') + 'Sin él no sé quién ya facturó ni si hay comisiones nuevas' + (n ? ', y ' + plural(n, 'mensaje espera', 'mensajes esperan') + ' por eso' : '') + '.'), h('p', {class: 'apoyo chico'}, 'El último cargado es el de la semana ' + semCuadro(C.n) + '. Cuando llegue al correo, dile a Claude que lo cargue.')],
+      [n ? U.accion('Que salgan igual', () => U.visto('igual:' + C.n, U.mas(h0, 6))) : null, U.accion('Todavía no llega', () => U.visto('fpd:' + (C.n + 1), U.mas(h0, 1)))]));
   }
   const sg = (F.siguen || []).filter(x => D.personas[x[0]]);            // emitidas que Rena Ware no procesó: si no les llegó el PDF, no la pagan
-  if (sg.length) pon('siguen:' + sg.map(x => x[1].slice(0, 6)).join('-').slice(0, 90), 0, () => U.caso('alto', h('h3', {}, 'Emitidas y sin pagar'), plural(sg.length, 'factura', 'facturas'), [h('ul', {class: 'renglones'}, sg.map(x => h('li', {}, h('span', {}, btnPersona(x[0]), h('small', {class: 'apoyo'}, 'Semana ' + semDe([0, x[2]]) + (x[5] ? ', ' + x[5] : '') + ', emitida el ' + fechaCorta(x[4]))), h('span', {class: 'num'}, soles(x[3]))))), h('p', {}, 'Salieron hace más de una semana y siguen en el cuadro de la semana ' + semCuadro(C.n) + '. Puede que a Rena Ware no le haya llegado el PDF.')],
+  if (sg.length) pon('siguen:' + sg.map(x => x[1].slice(0, 6)).join('-').slice(0, 90), 0, () => U.caso('alto', h('h3', {}, 'Emitidas y sin pagar'), plural(sg.length, 'factura', 'facturas'), [h('ul', {class: 'renglones'}, sg.map(x => h('li', {}, h('span', {}, btnPersona(x[0]), h('small', {class: 'apoyo'}, 'Semana ' + semDe([0, x[2]]) + (x[5] ? ', ' + x[5] : '') + ', emitida el ' + fechaCorta(x[4]))), h('span', {class: 'num'}, soles(x[3]))))), h('p', {}, 'Salieron hace más de una semana y siguen en el PDF de la semana ' + semCuadro(C.n) + '. Puede que a Rena Ware no le haya llegado el PDF.')],
     [copiaCorreo(() => mayus(saludoDeHora()) + ',\n\nUna consulta, ¿estas facturas ya se llegaron a pagar? En el cuadro de la semana ' + semCuadro(C.n) + ' todavía aparecen pendientes:\n' + sg.map(x => { const p = D.personas[x[0]]; return '- ' + p.nombre.toUpperCase() + (p.cod && p.cod.length < 8 ? ' (' + p.cod + ' WV08)' : '') + ' · ' + (x[5] ? x[5] + ' · ' : '') + 'semana ' + x[2] + ' · ' + soles(x[3]) + ', emitida el ' + fecha(x[4]); }).join('\n') + '\n\nSi falta algún dato me avisan por favor.\n\nGracias,\nNelson'), U.accion('Ya las pagaron', async () => { await rpc('me_factura_pagada', {p_ids: sg.map(x => x[1])}); await recarga(); })]));
   if (k) { const fs = fechasDe(k), n = urgentes().length, ya = todos().filter(id => va(id) && (de(id).dm || {})[k]).length; if (n) pon('declara:' + k, 1, () => U.caso('azul', h('h3', {}, 'Declaración de ' + nomMes(k)), 'del ' + fechaCorta(fs[0]) + ' al ' + fechaCorta(fs[fs.length - 1]), h('p', {}, 'Le falta a ' + plural(n, 'persona', 'personas') + (ya ? ' y ya declararon ' + ya : '') + '. Su mensaje sale en Enviar una semana antes y la víspera; cuando te avisen que ya está, márcalo.'), [h('a', {class: 'boton fuerte', href: '#declaraciones'}, 'Ver quiénes'), U.accion('Listo', () => U.visto('declara:' + k, fs[fs.length - 1]))])); }
   if (anualAbierta()) { const n = todos().filter(debeAnual).length, fs = Object.values(F.cfg.anual.general).sort(); if (n) pon('anual:' + F.cfg.anual.anio, 1, () => U.caso('azul', h('h3', {}, 'Declaración anual de ' + F.cfg.anual.anio), 'desde el ' + fechaCorta(fs[0]), h('p', {}, 'Le falta a ' + plural(n, 'persona', 'personas') + ': a todo el que facturó ese año, aunque ya no facture.'), [h('a', {class: 'boton fuerte', href: '#declaraciones'}, 'Ver quiénes'), U.accion('Por ahora no', () => U.visto('anual:' + F.cfg.anual.anio, U.mas(h0, 7)))])); }
@@ -362,5 +375,5 @@ function enFicha(id){
     dec ? h('div', {class: 'item-pie'}, h('span', {class: 'apoyo'}, 'Su declaración de ' + nomMes(k) + (dec < hoy() ? ' venció el ' : ' vence el ') + conDia(dec) + '.'), yaDeclaro(id, k)) : null,
     debeAnual(id) && venceAnual(id) ? h('div', {class: 'item-pie'}, h('span', {class: 'apoyo'}, 'La anual de ' + F.cfg.anual.anio + ' vence el ' + conDia(venceAnual(id)) + '.'), yaDeclaro(id, null)) : null, s.baja ? h('p', {class: 'apoyo chico', style: 'margin-top:8px'}, 'Dio de baja su RUC el ' + fechaLarga(s.baja) + ': ya no declara cada mes, pero la anual sí.') : null);
 }
-return {vistas: {facturas: conDatos(vistaFacturas), declaraciones: conDatos(vistaDeclaraciones)}, cargar, chats, poner, armar, temaDe, porque, cambios, datos, dicho, casos, chips, enTablero, enFicha, get listo(){ return !!F; }};
+return {vistas: {facturas: conDatos(vistaFacturas), declaraciones: conDatos(vistaDeclaraciones)}, cargar, chats, poner, armar, temaDe, porque, cambios, datos, dicho, casos, chips, enTablero, enFicha, avisoEnviar, get listo(){ return !!F; }};
 })();

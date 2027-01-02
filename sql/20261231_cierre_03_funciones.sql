@@ -2,7 +2,7 @@
 -- 03 · El cálculo y las funciones de la página, tal como están en la base.
 -- Las que empiezan con ci__ son internas: nadie las puede llamar desde el navegador. Las cuatro ci_ (sin doble guion bajo)
 -- piden sesión de administrador. Todas solo leen, salvo ci__leer, ci_marcar_pedido, ci_avisar y ci_aviso_anular, que escriben en las tablas ci_,
--- ci__preparar (una llave que vence sola), ci__guardar (deja la lectura en crm_bo_staging) y ci__cargar, que además pone al día los pedidos (crm_pedidos).
+-- ci__preparar (una llave que vence sola), ci__guardar (deja la lectura en crm_bo_staging), ci__poner_codigos (el código de los nuevos, en su ficha) y ci__cargar, que además pone al día los pedidos (crm_pedidos).
 
 -- Quién perdió el código y no volvió: por la lista oficial de cada cierre o, si fue antes de P26/2026, por ci_personas.perdio_codigo.
 create or replace function ci__bajas()
@@ -321,6 +321,8 @@ begin
     'abiertos', (select coalesce(jsonb_agg(jsonb_build_object('pedido', c.n_orden, 'cliente', c.cliente, 'estado', c.estatus, 'puntos', c.puntos, 'ordenado', c.fecha_ordenado, 'periodo', 'P' || periodo_numero(periodo_indice(ci__fecha(left(c.fecha_ordenado, 10))))) order by c.n_orden), '[]') from crm_pedidos c where periodo_indice(ci__fecha(left(c.fecha_ordenado, 10))) >= act - 2 and ci__estado(c.estatus) not in ('entregado', 'rechazado', 'cancelado')),
     'afiliados', (select coalesce(jsonb_agg(jsonb_build_object('nombre', upper(e.nombre), 'fecha', n.fecha, 'codigo', e.codigo_asesor) order by n.fecha desc, e.nombre), '[]')          -- los que ya están guardados: en «Nuevos Asesores» solo interesa quien no está aquí
                    from ci_ingresos n join eq_personas e on e.id = n.persona_id where n.ind >= act or (n.ind = act - 1 and not exists (select 1 from ci_oficial o where o.ind = n.ind))),
+    'sin_codigo', (select coalesce(jsonb_agg(jsonb_build_object('nombre', upper(e.nombre), 'fecha', e.ingreso_fecha) order by e.ingreso_fecha desc, e.nombre), '[]')                            -- tienen ficha y todavía no su código: si ya salen en «Nuevos Asesores», va en «codigos»
+                     from eq_personas e left join ci_personas a on a.persona_id = e.id where not es_codigo_asesor_real(e.codigo_asesor) and e.ingreso_fecha >= hoy_lima() - 45 and a.misma_que is null and not coalesce(e.es_raiz, false)),
     'listos', (select coalesce(jsonb_agg(c.n_orden order by c.n_orden), '[]') from crm_pedidos c where periodo_indice(ci__fecha(left(c.fecha_ordenado, 10))) >= act - 4 and ci__estado(c.estatus) in ('entregado', 'rechazado', 'cancelado')));
 end $function$;
 
@@ -1407,6 +1409,42 @@ begin
     'mal_leidos', malos, 'no_se_pudieron_abrir', nullif(m -> 'sin_leer', '[]'), 'abiertos_que_no_salieron', idos, 'periodos', per, 'resumen', ci__resumen()));
 end $function$;
 
+-- El código de los afiliados nuevos, en la ficha de cada uno.
+create or replace function ci__poner_codigos(p jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+-- Pone en la ficha de cada asesor (eq_personas) el código que ya sale en «Nuevos Asesores» del back office; de ahí lo toman la bienvenida y lo demás. Lo pidió Nelson el 1/1/2027.
+-- Solo completa a quien no lo tiene: no cambia un código que ya estaba ni pone uno que es de otra persona. Eso lo devuelve en «por_ver», para que lo decida él.
+-- p = [{"nombre", "codigo"}]
+declare
+  q record; f record; n int; por text; puestos jsonb := '[]'; ver jsonb := '[]';
+begin
+  for q in select distinct upper(btrim(regexp_replace(coalesce(x ->> 'nombre', ''), '\s+', ' ', 'g'))) nombre, btrim(coalesce(x ->> 'codigo', '')) codigo
+             from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) x order by 1, 2 loop
+    continue when q.nombre = '' or q.codigo = '';
+    select count(*) over () n, e.id, e.nombre, e.codigo_asesor, e.dni, e.registro_id into f
+      from eq_personas e left join ci_personas a on a.persona_id = e.id where e.nombre_norm = clave_nombre(q.nombre) and a.misma_que is null and not coalesce(e.es_raiz, false) limit 1;
+    n := case when found then f.n else 0 end;
+    por := case when not es_codigo_asesor_real(q.codigo) then 'no parece un código de asesor'
+                when n = 0 then 'no tiene ficha con ese nombre'
+                when n > 1 then 'hay ' || n || ' fichas con ese nombre'
+                when f.codigo_asesor = q.codigo then ''
+                when es_codigo_asesor_real(f.codigo_asesor) then 'en su ficha tiene otro: ' || f.codigo_asesor
+                when exists (select 1 from eq_personas e where e.codigo_asesor = q.codigo) then 'ese código ya es de ' || (select min(e.nombre) from eq_personas e where e.codigo_asesor = q.codigo) end;
+    continue when por = '';
+    if por is not null then ver := ver || jsonb_build_object('nombre', q.nombre, 'codigo', q.codigo, 'por', por); continue; end if;
+    update eq_personas e set codigo_asesor = q.codigo, actualizado_en = now(), notas = concat_ws('. ', nullif(btrim(e.notas), ''), 'Código puesto el ' || to_char(hoy_lima(), 'DD/MM/YYYY') || ' según el back office') where e.id = f.id;
+    update registros r set detalle = coalesce(r.detalle, '{}') || jsonb_build_object('codigo_asesor_nuevo', q.codigo)                     -- también en su afiliación, como cuando se escribe a mano en el panel
+     where r.id = (select x.id from registros x where x.tipo = 'afiliacion' and (x.id = f.registro_id or x.dni = f.dni) order by x.fecha desc nulls last, x.creado_en desc limit 1)
+       and not es_codigo_asesor_real(btrim(r.detalle ->> 'codigo_asesor_nuevo'));
+    puestos := puestos || jsonb_build_object('nombre', f.nombre, 'codigo', q.codigo);
+  end loop;
+  return jsonb_strip_nulls(jsonb_build_object('guardados', nullif(puestos, '[]'), 'por_ver', nullif(ver, '[]')));
+end $function$;
+
 -- Guarda una lectura hecha página por página, sin lector.js, y la pasa a los pedidos y al tablero. Es la de cada mañana.
 create or replace function ci__guardar(p jsonb)
  RETURNS jsonb
@@ -1419,12 +1457,13 @@ AS $function$
 --      "periodos": {"26": {"raiz": {"ppv", "gpv", "tov", "nuevos"}, "volumen": [{"nombre", "ppv", "gpv", "tov"}], "afiliados": [{"nombre", "fecha": "2026-12-28", "patrocinador"}]}},
 --      "listas": {"<pedido>": "<estado de la lista>"}, "sin_leer": ["<pedido>"],
 --      "pedidos": [{"n_orden", "ord", "bp", "est", "pts", "vend", "idv", "cli", "desp", "env", "ent", "gdr", "com", "apr", "cv", "notas", …}]}
+--      "codigos": [{"nombre", "codigo"}], opcional: los de los afiliados nuevos y los de «sin_codigo» que ya salen. Quedan en su ficha (ci__poner_codigos) y vuelve «codigos_nuevos».
 -- Control de los códigos, opcional: "niveles": {"10": 293, "20": 4, "30": 3, "40": 1} (Niveles de línea descendente) y "activos" dentro de «raiz» (Volume34). Sale en «codigos».
 -- «volumen» es opcional: si el total no cuadra, hay que mandarlo, con todas las personas que tienen puntos propios (sin la raíz).
 -- Fechas de los pedidos, como salen: dd/mm/aaaa. Un pedido que ya está en el sistema basta con esos campos; uno nuevo lleva todos.
 declare
   cuando timestamptz := (p ->> 'leido_en')::timestamptz; l text; q jsonb; k text; v jsonb; falta text[]; vol jsonb := '{}'; rai jsonb := '{}'; rec jsonb := '{}'; base text[] := array['n_orden', 'ord', 'bp', 'est', 'pts', 'vend', 'cli'];
-  r jsonb; i int;
+  r jsonb; i int; cod jsonb := '{}';
   todo text[] := array['idv', 'alm', 'tord', 'comis', 'doc', 'cv', 'dir', 'ciu', 'tot', 'prod'];
 begin
   if cuando is null or cuando > now() + interval '5 minutes' or cuando < now() - interval '12 hours' then raise exception 'Revisa leido_en: %', p ->> 'leido_en'; end if;
@@ -1448,7 +1487,8 @@ begin
   insert into crm_bo_staging (lote, n_orden, datos)
     values (l, 0, jsonb_build_object('n_orden', '0', 'leido_en', p ->> 'leido_en', 'raices', rai, 'volumen', vol, 'reclutas', rec, 'listas', coalesce(p -> 'listas', '{}'), 'sin_leer', coalesce(p -> 'sin_leer', '[]')));
   insert into crm_bo_staging (lote, n_orden, datos) select l, (x ->> 'n_orden')::bigint, x from jsonb_array_elements(coalesce(p -> 'pedidos', '[]')) x;
-  r := ci__cargar(l) || jsonb_build_object('lote', l);
+  cod := ci__poner_codigos(p -> 'codigos');                                  -- antes que lo demás: así el control cuenta también a los nuevos
+  r := ci__cargar(l) || jsonb_build_object('lote', l) || case when cod <> '{}' then jsonb_build_object('codigos_nuevos', cod) else '{}' end;
   select max(x::int) into i from jsonb_object_keys(p -> 'periodos') x;
   if p ? 'niveles' or p #>> array['periodos', i::text, 'raiz', 'activos'] is not null then
     r := r || jsonb_build_object('codigos', ci__control(i, p -> 'niveles', (p #>> array['periodos', i::text, 'raiz', 'activos'])::int));

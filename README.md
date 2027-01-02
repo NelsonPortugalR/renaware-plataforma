@@ -54,7 +54,7 @@ reconoce por cualquiera de los dos. SQL: `renaware-peru/sql/20261112_06_ingreso_
 - `herramientas/estados/cargar.py` — sube las fotos y los videos de un mes para «Redes sociales» y escribe el SQL
   del calendario. Ver Entrenamientos más abajo.
 - `pruebas/prueba_cierre.js` — pruebas del cierre del período en un celular con Chromium y un Supabase simulado, con
-  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 197 comprobaciones).
+  gente inventada (`NODE_PATH=$(npm root -g) node pruebas/prueba_cierre.js [carpeta_capturas]`; 201 comprobaciones).
 - `pruebas/prueba_lector.js` — pruebas del lector del back office contra uno de mentira (19 comprobaciones).
 - `pruebas/prueba_respaldo.py` — la descarga del respaldo en un Chromium real.
 - `supabase/functions/chat/` — la Edge Function del chat (el ciclo con la API de Claude).
@@ -345,13 +345,16 @@ Pedido de Nelson (01/01/2027). La página es `facturas.js` (se carga después de
   escribe aunque no esté en el motor. De qué factura habló cada mensaje queda en `me_envios.datos`.
 - **Comisiones pendientes.** Quien nunca ha facturado recibe el monto y el video del RUC, sin la descripción. Cuando avisa que ya lo tiene, el
   segundo mensaje con todo para facturar. Quien ya facturó, la descripción de cada semana. Si no factura, un recordatorio por semana
-  (`factura:<lunes>`), repartido de lunes a miércoles y dicho de dos maneras. A quien ya factura se le recuerda recién cuando se carga el
-  cuadro siguiente de Rena Ware, porque antes no se sabe si ya la emitió; «Que salgan igual» se salta esa espera. Lo de una persona puede
-  ir en el mensaje de otra (`avisar_a`).
+  (`factura:<lunes>`), repartido en tres días y dicho de dos maneras. Lo de una persona puede ir en el mensaje de otra (`avisar_a`).
+- **Salen con el PDF de la semana.** Rena Ware lo manda los viernes en la tarde o, si es feriado, el siguiente día útil. Desde ese viernes
+  todos los mensajes de comisiones pendientes esperan al nuevo, para no hablar de lo que ya se facturó: salen al día siguiente del que le
+  toca llegar (`cuadro.sale`, `cuadro.llega` en `me_facturas`, con los feriados de `oficina`) o el día en que se carga, si llega después, y
+  a más tardar el jueves. Mientras tanto Enviar dice a cuántas personas les falta y desde cuándo salen. Si pasa el día y no está, la Bandeja
+  lo avisa y «Que salgan igual» se salta la espera. Ni el segundo mensaje, ni «ya la facturamos», ni las declaraciones esperan.
 - **Las que emitimos nosotros** salen primero en la Bandeja y, con lo que hay que copiar, en Bandeja › Facturas. «Ya la emití» pone la misma
   marca que Facturación (`me_factura_emitida`) y recién ahí sale su mensaje, con los días en que le pagan según el día de emisión
   (`deposito` en la regla). Después de ese plazo ya no sale.
-- **Emitidas y sin pagar.** Si una factura emitida hace más de una semana sigue en el último cuadro de Rena Ware, la Bandeja lo avisa con el
+- **Emitidas y sin pagar.** Si una factura emitida hace más de una semana sigue en el último PDF de Rena Ware, la Bandeja lo avisa con el
   correo listo para preguntar: puede que no les haya llegado el PDF. «Ya las pagaron» (`me_factura_pagada`) llena `cobrada_en`.
 - **Declaraciones.** La del mes, una semana antes de su fecha y la víspera, a quien tiene RUC, también si no facturó. La anual, a todo el que
   facturó ese año, aunque no esté en el motor o haya dado de baja su RUC. La fecha sale del último dígito del RUC o, si no está
@@ -384,12 +387,14 @@ pedidos, y tener claro dónde actuar. Solo entra el administrador, con la misma 
   nuevos: suyos, de su grupo y en total. «Su grupo» (`ci__mios`) llega hasta quien ya tenía título al empezar.
 - **Leer el back office cada mañana.** Lo hace una tarea programada de Claude desde su navegador en la nube, que no corre
   scripts: abre las páginas una por una, solo las mira, y guarda todo con una consulta. `select ci__preparar()` dice qué
-  mirar (períodos, pedidos que siguen en camino, pedidos que ya terminaron y afiliados que ya están) y `select
+  mirar (períodos, pedidos que siguen en camino, pedidos que ya terminaron, afiliados que ya están y quiénes no tienen su código) y `select
   ci__guardar('<json>')` revisa que no falte nada, lo deja en `crm_bo_staging` y llama a `ci__cargar('<lote>')`, que lo
   pasa a `crm_pedidos` (que alimenta post venta), a `ci_ordenes` y a `ci_lecturas`, y devuelve qué cambió, si el tablero
   cuadra y cómo va la meta (`ci__resumen()`). De un pedido que ya estaba solo cambia estado, fechas, guía, puntos y
   período. Un pedido despachado que el volumen todavía no cuenta (`suma = false`) queda por confirmar. Si el precio es de
   asesor, los puntos van a quien compró; si quien compró no está en la red, al vendedor del back office.
+  Con `codigos` guarda también el de cada afiliado nuevo en su ficha (`ci__poner_codigos`, sobre `eq_personas.codigo_asesor`), que es de donde
+  lo toman la bienvenida y lo demás. Solo completa a quien no lo tiene; si ya había otro o es de otra persona, no lo cambia y lo devuelve en `por_ver`.
   `public/cierre/lector.js` hace lo mismo en un navegador que sí corre scripts, con la sesión ya abierta. Para pasar una
   lectura hecha a mano está `ci__leer(json)`.
 - **Puntaje adicional y horario de oficina.** `puntos_extra` acepta `{"semana":1,"pct":15}` (la primera semana de cada

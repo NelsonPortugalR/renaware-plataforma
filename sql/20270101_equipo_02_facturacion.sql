@@ -27,6 +27,7 @@ alter table me_envios add column if not exists datos jsonb;
 -- Las reglas, para cambiarlas sin tocar la página.
 -- deposito: qué se dice según el día en que se emite (0 = domingo). El cronograma de Rena Ware (su correo del 28/12/2026): sábado, domingo y lunes se pagan
 -- el miércoles; martes y miércoles, el viernes; jueves y viernes, el lunes. Nelson deja un margen: «entre el miércoles y viernes», «entre el lunes y miércoles».
+-- pdf_de: el nombre de quien manda el PDF de cada semana, para decirlo en la página. Se pone solo en la base, no aquí.
 -- mensual y anual: «avisos» son los días antes del vencimiento. Anual 2026: R. de Superintendencia 000249-2026/SUNAT. «general» es para quien empezó
 -- en 2026 (Informe 41-2024-SUNAT/7T0000); «ampliado», para personas y MYPE que ya venían de antes.
 insert into ci_reglas (id, valor, nota) values ('facturacion', '{"espera":5,"monto_minimo":20,"monto_chico":100,
@@ -72,7 +73,10 @@ begin
   if not tiene_rol('admin') then raise exception 'Solo el administrador puede ver las facturas del equipo.'; end if;
   m0 := to_date(coalesce(cfg #>> '{mensual,desde}', '2026-12'), 'YYYY-MM'); an := coalesce((cfg #>> '{anual,anio}')::int, extract(year from h)::int - 1);
   return jsonb_build_object('hoy', h, 'cfg', cfg - 'videos',
-    'cuadro', (select jsonb_build_object('n', c.aurora_reporte, 'hasta', c.aurora_hasta, 'en', (select max(s.cargado_en) from fact_fpd_snapshot s where s.reporte = c.aurora_reporte)) from fact_config c where c.id = 'vigente'),
+    -- el PDF de la semana. Rena Ware lo manda el viernes en la tarde o, si es feriado, el siguiente día útil: «sale», desde cuándo van los mensajes con este; «llega», cuándo se espera el que sigue
+    'cuadro', (select jsonb_build_object('n', c.aurora_reporte, 'hasta', c.aurora_hasta, 'en', (select max(s.cargado_en) from fact_fpd_snapshot s where s.reporte = c.aurora_reporte),
+        'sale', (select min(d)::date + 1 from generate_series(c.aurora_hasta + 2, c.aurora_hasta + 12, interval '1 day') d where ci__habil(d::date)),
+        'llega', (select min(d)::date from generate_series(c.aurora_hasta + 9, c.aurora_hasta + 19, interval '1 day') d where ci__habil(d::date))) from fact_config c where c.id = 'vigente'),
     'venc', coalesce((select jsonb_object_agg(z.k, z.v) from (select to_char(make_date(v.anio, v.mes, 1), 'YYYY-MM') k, jsonb_object_agg(v.grupo, v.vence) v from fact_vencimientos v where make_date(v.anio, v.mes, 1) between m0 and h group by 1) z), '{}'),
     'cliente', (select jsonb_build_object('n', initcap(lower(r.razon_social)), 'ruc', r.ruc, 'correo', r.correo_facturacion) from fact_receptores r where r.activo and r.razon_social ilike 'rena ware%' limit 1),
     'videos', coalesce((select jsonb_object_agg(k.key, jsonb_build_object('nombre', r.titulo, 'ruta', r.ruta, 'tipo', r.tipo, 'content_type', r.content_type)) from jsonb_each_text(coalesce(cfg -> 'videos', '{}')) k join ent_recursos r on r.id = k.value::uuid and not r.borrado), '{}'),
